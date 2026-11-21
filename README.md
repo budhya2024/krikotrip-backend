@@ -33,6 +33,11 @@ The project is linked through `.neon` (org, project, branch) and its services ar
 | `bun run db:migrate` | Apply migrations (uses `DATABASE_URL_UNPOOLED`) |
 | `bun run db:studio` | Drizzle Studio |
 
+## Database Roles
+
+- `neondb_owner`: Database owner role used for DDL migrations (`DATABASE_URL_UNPOOLED`) and administrative bootstrap.
+- `krikotrip_app`: Least-privilege role used for application queries (`DATABASE_URL` via connection pooler). Restricted to DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) on `public` schema tables, `USAGE` on sequences, and `SELECT` on `neon_auth."user"`, with `statement_timeout = 10s`. DDL statements are blocked.
+
 ## Health
 
 - `GET /health/live` — process is up
