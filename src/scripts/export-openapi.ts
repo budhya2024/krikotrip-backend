@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { getOpenApiSpec } from '@/shared/openapi'
 import '@/modules/session/session.schemas'
+import '@/modules/customer/customer.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { authUsers, systemSettings } from '@/db/schema'
+import { authUsers } from '@/db/schema/auth'
+import { systemSettings } from '@/db/schema'
 import { LruCache } from '@/shared/lru-cache'
 import { AppError } from '@/shared/errors'
 import type { Principal } from './principal'

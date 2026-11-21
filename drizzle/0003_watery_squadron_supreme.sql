@@ -1,0 +1,1 @@
+ALTER TABLE "customer_profiles" ADD COLUMN IF NOT EXISTS "full_name" text;

@@ -1,0 +1,93 @@
+import { z } from 'zod'
+import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+
+export const customerLoyaltySchema = z.object({
+  pointsBalance: z.number().int().min(0),
+  pointsLifetime: z.number().int().min(0),
+  tier: z.enum(['silver_explorer', 'gold_explorer', 'platinum_elite']),
+})
+
+export const customerProfileSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  email: z.string().email(),
+  emailVerified: z.boolean(),
+  avatarUrl: z.string().nullable(),
+  phoneCountryCode: z.string().nullable(),
+  phone: z.string().nullable(),
+  location: z.string().nullable(),
+  bio: z.string().nullable(),
+  marketingOptIn: z.boolean(),
+  loyalty: customerLoyaltySchema,
+  profileComplete: z.boolean(),
+  profileCompletedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+})
+
+export const customerProfileEnvelopeSchema = z.object({
+  data: customerProfileSchema,
+})
+
+export const updateCustomerProfileSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  phoneCountryCode: z.string().regex(/^\+\d{1,4}$/).optional().nullable(),
+  phone: z.string().min(5).max(20).optional().nullable(),
+  location: z.string().max(100).optional().nullable(),
+  bio: z.string().max(500).optional().nullable(),
+  marketingOptIn: z.boolean().optional(),
+})
+
+export type CustomerProfile = z.infer<typeof customerProfileSchema>
+export type UpdateCustomerProfileInput = z.infer<typeof updateCustomerProfileSchema>
+
+registerRoute({
+  method: 'get',
+  path: '/me',
+  summary: 'Get current customer profile with lazy provisioning',
+  tags: ['Customer'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Customer profile',
+      schema: customerProfileEnvelopeSchema,
+    },
+    401: {
+      description: 'Authentication required',
+      schema: errorEnvelopeSchema,
+    },
+    403: {
+      description: 'Forbidden or email verification required',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'patch',
+  path: '/me',
+  summary: 'Update current customer profile',
+  tags: ['Customer'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: updateCustomerProfileSchema,
+  },
+  responses: {
+    200: {
+      description: 'Updated customer profile',
+      schema: customerProfileEnvelopeSchema,
+    },
+    400: {
+      description: 'Invalid input data',
+      schema: errorEnvelopeSchema,
+    },
+    401: {
+      description: 'Authentication required',
+      schema: errorEnvelopeSchema,
+    },
+    403: {
+      description: 'Forbidden or email verification required',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})

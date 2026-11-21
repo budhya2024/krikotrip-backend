@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
+import { ZodError } from 'zod'
 import { isProduction } from '@/config/env'
 import { AppError } from '@/shared/errors'
 import { logger } from '@/shared/logger'
@@ -14,6 +15,9 @@ const isBodyParserError = (error: unknown): error is BodyParserError =>
 const toAppError = (error: unknown) => {
   if (error instanceof AppError) {
     return error
+  }
+  if (error instanceof ZodError) {
+    return new AppError('BAD_REQUEST', 'Validation failed', error.flatten())
   }
   if (isBodyParserError(error)) {
     if (error.type === 'entity.too.large') {

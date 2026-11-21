@@ -15,6 +15,20 @@
       "when": 1795280568059,
       "tag": "0001_burly_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795285446694,
+      "tag": "0002_cool_flatman",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795285657715,
+      "tag": "0003_watery_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }
