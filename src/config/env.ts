@@ -1,0 +1,53 @@
+import { z } from 'zod'
+
+const commaSeparatedOrigins = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+  )
+  .pipe(z.array(z.url()).min(1))
+
+const commaSeparatedHosts = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((host) => host.trim().toLowerCase())
+      .filter((host) => host.length > 0),
+  )
+  .pipe(z.array(z.string().regex(/^[a-z0-9.-]+$/)))
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  CORS_ALLOWED_ORIGINS: commaSeparatedOrigins,
+  JSON_BODY_LIMIT: z.string().default('100kb'),
+  DATABASE_URL: z.url(),
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+  NEON_AUTH_BASE_URL: z.url(),
+  NEON_AUTH_JWKS_URL: z.url(),
+  AWS_ACCESS_KEY_ID: z.string().min(1),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1),
+  AWS_ENDPOINT_URL_S3: z.url(),
+  AWS_REGION: z.string().min(1),
+  STORAGE_PUBLIC_BUCKET: z.string().min(3),
+  STORAGE_PRIVATE_BUCKET: z.string().min(3),
+  PUBLIC_MEDIA_BASE_URL: z.url().optional(),
+  SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
+})
+
+export type Env = z.infer<typeof envSchema>
+
+const parsedEnv = envSchema.safeParse(process.env)
+
+if (!parsedEnv.success) {
+  throw new Error(`Invalid environment configuration:\n${z.prettifyError(parsedEnv.error)}`)
+}
+
+export const env: Env = parsedEnv.data
+export const isProduction = env.NODE_ENV === 'production'
