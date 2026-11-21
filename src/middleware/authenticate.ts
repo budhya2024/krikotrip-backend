@@ -1,7 +1,16 @@
 import type { NextFunction, Request, Response } from 'express'
 import { verifyAccessToken } from '@/integrations/auth/neon-auth'
+import { resolveAccount } from '@/integrations/auth/account'
 import type { Principal } from '@/integrations/auth/principal'
 import { AppError } from '@/shared/errors'
+
+export {
+  getAccount,
+  requireAuth,
+  requireSuperAdmin,
+  requireVerifiedCustomer,
+  requireVendorMember,
+} from './guards'
 
 const bearerPattern = /^Bearer\s+(\S+)$/i
 
@@ -21,13 +30,7 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
   const token = extractBearerToken(req)
   if (token) {
     req.principal = await verifyAccessToken(token)
-  }
-  next()
-}
-
-export const requireAuth = (req: Request, _res: Response, next: NextFunction) => {
-  if (!req.principal) {
-    throw new AppError('UNAUTHENTICATED', 'Authentication required')
+    req.account = await resolveAccount(req.principal)
   }
   next()
 }

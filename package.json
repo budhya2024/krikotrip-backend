@@ -12,7 +12,7 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "bun test",
+    "test": "bun --env-file=.env.local test",
     "db:generate": "bun --env-file=.env.local --bun drizzle-kit generate",
     "db:migrate": "bun --env-file=.env.local --bun drizzle-kit migrate",
     "db:studio": "bun --env-file=.env.local --bun drizzle-kit studio",

@@ -7,11 +7,13 @@ import {
 } from 'jose'
 import { env } from '@/config/env'
 import { setTestKeySet } from '@/integrations/auth/neon-auth'
+import { setTestAccountResolver, type ResolvedAccount } from '@/integrations/auth/account'
 
 type KeyPairResult = Awaited<ReturnType<typeof generateKeyPair>>
 
 let testKeyPair: KeyPairResult | null = null
 let testPublicJwk: JWK | null = null
+const testAccounts = new Map<string, ResolvedAccount>()
 
 export const getOrCreateTestKeyPair = async () => {
   if (!testKeyPair) {
@@ -28,10 +30,13 @@ export const installTestJwks = async () => {
   const { publicJwk } = await getOrCreateTestKeyPair()
   const localSet = createLocalJWKSet({ keys: [publicJwk] })
   setTestKeySet(localSet)
+  setTestAccountResolver((principal) => testAccounts.get(principal.userId) ?? null)
 }
 
 export const restoreDefaultJwks = () => {
   setTestKeySet(null)
+  setTestAccountResolver(null)
+  testAccounts.clear()
 }
 
 export interface TestTokenClaims {
@@ -39,11 +44,34 @@ export interface TestTokenClaims {
   email?: string | null
   emailVerified?: boolean
   role?: string
+  banned?: boolean
+  isSuperAdmin?: boolean
+}
+
+export const registerTestAccount = (account: ResolvedAccount) => {
+  testAccounts.set(account.userId, account)
 }
 
 export const signTestToken = async (claims: TestTokenClaims): Promise<string> => {
   const { privateKey } = await getOrCreateTestKeyPair()
   const issuer = new URL(env.NEON_AUTH_BASE_URL).origin
+
+  const isSuperAdmin = claims.isSuperAdmin ?? (claims.role === 'admin')
+  const isBanned = claims.banned ?? false
+  const role: ResolvedAccount['role'] = isSuperAdmin ? 'super_admin' : 'customer'
+
+  testAccounts.set(claims.userId, {
+    userId: claims.userId,
+    email: claims.email ?? 'user@example.com',
+    name: isSuperAdmin ? 'Test Admin' : 'Test Customer',
+    emailVerified: claims.emailVerified ?? true,
+    banned: isBanned,
+    banReason: isBanned ? 'Policy violation' : null,
+    banExpires: null,
+    isSuperAdmin,
+    role,
+    rawRole: claims.role ?? 'authenticated',
+  })
 
   return new SignJWT({
     sub: claims.userId,
@@ -69,6 +97,8 @@ export const asCustomer = async (
     email: claims?.email ?? 'customer@example.com',
     emailVerified: claims?.emailVerified ?? true,
     role: claims?.role ?? 'authenticated',
+    banned: claims?.banned ?? false,
+    isSuperAdmin: claims?.isSuperAdmin ?? false,
   })
   return { Authorization: `Bearer ${token}` }
 }
@@ -81,6 +111,8 @@ export const asAdmin = async (
     email: claims?.email ?? 'admin@example.com',
     emailVerified: claims?.emailVerified ?? true,
     role: 'admin',
+    banned: claims?.banned ?? false,
+    isSuperAdmin: claims?.isSuperAdmin ?? true,
   })
   return { Authorization: `Bearer ${token}` }
 }

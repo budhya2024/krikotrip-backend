@@ -20,6 +20,15 @@ const commaSeparatedHosts = z
   )
   .pipe(z.array(z.string().regex(/^[a-z0-9.-]+$/)))
 
+const commaSeparatedEntries = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0),
+  )
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -39,6 +48,7 @@ const envSchema = z.object({
   STORAGE_PRIVATE_BUCKET: z.string().min(3),
   PUBLIC_MEDIA_BASE_URL: z.url().optional(),
   SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
+  ADMIN_IP_ALLOWLIST: commaSeparatedEntries.optional(),
   EXPOSE_OPENAPI: z
     .string()
     .optional()
