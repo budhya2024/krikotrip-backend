@@ -13,6 +13,14 @@ const remoteKeySet = createRemoteJWKSet(jwksUrl, {
   timeoutDuration: 5 * 1000,
 })
 
+type KeySetGetter = Parameters<typeof jwtVerify>[1]
+
+let activeKeySet: KeySetGetter = remoteKeySet
+
+export const setTestKeySet = (keySet: KeySetGetter | null) => {
+  activeKeySet = keySet ?? remoteKeySet
+}
+
 const claimsSchema = z.object({
   sub: z.string().min(1),
   email: z.email().nullish(),
@@ -21,7 +29,12 @@ const claimsSchema = z.object({
 
 export const verifyAccessToken = async (token: string): Promise<Principal> => {
   try {
-    const { payload } = await jwtVerify(token, remoteKeySet, { issuer, audience: issuer, algorithms: ['EdDSA'], clockTolerance: 5 })
+    const { payload } = await jwtVerify(token, activeKeySet, {
+      issuer,
+      audience: issuer,
+      algorithms: ['EdDSA'],
+      clockTolerance: 5,
+    })
     const claims = claimsSchema.parse(payload)
     return { userId: claims.sub, email: claims.email ?? null, emailVerified: claims.emailVerified ?? false }
   } catch (error) {
