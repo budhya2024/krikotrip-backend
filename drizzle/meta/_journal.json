@@ -29,6 +29,13 @@
       "when": 1795285657715,
       "tag": "0003_watery_squadron_supreme",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795286086029,
+      "tag": "0004_wealthy_professor_monster",
+      "breakpoints": true
     }
   ]
 }

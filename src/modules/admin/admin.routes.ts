@@ -1,0 +1,44 @@
+import { Router } from 'express'
+import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
+import { sendData } from '@/shared/http'
+import { updateAdminProfileSchema } from './admin.schemas'
+import { getAdminSession, updateAdminProfile } from './admin.service'
+import './admin.schemas'
+
+export const adminRouter = Router()
+
+adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const principal = getPrincipal(req)
+    const session = await getAdminSession(principal.userId, {
+      email: principal.email,
+      name: req.account?.name ?? null,
+    })
+    sendData(res, session)
+  } catch (error) {
+    next(error)
+  }
+})
+
+adminRouter.patch('/profile', requireSuperAdmin, async (req, res, next) => {
+  try {
+    const principal = getPrincipal(req)
+    const input = updateAdminProfileSchema.parse(req.body)
+    const session = await updateAdminProfile(
+      principal.userId,
+      input,
+      {
+        ip: req.ip || req.socket.remoteAddress || undefined,
+        userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+        requestId: req.id ? String(req.id) : undefined,
+      },
+      {
+        email: principal.email,
+        name: req.account?.name ?? null,
+      },
+    )
+    sendData(res, session)
+  } catch (error) {
+    next(error)
+  }
+})
