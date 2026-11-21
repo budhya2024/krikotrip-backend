@@ -39,9 +39,27 @@ const envSchema = z.object({
   STORAGE_PRIVATE_BUCKET: z.string().min(3),
   PUBLIC_MEDIA_BASE_URL: z.url().optional(),
   SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
+  EXPOSE_OPENAPI: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true' || value === '1')
+    .default(false),
 })
 
 export type Env = z.infer<typeof envSchema>
+
+if (process.env.NODE_ENV === 'test') {
+  process.env.CORS_ALLOWED_ORIGINS ??= 'http://localhost:3000'
+  process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
+  process.env.NEON_AUTH_BASE_URL ??= 'https://auth.example.com'
+  process.env.NEON_AUTH_JWKS_URL ??= 'https://auth.example.com/.well-known/jwks.json'
+  process.env.AWS_ACCESS_KEY_ID ??= 'test'
+  process.env.AWS_SECRET_ACCESS_KEY ??= 'test'
+  process.env.AWS_ENDPOINT_URL_S3 ??= 'https://s3.example.com'
+  process.env.AWS_REGION ??= 'us-east-2'
+  process.env.STORAGE_PUBLIC_BUCKET ??= 'test-public'
+  process.env.STORAGE_PRIVATE_BUCKET ??= 'test-private'
+}
 
 const parsedEnv = envSchema.safeParse(process.env)
 
