@@ -1,12 +1,14 @@
 import { createApp } from '@/app'
 import { env } from '@/config/env'
 import { pool } from '@/db/client'
+import { startJobs, stopJobs } from '@/jobs/runner'
 import { logger } from '@/shared/logger'
 
 const shutdownTimeoutMs = 10_000
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'KrikoTrip API listening')
+  startJobs()
 })
 
 const shutdown = (signal: NodeJS.Signals) => {
@@ -14,6 +16,7 @@ const shutdown = (signal: NodeJS.Signals) => {
   const forceExit = setTimeout(() => process.exit(1), shutdownTimeoutMs)
   forceExit.unref()
   server.close(async () => {
+    await stopJobs()
     await pool.end()
     process.exit(0)
   })

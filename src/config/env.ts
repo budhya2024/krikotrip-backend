@@ -44,6 +44,11 @@ const envSchema = z.object({
     .optional()
     .transform((value) => value === 'true' || value === '1')
     .default(false),
+  JOBS_ENABLED: z
+    .string()
+    .optional()
+    .transform((value) => value === undefined || value === 'true' || value === '1')
+    .default(true),
 })
 
 export type Env = z.infer<typeof envSchema>
