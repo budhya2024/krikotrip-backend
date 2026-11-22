@@ -2,8 +2,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { adminProfiles } from '@/db/schema/admin'
 import { authUsers } from '@/db/schema/auth'
+import { mediaAssets } from '@/db/schema/media'
 import { auditLog } from '@/modules/audit/audit.service'
 import { invalidateAccountCache } from '@/integrations/auth/account'
+import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { AppError } from '@/shared/errors'
 import type { AdminUser, UpdateAdminProfileInput } from './admin.schemas'
 
@@ -11,6 +13,28 @@ export interface AuditContext {
   ip?: string | null | undefined
   userAgent?: string | null | undefined
   requestId?: string | null | undefined
+}
+
+const resolveAvatarUrl = async (
+  avatarMediaId: string | null | undefined,
+  fallbackUrl: string | null,
+): Promise<string | null> => {
+  if (!avatarMediaId) {
+    return fallbackUrl
+  }
+  const [asset] = await db
+    .select({ objectKey: mediaAssets.objectKey, externalUrl: mediaAssets.externalUrl })
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, avatarMediaId))
+    .limit(1)
+
+  if (!asset) {
+    return fallbackUrl
+  }
+  if (asset.objectKey) {
+    return publicObjectUrl(asset.objectKey)
+  }
+  return asset.externalUrl ?? fallbackUrl
 }
 
 export const getAdminSession = async (
@@ -39,7 +63,8 @@ export const getAdminSession = async (
 
   const email = user?.email || userFallback?.email || `${userId}@example.com`
   const name = user?.name || userFallback?.name || 'Super Admin'
-  const avatarUrl = user?.image || null
+  const fallbackAvatar = user?.image || null
+  const avatarUrl = await resolveAvatarUrl(profile?.avatarMediaId, fallbackAvatar)
 
   return {
     user: {
@@ -78,13 +103,29 @@ export const updateAdminProfile = async (
       throw new AppError('INTERNAL', 'Failed to initialize admin profile')
     }
 
+    if (input.avatarMediaId !== undefined && input.avatarMediaId !== null) {
+      const [validMedia] = await tx
+        .select()
+        .from(mediaAssets)
+        .where(eq(mediaAssets.id, input.avatarMediaId))
+        .limit(1)
+
+      if (!validMedia || validMedia.status !== 'ready') {
+        throw new AppError('BAD_REQUEST', 'Invalid or unready avatar media asset')
+      }
+    }
+
     const beforePhone = profile.phone
+    const beforeAvatarMediaId = profile.avatarMediaId
     const newPhone = input.phone !== undefined ? input.phone : profile.phone
+    const newAvatarMediaId =
+      input.avatarMediaId !== undefined ? input.avatarMediaId : profile.avatarMediaId
 
     const [updated] = await tx
       .update(adminProfiles)
       .set({
         phone: newPhone,
+        avatarMediaId: newAvatarMediaId,
         updatedAt: new Date(),
       })
       .where(eq(adminProfiles.userId, userId))
@@ -101,8 +142,8 @@ export const updateAdminProfile = async (
       entityType: 'admin_profile',
       entityId: userId,
       changes: {
-        before: { phone: beforePhone },
-        after: { phone: newPhone },
+        before: { phone: beforePhone, avatarMediaId: beforeAvatarMediaId },
+        after: { phone: newPhone, avatarMediaId: newAvatarMediaId },
       },
       ip: context?.ip ?? null,
       userAgent: context?.userAgent ?? null,
@@ -119,7 +160,8 @@ export const updateAdminProfile = async (
 
     const email = user?.email || userFallback?.email || `${userId}@example.com`
     const name = user?.name || userFallback?.name || 'Super Admin'
-    const avatarUrl = user?.image || null
+    const fallbackAvatar = user?.image || null
+    const avatarUrl = await resolveAvatarUrl(updated.avatarMediaId, fallbackAvatar)
 
     return {
       user: {

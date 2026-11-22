@@ -1,11 +1,14 @@
 import { Router } from 'express'
 import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
+import { adminMediaRouter } from '@/modules/media/media.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
 import { getAdminSession, updateAdminProfile } from './admin.service'
 import './admin.schemas'
 
 export const adminRouter = Router()
+
+adminRouter.use('/media', adminMediaRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {

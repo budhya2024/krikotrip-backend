@@ -13,6 +13,7 @@ export const createRateLimiter = ({ windowMs, limit, keyGenerator }: RateLimitPo
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    validate: { keyGeneratorIpFallback: false },
     ...(keyGenerator ? { keyGenerator } : {}),
     handler: (_req, _res, next) => {
       next(new AppError('RATE_LIMITED', 'Too many requests, please try again later'))
@@ -20,3 +21,15 @@ export const createRateLimiter = ({ windowMs, limit, keyGenerator }: RateLimitPo
   })
 
 export const globalApiRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 300 })
+
+export const adminUploadRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
+})
+
+export const customerAvatarRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
+})

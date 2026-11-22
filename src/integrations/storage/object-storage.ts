@@ -1,5 +1,6 @@
 import { DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { uuidv7 } from 'uuidv7'
 import { env } from '@/config/env'
 
 export type StorageVisibility = 'public' | 'private'
@@ -26,6 +27,18 @@ const publicBaseUrl = (env.PUBLIC_MEDIA_BASE_URL ?? `${env.AWS_ENDPOINT_URL_S3.r
 export const bucketFor = (visibility: StorageVisibility) => bucketByVisibility[visibility]
 
 export const publicObjectUrl = (key: string) => `${publicBaseUrl}/${key}`
+
+export const buildStorageObjectKey = (
+  purpose: string,
+  extension: string,
+  id: string = uuidv7(),
+  timestamp: Date = new Date(),
+): string => {
+  const yyyy = timestamp.getUTCFullYear()
+  const mm = String(timestamp.getUTCMonth() + 1).padStart(2, '0')
+  const ext = extension.replace(/^\./, '').toLowerCase()
+  return `${purpose}/${yyyy}/${mm}/${id}.${ext}`
+}
 
 interface PutObjectInput {
   visibility: StorageVisibility

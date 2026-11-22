@@ -18,6 +18,311 @@ exports[`openapi matches openapi snapshot 1`] = `
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/media": {
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "default": 1,
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "enum": [
+                "package",
+                "itinerary",
+                "blog_cover",
+                "blog_author",
+                "gallery",
+                "offer",
+                "theme",
+                "destination",
+                "video_thumbnail",
+                "review",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "image",
+                "video",
+                "document",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "ready",
+                "failed",
+              ],
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "description": "Media assets list",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "List media assets",
+        "tags": [
+          "Media",
+        ],
+      },
+    },
+    "/admin/media/images": {
+      "post": {
+        "description": undefined,
+        "parameters": undefined,
+        "responses": {
+          "201": {
+            "description": "Image uploaded and processed",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Validation failed or invalid file",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Image file too large (max 10MB)",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Upload and optimize admin image to storage",
+        "tags": [
+          "Media",
+        ],
+      },
+    },
+    "/admin/media/videos/presign": {
+      "post": {
+        "description": undefined,
+        "parameters": undefined,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "altText": {
+                    "maxLength": 500,
+                    "type": "string",
+                  },
+                  "contentType": {
+                    "enum": [
+                      "video/mp4",
+                      "video/webm",
+                    ],
+                    "type": "string",
+                  },
+                  "purpose": {
+                    "default": "video",
+                    "enum": [
+                      "video",
+                      "package",
+                    ],
+                    "type": "string",
+                  },
+                  "sizeBytes": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 209715200,
+                    "type": "integer",
+                  },
+                },
+                "required": [
+                  "contentType",
+                  "sizeBytes",
+                  "purpose",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "description": "Presigned video upload url",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Request presigned URL for direct video upload",
+        "tags": [
+          "Media",
+        ],
+      },
+    },
+    "/admin/media/{id}": {
+      "delete": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "description": "Media asset deleted",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Delete media asset",
+        "tags": [
+          "Media",
+        ],
+      },
+    },
+    "/admin/media/{id}/complete": {
+      "post": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "description": "Video verified and marked ready",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Verify and complete direct video upload",
+        "tags": [
+          "Media",
+        ],
+      },
+    },
     "/admin/profile": {
       "patch": {
         "description": undefined,
@@ -28,6 +333,18 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "avatarMediaId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "phone": {
                     "anyOf": [
                       {
@@ -949,6 +1266,116 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         ],
         "summary": "Update current customer profile",
+        "tags": [
+          "Customer",
+        ],
+      },
+    },
+    "/me/avatar": {
+      "delete": {
+        "description": undefined,
+        "parameters": undefined,
+        "responses": {
+          "200": {
+            "description": "Avatar removed",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Remove customer avatar",
+        "tags": [
+          "Customer",
+        ],
+      },
+      "put": {
+        "description": undefined,
+        "parameters": undefined,
+        "responses": {
+          "200": {
+            "description": "Avatar updated",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Invalid avatar file",
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Avatar file too large (max 5MB)",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Upload and update customer avatar",
         "tags": [
           "Customer",
         ],

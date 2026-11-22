@@ -91,3 +91,37 @@ registerRoute({
     },
   },
 })
+
+registerRoute({
+  method: 'put',
+  path: '/me/avatar',
+  summary: 'Upload and update customer avatar',
+  tags: ['Customer'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Avatar updated',
+    },
+    400: {
+      description: 'Invalid avatar file',
+      schema: errorEnvelopeSchema,
+    },
+    413: {
+      description: 'Avatar file too large (max 5MB)',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'delete',
+  path: '/me/avatar',
+  summary: 'Remove customer avatar',
+  tags: ['Customer'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Avatar removed',
+    },
+  },
+})

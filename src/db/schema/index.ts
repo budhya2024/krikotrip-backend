@@ -1,4 +1,5 @@
 export * from './_columns'
 export * from './system'
+export * from './media'
 export * from './customer'
 export * from './admin'

@@ -2,7 +2,9 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { authUsers } from '@/db/schema/auth'
 import { customerProfiles } from '@/db/schema/customer'
+import { mediaAssets } from '@/db/schema/media'
 import { invalidateAccountCache } from '@/integrations/auth/account'
+import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { AppError } from '@/shared/errors'
 import type { CustomerProfile, UpdateCustomerProfileInput } from './customer.schemas'
 
@@ -12,9 +14,32 @@ export interface CustomerContext {
   emailVerified?: boolean
 }
 
+const resolveAvatarUrl = async (
+  avatarMediaId: string | null | undefined,
+  fallbackImage: string | null,
+): Promise<string | null> => {
+  if (!avatarMediaId) {
+    return fallbackImage
+  }
+  const [asset] = await db
+    .select({ objectKey: mediaAssets.objectKey, externalUrl: mediaAssets.externalUrl })
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, avatarMediaId))
+    .limit(1)
+
+  if (!asset) {
+    return fallbackImage
+  }
+  if (asset.objectKey) {
+    return publicObjectUrl(asset.objectKey)
+  }
+  return asset.externalUrl ?? fallbackImage
+}
+
 const formatCustomerProfile = (
   user: { id: string; name: string; email: string; emailVerified: boolean; image: string | null },
   profile: typeof customerProfiles.$inferSelect,
+  avatarUrl: string | null,
 ): CustomerProfile => {
   const name = profile.fullName?.trim() || user.name.trim()
   const phone = profile.phone?.trim() || null
@@ -25,7 +50,7 @@ const formatCustomerProfile = (
     name,
     email: user.email,
     emailVerified: user.emailVerified,
-    avatarUrl: user.image ?? null,
+    avatarUrl,
     phoneCountryCode: profile.phoneCountryCode,
     phone: profile.phone,
     location: profile.location,
@@ -84,7 +109,8 @@ export const getOrCreateCustomerProfile = async (
     image: null,
   }
 
-  return formatCustomerProfile(fallbackUser, profile)
+  const avatarUrl = await resolveAvatarUrl(profile.avatarMediaId, fallbackUser.image)
+  return formatCustomerProfile(fallbackUser, profile, avatarUrl)
 }
 
 export const updateCustomerProfile = async (
@@ -179,5 +205,6 @@ export const updateCustomerProfile = async (
   }
 
   invalidateAccountCache(context.userId)
-  return formatCustomerProfile(fallbackUser, updated)
+  const avatarUrl = await resolveAvatarUrl(updated.avatarMediaId, fallbackUser.image)
+  return formatCustomerProfile(fallbackUser, updated, avatarUrl)
 }

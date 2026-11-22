@@ -27,6 +27,12 @@ const toAppError = (error: unknown) => {
       return new AppError('BAD_REQUEST', 'Request body is not valid JSON')
     }
   }
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code: unknown }).code
+    if (code === 'LIMIT_FILE_SIZE') {
+      return new AppError('PAYLOAD_TOO_LARGE', 'Uploaded file exceeds the maximum allowed size')
+    }
+  }
   return new AppError('INTERNAL', 'An unexpected error occurred')
 }
 

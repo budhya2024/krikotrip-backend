@@ -1,10 +1,13 @@
 import { createApp } from '@/app'
 import { env } from '@/config/env'
 import { pool } from '@/db/client'
+import { registerMediaCleanupJob } from '@/jobs/media-cleanup.job'
 import { startJobs, stopJobs } from '@/jobs/runner'
 import { logger } from '@/shared/logger'
 
 const shutdownTimeoutMs = 10_000
+
+registerMediaCleanupJob()
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'KrikoTrip API listening')

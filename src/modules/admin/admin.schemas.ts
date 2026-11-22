@@ -18,6 +18,7 @@ export const adminSessionResponseSchema = z.object({
 
 export const updateAdminProfileSchema = z.object({
   phone: z.string().max(20).optional().nullable(),
+  avatarMediaId: z.string().uuid().optional().nullable(),
 })
 
 export type AdminUser = z.infer<typeof adminUserSchema>
