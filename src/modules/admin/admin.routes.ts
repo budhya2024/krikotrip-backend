@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
+import { adminDestinationsRouter } from '@/modules/destinations/destinations.routes'
 import { adminMediaRouter } from '@/modules/media/media.routes'
+import { adminThemesRouter } from '@/modules/themes/themes.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
 import { getAdminSession, updateAdminProfile } from './admin.service'
@@ -9,6 +11,8 @@ import './admin.schemas'
 export const adminRouter = Router()
 
 adminRouter.use('/media', adminMediaRouter)
+adminRouter.use('/destinations', adminDestinationsRouter)
+adminRouter.use('/themes', adminThemesRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {

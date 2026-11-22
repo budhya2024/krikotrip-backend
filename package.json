@@ -18,7 +18,8 @@
     "db:studio": "bun --env-file=.env.local --bun drizzle-kit studio",
     "db:check": "bun --env-file=.env.local --bun drizzle-kit check",
     "openapi:export": "bun run src/scripts/export-openapi.ts",
-    "admin:bootstrap": "bun --env-file=.env.local run src/scripts/bootstrap-admin.ts"
+    "admin:bootstrap": "bun --env-file=.env.local run src/scripts/bootstrap-admin.ts",
+    "db:seed:content": "bun --env-file=.env.local run src/scripts/seed-content.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

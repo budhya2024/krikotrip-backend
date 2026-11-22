@@ -4,6 +4,8 @@ import { authenticate } from '@/middleware/authenticate'
 import { sessionRouter } from '@/modules/session/session.routes'
 import { meRouter } from '@/modules/customer/customer.routes'
 import { adminRouter } from '@/modules/admin/admin.routes'
+import { publicDestinationsRouter } from '@/modules/destinations/destinations.routes'
+import { publicThemesRouter } from '@/modules/themes/themes.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -13,6 +15,9 @@ if (env.NODE_ENV !== 'production' || env.EXPOSE_OPENAPI) {
     res.json(getOpenApiSpec())
   })
 }
+
+v1Router.use('/destinations', publicDestinationsRouter)
+v1Router.use('/themes', publicThemesRouter)
 
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)

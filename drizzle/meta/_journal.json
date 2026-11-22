@@ -43,6 +43,13 @@
       "when": 1795321793794,
       "tag": "0005_lowly_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795327000497,
+      "tag": "0006_quiet_karma",
+      "breakpoints": true
     }
   ]
 }
