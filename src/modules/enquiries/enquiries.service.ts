@@ -1,0 +1,1295 @@
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
+import { db } from '@/db/client'
+import {
+  couponPackages,
+  couponRedemptions,
+  coupons,
+  customerProfiles,
+  destinations,
+  enquiries,
+  enquiryStatusHistory,
+  systemSettings,
+  tourPackages,
+  type EnquiryStatus,
+  type InsertEnquiry,
+} from '@/db/schema'
+import { auditLog } from '@/modules/audit/audit.service'
+import { evaluateCouponDiscount } from '@/modules/coupons/coupon.policy'
+import {
+  calculateEarnPoints,
+  resolveLoyaltyConfig,
+} from '@/modules/loyalty/loyalty.policy'
+import { recordLoyaltyTransaction } from '@/modules/loyalty/loyalty.service'
+import { enqueueEmail } from '@/modules/notifications/email-outbox.service'
+import { notify } from '@/modules/notifications/notifications.service'
+import { AppError } from '@/shared/errors'
+import { formatEnquiryReference } from '@/shared/ids'
+import {
+  assertValidTransition,
+  calculateAdminQuote,
+  calculateCustomerEstimate,
+  getAllowedTransitions,
+  resolveStatusSideEffects,
+  type AdminQuoteInput,
+} from './enquiry.policy'
+
+export interface AuditContext {
+  ip?: string | undefined
+  userAgent?: string | undefined
+  requestId?: string | undefined
+}
+
+export interface CreateEnquiryInput {
+  packageSlug: string
+  travellers: number
+  travelDate?: string | null | undefined
+  customerName: string
+  customerEmail?: string | null | undefined
+  phoneCountryCode?: string | undefined
+  phone: string
+  message?: string | null | undefined
+  pagePath?: string | null | undefined
+  couponCode?: string | null | undefined
+  redeemLoyaltyPoints?: boolean | undefined
+  customerUserId?: string | null | undefined
+  ipHash?: string | null | undefined
+}
+
+export const createPublicEnquiry = async (
+  input: CreateEnquiryInput,
+  auditContext?: AuditContext,
+) => {
+  return await db.transaction(async (tx) => {
+    const [pkg] = await tx
+      .select()
+      .from(tourPackages)
+      .where(and(eq(tourPackages.slug, input.packageSlug), isNull(tourPackages.deletedAt)))
+      .limit(1)
+
+    if (!pkg || pkg.status !== 'published') {
+      throw new AppError('NOT_FOUND', 'Tour package not found or currently unavailable')
+    }
+
+    const travellers = Math.max(1, Math.min(50, input.travellers))
+    const unitPricePaise = Number(pkg.pricePaise)
+    const estimatePaise = unitPricePaise * travellers
+
+    let couponDiscountPaise = 0
+    let validatedCouponId: string | null = null
+
+    if (input.couponCode && input.couponCode.trim().length > 0) {
+      const code = input.couponCode.trim().toUpperCase()
+      const [coupon] = await tx
+        .select()
+        .from(coupons)
+        .where(and(eq(coupons.code, code), isNull(coupons.deletedAt)))
+        .limit(1)
+
+      if (coupon) {
+        let allowedPackageIds: string[] = []
+        if (coupon.appliesTo === 'selected_packages') {
+          const links = await tx
+            .select({ packageId: couponPackages.packageId })
+            .from(couponPackages)
+            .where(eq(couponPackages.couponId, coupon.id))
+          allowedPackageIds = links.map((l) => l.packageId)
+        }
+
+        let userRedemptionsCount = 0
+        if (coupon.perUserLimit !== null && input.customerUserId) {
+          const [cRes] = await tx
+            .select({ total: count() })
+            .from(couponRedemptions)
+            .where(
+              and(
+                eq(couponRedemptions.couponId, coupon.id),
+                eq(couponRedemptions.customerUserId, input.customerUserId),
+              ),
+            )
+          userRedemptionsCount = Number(cRes?.total ?? 0)
+        }
+
+        const couponEval = evaluateCouponDiscount(
+          {
+            ...coupon,
+            validFrom: coupon.validFrom,
+            validUntil: coupon.validUntil,
+          },
+          {
+            estimatePaise,
+            packageId: pkg.id,
+            allowedPackageIds,
+            customerUserId: input.customerUserId,
+            userRedemptionsCount,
+            now: new Date(),
+          },
+        )
+
+        if (couponEval.valid) {
+          couponDiscountPaise = couponEval.discountPaise
+          validatedCouponId = coupon.id
+        }
+      }
+    }
+
+    const [settingsRow] = await tx
+      .select({
+        loyaltyConfig: systemSettings.loyaltyConfig,
+        contactEmail: systemSettings.contactEmail,
+        emailNotifications: systemSettings.emailNotifications,
+      })
+      .from(systemSettings)
+      .where(eq(systemSettings.id, 1))
+      .limit(1)
+
+    const loyaltyConfig = resolveLoyaltyConfig(settingsRow?.loyaltyConfig)
+
+    let loyaltyPointsToRedeem = 0
+
+    if (input.customerUserId) {
+      const [cProfile] = await tx
+        .select()
+        .from(customerProfiles)
+        .where(
+          and(
+            eq(customerProfiles.userId, input.customerUserId),
+            isNull(customerProfiles.deletedAt),
+          ),
+        )
+        .limit(1)
+        .for('update')
+
+      if (input.redeemLoyaltyPoints && cProfile) {
+        loyaltyPointsToRedeem = cProfile.loyaltyPointsBalance
+      }
+    }
+
+    const estimateResult = calculateCustomerEstimate({
+      unitPricePaise,
+      travellers,
+      couponDiscountPaise,
+      loyaltyPointsToRedeem,
+      pointValuePaise: loyaltyConfig.pointValuePaise,
+      redeemMaxPercentOfOrder: loyaltyConfig.redeemMaxPercentOfOrder,
+    })
+
+    const seqResult = (await tx.execute(
+      sql`SELECT nextval('enquiry_reference_seq') as seq`,
+    )) as unknown as { rows: { seq: string }[] }
+    const nextSeq = Number(seqResult.rows[0]?.seq ?? 1)
+    const reference = formatEnquiryReference(new Date(), nextSeq)
+
+    const [created] = await tx
+      .insert(enquiries)
+      .values({
+        reference,
+        source: 'package_booking',
+        packageId: pkg.id,
+        packageTitleSnapshot: pkg.title,
+        destinationId: pkg.destinationId,
+        customerUserId: input.customerUserId ?? null,
+        customerName: input.customerName.trim(),
+        customerEmail: input.customerEmail ? input.customerEmail.trim().toLowerCase() : null,
+        phoneCountryCode: input.phoneCountryCode || '+91',
+        phone: input.phone.trim(),
+        travelDate: input.travelDate || null,
+        travellers,
+        message: input.message ? input.message.trim() : null,
+        pagePath: input.pagePath || null,
+        status: 'new',
+        unitPricePaise,
+        estimatePaise: estimateResult.estimatePaise,
+        couponDiscountPaise: estimateResult.couponDiscountPaise,
+        loyaltyPointsReserved: estimateResult.loyaltyPointsReserved,
+        loyaltyDiscountPaise: estimateResult.loyaltyDiscountPaise,
+        finalPricePaise: estimateResult.finalEstimatePaise,
+        inclusionsSnapshot: pkg.inclusions || [],
+        ipHash: input.ipHash || null,
+      })
+      .returning()
+
+    if (!created) {
+      throw new AppError('INTERNAL', 'Failed to create enquiry')
+    }
+
+    if (validatedCouponId && estimateResult.couponDiscountPaise > 0) {
+      await tx.insert(couponRedemptions).values({
+        couponId: validatedCouponId,
+        enquiryId: created.id,
+        customerUserId: input.customerUserId ?? null,
+        discountPaise: estimateResult.couponDiscountPaise,
+        status: 'reserved',
+      })
+    }
+
+    if (input.customerUserId && estimateResult.loyaltyPointsReserved > 0) {
+      await recordLoyaltyTransaction(tx, {
+        customerUserId: input.customerUserId,
+        enquiryId: created.id,
+        entryType: 'reserve',
+        points: -estimateResult.loyaltyPointsReserved,
+        note: `Points hold reserved for enquiry ${reference}`,
+        createdByUserId: input.customerUserId,
+      })
+    }
+
+    await tx.insert(enquiryStatusHistory).values({
+      enquiryId: created.id,
+      fromStatus: null,
+      toStatus: 'new',
+      actorType: input.customerUserId ? 'customer' : 'system',
+      actorUserId: input.customerUserId ?? null,
+      note: 'Initial booking enquiry submitted by customer',
+    })
+
+    await notify(tx, {
+      type: 'booking',
+      title: `New Booking Enquiry: ${reference}`,
+      body: `${created.customerName} submitted an enquiry for ${pkg.title} (${travellers} travelers).`,
+      entityType: 'enquiry',
+      entityId: created.id,
+      targetTab: 'enquiries',
+    })
+
+    if (created.customerEmail) {
+      await enqueueEmail(tx, {
+        template: 'enquiry_received_customer',
+        toEmail: created.customerEmail,
+        payload: {
+          enquiryReference: reference,
+          customerName: created.customerName,
+          packageName: pkg.title,
+          travellers,
+          travelDate: created.travelDate,
+        },
+      })
+    }
+
+    if (settingsRow?.emailNotifications && settingsRow.contactEmail) {
+      await enqueueEmail(tx, {
+        template: 'enquiry_received_admin',
+        toEmail: settingsRow.contactEmail,
+        payload: {
+          enquiryReference: reference,
+          customerName: created.customerName,
+          customerEmail: created.customerEmail,
+          customerPhone: `${created.phoneCountryCode} ${created.phone}`,
+          packageName: pkg.title,
+        },
+      })
+    }
+
+    await auditLog(tx, {
+      actorUserId: input.customerUserId ?? null,
+      actorType: 'customer',
+      action: 'enquiry.create',
+      entityType: 'enquiry',
+      entityId: created.id,
+      changes: { reference, source: 'package_booking', packageId: pkg.id },
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+
+    return {
+      id: created.id,
+      reference: created.reference,
+      status: created.status,
+      unitPricePaise: created.unitPricePaise,
+      estimatePaise: created.estimatePaise,
+      couponDiscountPaise: created.couponDiscountPaise,
+      loyaltyPointsReserved: created.loyaltyPointsReserved,
+      loyaltyDiscountPaise: created.loyaltyDiscountPaise,
+      finalPricePaise: created.finalPricePaise,
+      message: `Enquiry ${created.reference} received. Our travel expert will call you shortly.`,
+    }
+  })
+}
+
+export interface CreateCallbackRequestInput {
+  customerName: string
+  phoneCountryCode?: string | undefined
+  phone: string
+  pagePath?: string | null | undefined
+  packageSlug?: string | null | undefined
+  message?: string | null | undefined
+  customerUserId?: string | null | undefined
+  ipHash?: string | null | undefined
+}
+
+export const createCallbackRequest = async (
+  input: CreateCallbackRequestInput,
+  auditContext?: AuditContext,
+) => {
+  return await db.transaction(async (tx) => {
+    let packageId: string | null = null
+    let packageTitle: string | null = null
+    let destinationId: string | null = null
+
+    if (input.packageSlug && input.packageSlug.trim().length > 0) {
+      const [pkg] = await tx
+        .select({
+          id: tourPackages.id,
+          title: tourPackages.title,
+          destinationId: tourPackages.destinationId,
+        })
+        .from(tourPackages)
+        .where(and(eq(tourPackages.slug, input.packageSlug.trim()), isNull(tourPackages.deletedAt)))
+        .limit(1)
+
+      if (pkg) {
+        packageId = pkg.id
+        packageTitle = pkg.title
+        destinationId = pkg.destinationId
+      }
+    }
+
+    const seqResult = (await tx.execute(
+      sql`SELECT nextval('enquiry_reference_seq') as seq`,
+    )) as unknown as { rows: { seq: string }[] }
+    const nextSeq = Number(seqResult.rows[0]?.seq ?? 1)
+    const reference = formatEnquiryReference(new Date(), nextSeq)
+
+    const [created] = await tx
+      .insert(enquiries)
+      .values({
+        reference,
+        source: 'callback_request',
+        packageId,
+        packageTitleSnapshot: packageTitle,
+        destinationId,
+        customerUserId: input.customerUserId ?? null,
+        customerName: input.customerName.trim(),
+        phoneCountryCode: input.phoneCountryCode || '+91',
+        phone: input.phone.trim(),
+        pagePath: input.pagePath || null,
+        message: input.message ? input.message.trim() : null,
+        status: 'new',
+        ipHash: input.ipHash || null,
+      })
+      .returning()
+
+    if (!created) {
+      throw new AppError('INTERNAL', 'Failed to create callback request')
+    }
+
+    await tx.insert(enquiryStatusHistory).values({
+      enquiryId: created.id,
+      fromStatus: null,
+      toStatus: 'new',
+      actorType: input.customerUserId ? 'customer' : 'system',
+      actorUserId: input.customerUserId ?? null,
+      note: 'Instant callback requested by website visitor',
+    })
+
+    await notify(tx, {
+      type: 'booking',
+      title: `Callback Requested: ${reference}`,
+      body: `${created.customerName} (${created.phoneCountryCode} ${created.phone}) requested a call back.`,
+      entityType: 'enquiry',
+      entityId: created.id,
+      targetTab: 'enquiries',
+    })
+
+    const [settingsRow] = await tx
+      .select({
+        contactEmail: systemSettings.contactEmail,
+        emailNotifications: systemSettings.emailNotifications,
+      })
+      .from(systemSettings)
+      .where(eq(systemSettings.id, 1))
+      .limit(1)
+
+    if (settingsRow?.emailNotifications && settingsRow.contactEmail) {
+      await enqueueEmail(tx, {
+        template: 'enquiry_received_admin',
+        toEmail: settingsRow.contactEmail,
+        payload: {
+          enquiryReference: reference,
+          customerName: created.customerName,
+          customerPhone: `${created.phoneCountryCode} ${created.phone}`,
+          packageName: packageTitle || 'General Callback',
+        },
+      })
+    }
+
+    await auditLog(tx, {
+      actorUserId: input.customerUserId ?? null,
+      actorType: 'customer',
+      action: 'enquiry.callback_request',
+      entityType: 'enquiry',
+      entityId: created.id,
+      changes: { reference, source: 'callback_request' },
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+
+    return {
+      id: created.id,
+      reference: created.reference,
+      message: 'Callback request received. A travel advisor will call you shortly.',
+    }
+  })
+}
+
+export const listCustomerBookings = async (
+  customerUserId: string,
+  options: { page?: number; limit?: number } = {},
+) => {
+  const page = Math.max(1, options.page ?? 1)
+  const limit = Math.min(100, Math.max(1, options.limit ?? 20))
+  const offset = (page - 1) * limit
+
+  const whereClause = and(
+    eq(enquiries.customerUserId, customerUserId),
+    isNull(enquiries.deletedAt),
+  )
+
+  const [totalRes] = await db.select({ total: count() }).from(enquiries).where(whereClause)
+  const total = Number(totalRes?.total ?? 0)
+  const totalPages = Math.ceil(total / limit) || 1
+
+  const rows = await db
+    .select({
+      enquiry: enquiries,
+      destinationName: destinations.name,
+      pkgDuration: tourPackages.days,
+    })
+    .from(enquiries)
+    .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
+    .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .where(whereClause)
+    .orderBy(desc(enquiries.createdAt))
+    .limit(limit)
+    .offset(offset)
+
+  const data = rows.map((r) => {
+    const e = r.enquiry
+    const statusMap: Record<
+      EnquiryStatus,
+      'Confirmed' | 'Completed' | 'Cancelled' | 'Pending' | 'In Progress' | 'New'
+    > = {
+      confirmed: 'Confirmed',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+      pending: 'Pending',
+      in_progress: 'In Progress',
+      new: 'New',
+    }
+
+    const amount = (e.finalPricePaise ?? e.estimatePaise ?? 0) / 100
+
+    return {
+      id: e.id,
+      bookingId: e.reference,
+      reference: e.reference,
+      packageTitle: e.packageTitleSnapshot || 'Custom Package',
+      destination: r.destinationName || 'India Tour',
+      duration: r.pkgDuration ? `${r.pkgDuration} Days` : 'Custom Days',
+      dates: e.travelDate || 'Flexible Dates',
+      status: statusMap[e.status],
+      rawStatus: e.status,
+      amount,
+      finalPricePaise: e.finalPricePaise,
+      estimatePaise: e.estimatePaise,
+      pointsEarned: e.status === 'completed' ? Math.floor(amount * 0.01) : 0,
+      image: '/assets/images/packages/pkg-1.jpg',
+      travellers: `${e.travellers} Travelers`,
+      hotelCategory: e.hotelCategory || undefined,
+      mealPlan: e.mealPlan || undefined,
+      pickupPoint: e.pickupPoint || undefined,
+      inclusions: e.inclusionsSnapshot || undefined,
+      paymentMode: e.paymentMode || undefined,
+      paymentStatus: e.paymentStatus,
+      appliedCoupon:
+        e.couponDiscountPaise > 0
+          ? {
+              code: 'PROMO',
+              discountAmount: e.couponDiscountPaise / 100,
+            }
+          : undefined,
+      loyaltyRedeemed:
+        e.loyaltyPointsReserved > 0
+          ? {
+              points: e.loyaltyPointsReserved,
+              discountAmount: e.loyaltyDiscountPaise / 100,
+            }
+          : undefined,
+      createdAt: e.createdAt.toISOString(),
+    }
+  })
+
+  return {
+    data,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
+  }
+}
+
+export const getCustomerBookingDetail = async (
+  reference: string,
+  customerUserId: string,
+) => {
+  const [row] = await db
+    .select({
+      enquiry: enquiries,
+      destinationName: destinations.name,
+      pkgDuration: tourPackages.days,
+    })
+    .from(enquiries)
+    .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
+    .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .where(
+      and(
+        eq(enquiries.reference, reference),
+        eq(enquiries.customerUserId, customerUserId),
+        isNull(enquiries.deletedAt),
+      ),
+    )
+    .limit(1)
+
+  if (!row) {
+    throw new AppError('NOT_FOUND', 'Booking not found')
+  }
+
+  const e = row.enquiry
+  const statusMap: Record<
+    EnquiryStatus,
+    'Confirmed' | 'Completed' | 'Cancelled' | 'Pending' | 'In Progress' | 'New'
+  > = {
+    confirmed: 'Confirmed',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+    pending: 'Pending',
+    in_progress: 'In Progress',
+    new: 'New',
+  }
+
+  const amount = (e.finalPricePaise ?? e.estimatePaise ?? 0) / 100
+
+  return {
+    id: e.id,
+    bookingId: e.reference,
+    reference: e.reference,
+    packageTitle: e.packageTitleSnapshot || 'Custom Package',
+    destination: row.destinationName || 'India Tour',
+    duration: row.pkgDuration ? `${row.pkgDuration} Days` : 'Custom Days',
+    dates: e.travelDate || 'Flexible Dates',
+    status: statusMap[e.status],
+    rawStatus: e.status,
+    amount,
+    finalPricePaise: e.finalPricePaise,
+    estimatePaise: e.estimatePaise,
+    pointsEarned: e.status === 'completed' ? Math.floor(amount * 0.01) : 0,
+    image: '/assets/images/packages/pkg-1.jpg',
+    travellers: `${e.travellers} Travelers`,
+    hotelCategory: e.hotelCategory || undefined,
+    mealPlan: e.mealPlan || undefined,
+    pickupPoint: e.pickupPoint || undefined,
+    inclusions: e.inclusionsSnapshot || undefined,
+    paymentMode: e.paymentMode || undefined,
+    paymentStatus: e.paymentStatus,
+    appliedCoupon:
+      e.couponDiscountPaise > 0
+        ? {
+            code: 'PROMO',
+            discountAmount: e.couponDiscountPaise / 100,
+          }
+        : undefined,
+    loyaltyRedeemed:
+      e.loyaltyPointsReserved > 0
+        ? {
+            points: e.loyaltyPointsReserved,
+            discountAmount: e.loyaltyDiscountPaise / 100,
+          }
+        : undefined,
+    createdAt: e.createdAt.toISOString(),
+  }
+}
+
+export interface ListAdminEnquiriesOptions {
+  q?: string | undefined
+  status?: string | undefined
+  source?: string | undefined
+  destinationId?: string | undefined
+  vendorId?: string | undefined
+  from?: string | undefined
+  to?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
+}
+
+export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}) => {
+  const page = Math.max(1, options.page ?? 1)
+  const limit = Math.min(100, Math.max(1, options.limit ?? 20))
+  const offset = (page - 1) * limit
+
+  const conditions: SQL[] = [isNull(enquiries.deletedAt)]
+
+  if (options.status && options.status !== 'all') {
+    conditions.push(eq(enquiries.status, options.status as EnquiryStatus))
+  }
+
+  if (options.source && options.source !== 'all') {
+    conditions.push(eq(enquiries.source, options.source as any))
+  }
+
+  if (options.destinationId) {
+    conditions.push(eq(enquiries.destinationId, options.destinationId))
+  }
+
+  if (options.vendorId) {
+    conditions.push(eq(enquiries.assignedVendorId, options.vendorId))
+  }
+
+  if (options.from) {
+    const fromDate = new Date(options.from)
+    if (!isNaN(fromDate.getTime())) {
+      conditions.push(gte(enquiries.createdAt, fromDate))
+    }
+  }
+
+  if (options.to) {
+    const toDate = new Date(options.to)
+    if (!isNaN(toDate.getTime())) {
+      conditions.push(lte(enquiries.createdAt, toDate))
+    }
+  }
+
+  if (options.q && options.q.trim().length > 0) {
+    const term = `%${options.q.trim()}%`
+    conditions.push(
+      or(
+        ilike(enquiries.reference, term),
+        ilike(enquiries.customerName, term),
+        ilike(enquiries.customerEmail, term),
+        ilike(enquiries.phone, term),
+        ilike(enquiries.packageTitleSnapshot, term),
+      )!,
+    )
+  }
+
+  const whereClause = and(...conditions)
+
+  const [totalRes] = await db.select({ total: count() }).from(enquiries).where(whereClause)
+  const total = Number(totalRes?.total ?? 0)
+  const totalPages = Math.ceil(total / limit) || 1
+
+  const rows = await db
+    .select({
+      enquiry: enquiries,
+      destinationName: destinations.name,
+      packageTitle: tourPackages.title,
+    })
+    .from(enquiries)
+    .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
+    .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .where(whereClause)
+    .orderBy(desc(enquiries.createdAt))
+    .limit(limit)
+    .offset(offset)
+
+  const facetsRes = await db
+    .select({
+      status: enquiries.status,
+      count: count(),
+    })
+    .from(enquiries)
+    .where(isNull(enquiries.deletedAt))
+    .groupBy(enquiries.status)
+
+  const byStatus: Record<string, number> = {
+    new: 0,
+    pending: 0,
+    in_progress: 0,
+    confirmed: 0,
+    completed: 0,
+    cancelled: 0,
+  }
+
+  let facetTotal = 0
+  for (const f of facetsRes) {
+    byStatus[f.status] = Number(f.count)
+    facetTotal += Number(f.count)
+  }
+
+  const data = rows.map((r) => {
+    const e = r.enquiry
+    return {
+      id: e.id,
+      reference: e.reference,
+      source: e.source,
+      packageId: e.packageId,
+      packageTitle: e.packageTitleSnapshot || r.packageTitle || null,
+      destinationId: e.destinationId,
+      destinationName: r.destinationName || null,
+      customerUserId: e.customerUserId,
+      customerName: e.customerName,
+      customerEmail: e.customerEmail,
+      phoneCountryCode: e.phoneCountryCode,
+      phone: e.phone,
+      travelDate: e.travelDate,
+      travellers: e.travellers,
+      status: e.status,
+      paymentStatus: e.paymentStatus,
+      unitPricePaise: e.unitPricePaise,
+      estimatePaise: e.estimatePaise,
+      couponDiscountPaise: e.couponDiscountPaise,
+      loyaltyPointsReserved: e.loyaltyPointsReserved,
+      loyaltyDiscountPaise: e.loyaltyDiscountPaise,
+      baseCostPaise: e.baseCostPaise,
+      markupPercent: e.markupPercent ? Number(e.markupPercent) : null,
+      taxPercent: e.taxPercent ? Number(e.taxPercent) : null,
+      discountPaise: e.discountPaise,
+      finalPricePaise: e.finalPricePaise,
+      vendorPayoutPaise: e.vendorPayoutPaise,
+      agencyMarginPaise: e.agencyMarginPaise,
+      amountPaidPaise: e.amountPaidPaise,
+      paymentMode: e.paymentMode,
+      hotelCategory: e.hotelCategory,
+      mealPlan: e.mealPlan,
+      pickupPoint: e.pickupPoint,
+      assignedVendorId: e.assignedVendorId,
+      vendorLeadStatus: e.vendorLeadStatus,
+      confirmedAt: e.confirmedAt ? e.confirmedAt.toISOString() : null,
+      completedAt: e.completedAt ? e.completedAt.toISOString() : null,
+      cancelledAt: e.cancelledAt ? e.cancelledAt.toISOString() : null,
+      createdAt: e.createdAt.toISOString(),
+      updatedAt: e.updatedAt.toISOString(),
+    }
+  })
+
+  return {
+    data,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
+    facets: {
+      byStatus,
+      total: facetTotal,
+    },
+  }
+}
+
+export const getAdminEnquiryById = async (id: string) => {
+  const [row] = await db
+    .select({
+      enquiry: enquiries,
+      destinationName: destinations.name,
+      packageTitle: tourPackages.title,
+    })
+    .from(enquiries)
+    .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
+    .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+    .limit(1)
+
+  if (!row) {
+    throw new AppError('NOT_FOUND', 'Enquiry not found')
+  }
+
+  const e = row.enquiry
+  const history = await db
+    .select()
+    .from(enquiryStatusHistory)
+    .where(eq(enquiryStatusHistory.enquiryId, id))
+    .orderBy(desc(enquiryStatusHistory.createdAt))
+
+  let couponRedemptionRow = null
+  const [redemption] = await db
+    .select({
+      code: coupons.code,
+      discountPaise: couponRedemptions.discountPaise,
+      status: couponRedemptions.status,
+    })
+    .from(couponRedemptions)
+    .innerJoin(coupons, eq(couponRedemptions.couponId, coupons.id))
+    .where(eq(couponRedemptions.enquiryId, id))
+    .limit(1)
+
+  if (redemption) {
+    couponRedemptionRow = redemption
+  }
+
+  return {
+    id: e.id,
+    reference: e.reference,
+    source: e.source,
+    packageId: e.packageId,
+    packageTitle: e.packageTitleSnapshot || row.packageTitle || null,
+    destinationId: e.destinationId,
+    destinationName: row.destinationName || null,
+    customerUserId: e.customerUserId,
+    customerName: e.customerName,
+    customerEmail: e.customerEmail,
+    phoneCountryCode: e.phoneCountryCode,
+    phone: e.phone,
+    travelDate: e.travelDate,
+    travellers: e.travellers,
+    message: e.message,
+    pagePath: e.pagePath,
+    status: e.status,
+    paymentStatus: e.paymentStatus,
+    unitPricePaise: e.unitPricePaise,
+    estimatePaise: e.estimatePaise,
+    couponDiscountPaise: e.couponDiscountPaise,
+    loyaltyPointsReserved: e.loyaltyPointsReserved,
+    loyaltyDiscountPaise: e.loyaltyDiscountPaise,
+    baseCostPaise: e.baseCostPaise,
+    markupPercent: e.markupPercent ? Number(e.markupPercent) : null,
+    taxPercent: e.taxPercent ? Number(e.taxPercent) : null,
+    discountPaise: e.discountPaise,
+    finalPricePaise: e.finalPricePaise,
+    vendorPayoutPaise: e.vendorPayoutPaise,
+    agencyMarginPaise: e.agencyMarginPaise,
+    amountPaidPaise: e.amountPaidPaise,
+    paymentMode: e.paymentMode,
+    hotelCategory: e.hotelCategory,
+    mealPlan: e.mealPlan,
+    pickupPoint: e.pickupPoint,
+    inclusionsSnapshot: e.inclusionsSnapshot,
+    assignedVendorId: e.assignedVendorId,
+    vendorLeadStatus: e.vendorLeadStatus,
+    adminNotes: e.adminNotes,
+    cancelReason: e.cancelReason,
+    confirmedAt: e.confirmedAt ? e.confirmedAt.toISOString() : null,
+    completedAt: e.completedAt ? e.completedAt.toISOString() : null,
+    cancelledAt: e.cancelledAt ? e.cancelledAt.toISOString() : null,
+    createdAt: e.createdAt.toISOString(),
+    updatedAt: e.updatedAt.toISOString(),
+    allowedTransitions: getAllowedTransitions(e.status),
+    couponRedemption: couponRedemptionRow,
+    statusHistory: history.map((h) => ({
+      id: h.id,
+      fromStatus: h.fromStatus,
+      toStatus: h.toStatus,
+      actorType: h.actorType,
+      actorUserId: h.actorUserId,
+      note: h.note,
+      createdAt: h.createdAt.toISOString(),
+    })),
+  }
+}
+
+export const updateAdminEnquiryStatus = async (
+  id: string,
+  input: {
+    status: EnquiryStatus
+    note?: string | null | undefined
+    cancelReason?: string | null | undefined
+  },
+  adminUserId: string,
+  auditContext?: AuditContext,
+) => {
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(enquiries)
+      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+      .limit(1)
+      .for('update')
+
+    if (!existing) {
+      throw new AppError('NOT_FOUND', 'Enquiry not found')
+    }
+
+    assertValidTransition(existing.status, input.status, input.cancelReason)
+    const effects = resolveStatusSideEffects(existing.status, input.status)
+    const now = new Date()
+
+    if (effects.shouldCommitCoupon) {
+      await tx
+        .update(couponRedemptions)
+        .set({ status: 'committed', updatedAt: now })
+        .where(eq(couponRedemptions.enquiryId, id))
+    }
+
+    if (effects.shouldReleaseCoupon) {
+      await tx
+        .update(couponRedemptions)
+        .set({ status: 'released', updatedAt: now })
+        .where(eq(couponRedemptions.enquiryId, id))
+    }
+
+    if (existing.customerUserId && existing.loyaltyPointsReserved > 0) {
+      if (effects.shouldCommitLoyalty) {
+        await recordLoyaltyTransaction(tx, {
+          customerUserId: existing.customerUserId,
+          enquiryId: id,
+          entryType: 'commit',
+          points: 0,
+          note: `Committed on booking confirmation ${existing.reference}`,
+          createdByUserId: adminUserId,
+        })
+      }
+
+      if (effects.shouldReleaseLoyalty) {
+        await recordLoyaltyTransaction(tx, {
+          customerUserId: existing.customerUserId,
+          enquiryId: id,
+          entryType: 'release',
+          points: existing.loyaltyPointsReserved,
+          note: `Released hold on booking cancellation ${existing.reference}`,
+          createdByUserId: adminUserId,
+        })
+      }
+    }
+
+    if (effects.shouldEarnLoyalty && existing.customerUserId) {
+      const [settingsRow] = await tx
+        .select({ loyaltyConfig: systemSettings.loyaltyConfig })
+        .from(systemSettings)
+        .where(eq(systemSettings.id, 1))
+        .limit(1)
+
+      const loyaltyConfig = resolveLoyaltyConfig(settingsRow?.loyaltyConfig)
+      const orderAmountPaise = existing.finalPricePaise ?? existing.estimatePaise ?? 0
+      const earnPoints = calculateEarnPoints(orderAmountPaise, loyaltyConfig)
+
+      if (earnPoints > 0) {
+        await recordLoyaltyTransaction(tx, {
+          customerUserId: existing.customerUserId,
+          enquiryId: id,
+          entryType: 'earn',
+          points: earnPoints,
+          note: `Earned points from completed tour ${existing.reference}`,
+          createdByUserId: adminUserId,
+        })
+      }
+    }
+
+    if (effects.setsConfirmedAt && existing.customerEmail) {
+      const formattedPrice = existing.finalPricePaise
+        ? `₹${(existing.finalPricePaise / 100).toLocaleString('en-IN')}`
+        : null
+
+      await enqueueEmail(tx, {
+        template: 'booking_confirmed_customer',
+        toEmail: existing.customerEmail,
+        payload: {
+          enquiryReference: existing.reference,
+          customerName: existing.customerName,
+          packageName: existing.packageTitleSnapshot || 'Tour Package',
+          travelDate: existing.travelDate,
+          finalPriceFormatted: formattedPrice,
+        },
+      })
+    }
+
+    const updateFields: Partial<InsertEnquiry> = {
+      status: input.status,
+      updatedAt: now,
+    }
+
+    if (effects.setsConfirmedAt) updateFields.confirmedAt = now
+    if (effects.setsCompletedAt) updateFields.completedAt = now
+    if (effects.setsCancelledAt) {
+      updateFields.cancelledAt = now
+      updateFields.cancelReason = input.cancelReason?.trim() || null
+    }
+
+    await tx.update(enquiries).set(updateFields).where(eq(enquiries.id, id))
+
+    await tx.insert(enquiryStatusHistory).values({
+      enquiryId: id,
+      fromStatus: existing.status,
+      toStatus: input.status,
+      actorType: 'super_admin',
+      actorUserId: adminUserId,
+      note: input.note ? input.note.trim() : input.cancelReason || null,
+    })
+
+    await auditLog(tx, {
+      actorUserId: adminUserId,
+      actorType: 'super_admin',
+      action: 'enquiry.status_transition',
+      entityType: 'enquiry',
+      entityId: id,
+      changes: {
+        from: existing.status,
+        to: input.status,
+        cancelReason: input.cancelReason || null,
+        note: input.note || null,
+      },
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+  })
+
+  return await getAdminEnquiryById(id)
+}
+
+export const updateAdminEnquiryPricing = async (
+  id: string,
+  input: AdminQuoteInput,
+  adminUserId: string,
+  auditContext?: AuditContext,
+) => {
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(enquiries)
+      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+      .limit(1)
+      .for('update')
+
+    if (!existing) {
+      throw new AppError('NOT_FOUND', 'Enquiry not found')
+    }
+
+    const quote = calculateAdminQuote(input)
+    const now = new Date()
+
+    await tx
+      .update(enquiries)
+      .set({
+        baseCostPaise: quote.baseCostPaise,
+        markupPercent: String(quote.markupPercent),
+        taxPercent: String(quote.taxPercent),
+        discountPaise: quote.discountPaise,
+        finalPricePaise: quote.finalPricePaise,
+        vendorPayoutPaise: quote.vendorPayoutPaise,
+        agencyMarginPaise: quote.agencyMarginPaise,
+        updatedAt: now,
+      })
+      .where(eq(enquiries.id, id))
+
+    await auditLog(tx, {
+      actorUserId: adminUserId,
+      actorType: 'super_admin',
+      action: 'enquiry.pricing_updated',
+      entityType: 'enquiry',
+      entityId: id,
+      changes: { ...quote },
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+  })
+
+  return await getAdminEnquiryById(id)
+}
+
+export const updateAdminEnquiryTripDetails = async (
+  id: string,
+  input: {
+    hotelCategory?: string | null | undefined
+    mealPlan?: string | null | undefined
+    pickupPoint?: string | null | undefined
+    travelDate?: string | null | undefined
+    travellers?: number | undefined
+    assignedVendorId?: string | null | undefined
+    adminNotes?: string | null | undefined
+  },
+  adminUserId: string,
+  auditContext?: AuditContext,
+) => {
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(enquiries)
+      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+      .limit(1)
+      .for('update')
+
+    if (!existing) {
+      throw new AppError('NOT_FOUND', 'Enquiry not found')
+    }
+
+    const now = new Date()
+    const updates: Partial<InsertEnquiry> = { updatedAt: now }
+
+    if (input.hotelCategory !== undefined) updates.hotelCategory = input.hotelCategory
+    if (input.mealPlan !== undefined) updates.mealPlan = input.mealPlan
+    if (input.pickupPoint !== undefined) updates.pickupPoint = input.pickupPoint
+    if (input.travelDate !== undefined) updates.travelDate = input.travelDate
+    if (input.travellers !== undefined) updates.travellers = input.travellers
+    if (input.assignedVendorId !== undefined) {
+      updates.assignedVendorId = input.assignedVendorId
+      if (input.assignedVendorId) {
+        updates.vendorLeadStatus = 'sent_to_vendor'
+      } else {
+        updates.vendorLeadStatus = 'unassigned'
+      }
+    }
+    if (input.adminNotes !== undefined) updates.adminNotes = input.adminNotes
+
+    await tx.update(enquiries).set(updates).where(eq(enquiries.id, id))
+
+    await auditLog(tx, {
+      actorUserId: adminUserId,
+      actorType: 'super_admin',
+      action: 'enquiry.trip_details_updated',
+      entityType: 'enquiry',
+      entityId: id,
+      changes: input,
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+  })
+
+  return await getAdminEnquiryById(id)
+}
+
+export const updateAdminEnquiryPayment = async (
+  id: string,
+  input: {
+    paymentStatus: 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
+    amountPaidPaise: number
+    paymentMode?: string | null | undefined
+  },
+  adminUserId: string,
+  auditContext?: AuditContext,
+) => {
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(enquiries)
+      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+      .limit(1)
+      .for('update')
+
+    if (!existing) {
+      throw new AppError('NOT_FOUND', 'Enquiry not found')
+    }
+
+    const now = new Date()
+    await tx
+      .update(enquiries)
+      .set({
+        paymentStatus: input.paymentStatus,
+        amountPaidPaise: input.amountPaidPaise,
+        paymentMode: input.paymentMode !== undefined ? input.paymentMode : existing.paymentMode,
+        updatedAt: now,
+      })
+      .where(eq(enquiries.id, id))
+
+    await auditLog(tx, {
+      actorUserId: adminUserId,
+      actorType: 'super_admin',
+      action: 'enquiry.payment_updated',
+      entityType: 'enquiry',
+      entityId: id,
+      changes: input,
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+  })
+
+  return await getAdminEnquiryById(id)
+}
+
+export const deleteAdminEnquiry = async (
+  id: string,
+  adminUserId: string,
+  auditContext?: AuditContext,
+) => {
+  const [existing] = await db
+    .select()
+    .from(enquiries)
+    .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+    .limit(1)
+
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Enquiry not found')
+  }
+
+  await db.transaction(async (tx) => {
+    const now = new Date()
+    await tx
+      .update(enquiries)
+      .set({
+        deletedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(enquiries.id, id))
+
+    await auditLog(tx, {
+      actorUserId: adminUserId,
+      actorType: 'super_admin',
+      action: 'enquiry.delete',
+      entityType: 'enquiry',
+      entityId: id,
+      changes: { deletedAt: now },
+      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+    })
+  })
+
+  return { success: true }
+}
+
+export const exportAdminEnquiriesCsv = async (options: ListAdminEnquiriesOptions = {}) => {
+  const result = await listAdminEnquiries({ ...options, limit: 1000, page: 1 })
+  const headers = [
+    'Reference',
+    'Source',
+    'Customer Name',
+    'Email',
+    'Phone',
+    'Package',
+    'Destination',
+    'Travel Date',
+    'Travelers',
+    'Status',
+    'Estimate (INR)',
+    'Coupon Discount (INR)',
+    'Loyalty Discount (INR)',
+    'Final Price (INR)',
+    'Payment Status',
+    'Amount Paid (INR)',
+    'Created At',
+  ]
+
+  const escapeCsv = (val: unknown): string => {
+    if (val === null || val === undefined) return '""'
+    const str = String(val).replace(/"/g, '""')
+    return `"${str}"`
+  }
+
+  const rows = result.data.map((item) => [
+    escapeCsv(item.reference),
+    escapeCsv(item.source),
+    escapeCsv(item.customerName),
+    escapeCsv(item.customerEmail),
+    escapeCsv(`${item.phoneCountryCode} ${item.phone}`),
+    escapeCsv(item.packageTitle),
+    escapeCsv(item.destinationName),
+    escapeCsv(item.travelDate),
+    escapeCsv(item.travellers),
+    escapeCsv(item.status),
+    escapeCsv(item.estimatePaise ? (item.estimatePaise / 100).toFixed(2) : '0.00'),
+    escapeCsv(item.couponDiscountPaise ? (item.couponDiscountPaise / 100).toFixed(2) : '0.00'),
+    escapeCsv(item.loyaltyDiscountPaise ? (item.loyaltyDiscountPaise / 100).toFixed(2) : '0.00'),
+    escapeCsv(item.finalPricePaise ? (item.finalPricePaise / 100).toFixed(2) : '0.00'),
+    escapeCsv(item.paymentStatus),
+    escapeCsv(item.amountPaidPaise ? (item.amountPaidPaise / 100).toFixed(2) : '0.00'),
+    escapeCsv(item.createdAt),
+  ])
+
+  return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+}

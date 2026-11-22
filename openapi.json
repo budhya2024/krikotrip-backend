@@ -25855,6 +25855,2836 @@
           }
         }
       }
+    },
+    "/enquiries": {
+      "post": {
+        "summary": "Submit a new tour package enquiry or booking",
+        "tags": [
+          "Enquiries"
+        ],
+        "responses": {
+          "201": {
+            "description": "Enquiry created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "pending",
+                            "in_progress",
+                            "confirmed",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "unitPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimatePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "couponDiscountPaise": {
+                          "type": "number"
+                        },
+                        "loyaltyPointsReserved": {
+                          "type": "number"
+                        },
+                        "loyaltyDiscountPaise": {
+                          "type": "number"
+                        },
+                        "finalPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "status",
+                        "unitPricePaise",
+                        "estimatePaise",
+                        "couponDiscountPaise",
+                        "loyaltyPointsReserved",
+                        "loyaltyDiscountPaise",
+                        "finalPricePaise",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or invalid coupon/package",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Package not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packageSlug": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "travellers": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "travelDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "customerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  },
+                  "customerEmail": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phoneCountryCode": {
+                    "default": "+91",
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 30
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pagePath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "couponCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "redeemLoyaltyPoints": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "packageSlug",
+                  "travellers",
+                  "customerName",
+                  "phoneCountryCode",
+                  "phone",
+                  "redeemLoyaltyPoints"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/callback-requests": {
+      "post": {
+        "summary": "Submit a fast callback request",
+        "tags": [
+          "Enquiries"
+        ],
+        "responses": {
+          "201": {
+            "description": "Callback request received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "customerName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  },
+                  "phoneCountryCode": {
+                    "default": "+91",
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 30
+                  },
+                  "pagePath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "packageSlug": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "customerName",
+                  "phoneCountryCode",
+                  "phone"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/bookings": {
+      "get": {
+        "summary": "List bookings and tour history for signed-in customer",
+        "tags": [
+          "Customer Bookings"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer bookings list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "bookingId": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "packageTitle": {
+                            "type": "string"
+                          },
+                          "destination": {
+                            "type": "string"
+                          },
+                          "duration": {
+                            "type": "string"
+                          },
+                          "dates": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "Confirmed",
+                              "Completed",
+                              "Cancelled",
+                              "Pending",
+                              "In Progress",
+                              "New"
+                            ]
+                          },
+                          "rawStatus": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "pending",
+                              "in_progress",
+                              "confirmed",
+                              "completed",
+                              "cancelled"
+                            ]
+                          },
+                          "amount": {
+                            "type": "number"
+                          },
+                          "finalPricePaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "estimatePaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "pointsEarned": {
+                            "type": "number"
+                          },
+                          "image": {
+                            "type": "string"
+                          },
+                          "travellers": {
+                            "type": "string"
+                          },
+                          "hotelCategory": {
+                            "type": "string"
+                          },
+                          "mealPlan": {
+                            "type": "string"
+                          },
+                          "pickupPoint": {
+                            "type": "string"
+                          },
+                          "inclusions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "paymentMode": {
+                            "type": "string"
+                          },
+                          "paymentStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unpaid",
+                              "partially_paid",
+                              "paid",
+                              "refunded"
+                            ]
+                          },
+                          "appliedCoupon": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "discountAmount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "discountAmount"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "loyaltyRedeemed": {
+                            "type": "object",
+                            "properties": {
+                              "points": {
+                                "type": "number"
+                              },
+                              "discountAmount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "points",
+                              "discountAmount"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "bookingId",
+                          "reference",
+                          "packageTitle",
+                          "destination",
+                          "duration",
+                          "dates",
+                          "status",
+                          "rawStatus",
+                          "amount",
+                          "finalPricePaise",
+                          "estimatePaise",
+                          "pointsEarned",
+                          "image",
+                          "paymentStatus",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/bookings/{reference}": {
+      "get": {
+        "summary": "Get details of a specific customer booking",
+        "tags": [
+          "Customer Bookings"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "bookingId": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "packageTitle": {
+                          "type": "string"
+                        },
+                        "destination": {
+                          "type": "string"
+                        },
+                        "duration": {
+                          "type": "string"
+                        },
+                        "dates": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "Confirmed",
+                            "Completed",
+                            "Cancelled",
+                            "Pending",
+                            "In Progress",
+                            "New"
+                          ]
+                        },
+                        "rawStatus": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "pending",
+                            "in_progress",
+                            "confirmed",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "finalPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimatePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "pointsEarned": {
+                          "type": "number"
+                        },
+                        "image": {
+                          "type": "string"
+                        },
+                        "travellers": {
+                          "type": "string"
+                        },
+                        "hotelCategory": {
+                          "type": "string"
+                        },
+                        "mealPlan": {
+                          "type": "string"
+                        },
+                        "pickupPoint": {
+                          "type": "string"
+                        },
+                        "inclusions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "paymentMode": {
+                          "type": "string"
+                        },
+                        "paymentStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unpaid",
+                            "partially_paid",
+                            "paid",
+                            "refunded"
+                          ]
+                        },
+                        "appliedCoupon": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "discountAmount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "discountAmount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "loyaltyRedeemed": {
+                          "type": "object",
+                          "properties": {
+                            "points": {
+                              "type": "number"
+                            },
+                            "discountAmount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "points",
+                            "discountAmount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "bookingId",
+                        "reference",
+                        "packageTitle",
+                        "destination",
+                        "duration",
+                        "dates",
+                        "status",
+                        "rawStatus",
+                        "amount",
+                        "finalPricePaise",
+                        "estimatePaise",
+                        "pointsEarned",
+                        "image",
+                        "paymentStatus",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/enquiries": {
+      "get": {
+        "summary": "List enquiries and bookings with status facets and filters",
+        "tags": [
+          "Admin Enquiries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enquiries list with facets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "package_booking",
+                              "callback_request",
+                              "hero_search",
+                              "admin",
+                              "chatbot"
+                            ]
+                          },
+                          "packageId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "packageTitle": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "destinationId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "destinationName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "customerUserId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "customerName": {
+                            "type": "string"
+                          },
+                          "customerEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "phoneCountryCode": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "travelDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "travellers": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "pending",
+                              "in_progress",
+                              "confirmed",
+                              "completed",
+                              "cancelled"
+                            ]
+                          },
+                          "paymentStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unpaid",
+                              "partially_paid",
+                              "paid",
+                              "refunded"
+                            ]
+                          },
+                          "unitPricePaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "estimatePaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "couponDiscountPaise": {
+                            "type": "number"
+                          },
+                          "loyaltyPointsReserved": {
+                            "type": "number"
+                          },
+                          "loyaltyDiscountPaise": {
+                            "type": "number"
+                          },
+                          "baseCostPaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "markupPercent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "taxPercent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "discountPaise": {
+                            "type": "number"
+                          },
+                          "finalPricePaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "vendorPayoutPaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "agencyMarginPaise": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "amountPaidPaise": {
+                            "type": "number"
+                          },
+                          "paymentMode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "hotelCategory": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mealPlan": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "pickupPoint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "assignedVendorId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "vendorLeadStatus": {
+                            "type": "string"
+                          },
+                          "confirmedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cancelledAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "source",
+                          "packageId",
+                          "packageTitle",
+                          "destinationId",
+                          "destinationName",
+                          "customerUserId",
+                          "customerName",
+                          "customerEmail",
+                          "phoneCountryCode",
+                          "phone",
+                          "travelDate",
+                          "travellers",
+                          "status",
+                          "paymentStatus",
+                          "unitPricePaise",
+                          "estimatePaise",
+                          "couponDiscountPaise",
+                          "loyaltyPointsReserved",
+                          "loyaltyDiscountPaise",
+                          "baseCostPaise",
+                          "markupPercent",
+                          "taxPercent",
+                          "discountPaise",
+                          "finalPricePaise",
+                          "vendorPayoutPaise",
+                          "agencyMarginPaise",
+                          "amountPaidPaise",
+                          "paymentMode",
+                          "hotelCategory",
+                          "mealPlan",
+                          "pickupPoint",
+                          "assignedVendorId",
+                          "vendorLeadStatus",
+                          "confirmedAt",
+                          "completedAt",
+                          "cancelledAt",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "facets": {
+                      "type": "object",
+                      "properties": {
+                        "byStatus": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        },
+                        "total": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "byStatus",
+                        "total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta",
+                    "facets"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/enquiries/{id}": {
+      "get": {
+        "summary": "Get full enquiry details with transitions and history",
+        "tags": [
+          "Admin Enquiries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enquiry details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "package_booking",
+                            "callback_request",
+                            "hero_search",
+                            "admin",
+                            "chatbot"
+                          ]
+                        },
+                        "packageId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "packageTitle": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destinationId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "customerName": {
+                          "type": "string"
+                        },
+                        "customerEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phoneCountryCode": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "travelDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "travellers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "pending",
+                            "in_progress",
+                            "confirmed",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "paymentStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unpaid",
+                            "partially_paid",
+                            "paid",
+                            "refunded"
+                          ]
+                        },
+                        "unitPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimatePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "couponDiscountPaise": {
+                          "type": "number"
+                        },
+                        "loyaltyPointsReserved": {
+                          "type": "number"
+                        },
+                        "loyaltyDiscountPaise": {
+                          "type": "number"
+                        },
+                        "baseCostPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "markupPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "taxPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "discountPaise": {
+                          "type": "number"
+                        },
+                        "finalPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "vendorPayoutPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "agencyMarginPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "amountPaidPaise": {
+                          "type": "number"
+                        },
+                        "paymentMode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hotelCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mealPlan": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pickupPoint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "assignedVendorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vendorLeadStatus": {
+                          "type": "string"
+                        },
+                        "confirmedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pagePath": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "adminNotes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inclusionsSnapshot": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "allowedTransitions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "pending",
+                              "in_progress",
+                              "confirmed",
+                              "completed",
+                              "cancelled"
+                            ]
+                          }
+                        },
+                        "couponRedemption": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "discountPaise": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "discountPaise",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "statusHistory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "fromStatus": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "new",
+                                      "pending",
+                                      "in_progress",
+                                      "confirmed",
+                                      "completed",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "toStatus": {
+                                "type": "string",
+                                "enum": [
+                                  "new",
+                                  "pending",
+                                  "in_progress",
+                                  "confirmed",
+                                  "completed",
+                                  "cancelled"
+                                ]
+                              },
+                              "actorType": {
+                                "type": "string"
+                              },
+                              "actorUserId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fromStatus",
+                              "toStatus",
+                              "actorType",
+                              "actorUserId",
+                              "note",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "source",
+                        "packageId",
+                        "packageTitle",
+                        "destinationId",
+                        "destinationName",
+                        "customerUserId",
+                        "customerName",
+                        "customerEmail",
+                        "phoneCountryCode",
+                        "phone",
+                        "travelDate",
+                        "travellers",
+                        "status",
+                        "paymentStatus",
+                        "unitPricePaise",
+                        "estimatePaise",
+                        "couponDiscountPaise",
+                        "loyaltyPointsReserved",
+                        "loyaltyDiscountPaise",
+                        "baseCostPaise",
+                        "markupPercent",
+                        "taxPercent",
+                        "discountPaise",
+                        "finalPricePaise",
+                        "vendorPayoutPaise",
+                        "agencyMarginPaise",
+                        "amountPaidPaise",
+                        "paymentMode",
+                        "hotelCategory",
+                        "mealPlan",
+                        "pickupPoint",
+                        "assignedVendorId",
+                        "vendorLeadStatus",
+                        "confirmedAt",
+                        "completedAt",
+                        "cancelledAt",
+                        "createdAt",
+                        "updatedAt",
+                        "message",
+                        "pagePath",
+                        "adminNotes",
+                        "cancelReason",
+                        "inclusionsSnapshot",
+                        "allowedTransitions",
+                        "couponRedemption",
+                        "statusHistory"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Enquiry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/enquiries/{id}/status": {
+      "patch": {
+        "summary": "Transition enquiry status with side effects",
+        "tags": [
+          "Admin Enquiries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated enquiry detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "package_booking",
+                            "callback_request",
+                            "hero_search",
+                            "admin",
+                            "chatbot"
+                          ]
+                        },
+                        "packageId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "packageTitle": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destinationId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "customerName": {
+                          "type": "string"
+                        },
+                        "customerEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phoneCountryCode": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "travelDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "travellers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "pending",
+                            "in_progress",
+                            "confirmed",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "paymentStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unpaid",
+                            "partially_paid",
+                            "paid",
+                            "refunded"
+                          ]
+                        },
+                        "unitPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimatePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "couponDiscountPaise": {
+                          "type": "number"
+                        },
+                        "loyaltyPointsReserved": {
+                          "type": "number"
+                        },
+                        "loyaltyDiscountPaise": {
+                          "type": "number"
+                        },
+                        "baseCostPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "markupPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "taxPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "discountPaise": {
+                          "type": "number"
+                        },
+                        "finalPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "vendorPayoutPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "agencyMarginPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "amountPaidPaise": {
+                          "type": "number"
+                        },
+                        "paymentMode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hotelCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mealPlan": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pickupPoint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "assignedVendorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vendorLeadStatus": {
+                          "type": "string"
+                        },
+                        "confirmedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pagePath": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "adminNotes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inclusionsSnapshot": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "allowedTransitions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "pending",
+                              "in_progress",
+                              "confirmed",
+                              "completed",
+                              "cancelled"
+                            ]
+                          }
+                        },
+                        "couponRedemption": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "discountPaise": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "discountPaise",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "statusHistory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "fromStatus": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "new",
+                                      "pending",
+                                      "in_progress",
+                                      "confirmed",
+                                      "completed",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "toStatus": {
+                                "type": "string",
+                                "enum": [
+                                  "new",
+                                  "pending",
+                                  "in_progress",
+                                  "confirmed",
+                                  "completed",
+                                  "cancelled"
+                                ]
+                              },
+                              "actorType": {
+                                "type": "string"
+                              },
+                              "actorUserId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fromStatus",
+                              "toStatus",
+                              "actorType",
+                              "actorUserId",
+                              "note",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "source",
+                        "packageId",
+                        "packageTitle",
+                        "destinationId",
+                        "destinationName",
+                        "customerUserId",
+                        "customerName",
+                        "customerEmail",
+                        "phoneCountryCode",
+                        "phone",
+                        "travelDate",
+                        "travellers",
+                        "status",
+                        "paymentStatus",
+                        "unitPricePaise",
+                        "estimatePaise",
+                        "couponDiscountPaise",
+                        "loyaltyPointsReserved",
+                        "loyaltyDiscountPaise",
+                        "baseCostPaise",
+                        "markupPercent",
+                        "taxPercent",
+                        "discountPaise",
+                        "finalPricePaise",
+                        "vendorPayoutPaise",
+                        "agencyMarginPaise",
+                        "amountPaidPaise",
+                        "paymentMode",
+                        "hotelCategory",
+                        "mealPlan",
+                        "pickupPoint",
+                        "assignedVendorId",
+                        "vendorLeadStatus",
+                        "confirmedAt",
+                        "completedAt",
+                        "cancelledAt",
+                        "createdAt",
+                        "updatedAt",
+                        "message",
+                        "pagePath",
+                        "adminNotes",
+                        "cancelReason",
+                        "inclusionsSnapshot",
+                        "allowedTransitions",
+                        "couponRedemption",
+                        "statusHistory"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "pending",
+                      "in_progress",
+                      "confirmed",
+                      "completed",
+                      "cancelled"
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancelReason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/enquiries/{id}/pricing": {
+      "put": {
+        "summary": "Set admin quote pricing calculation on enquiry",
+        "tags": [
+          "Admin Enquiries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated enquiry with calculated prices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "package_booking",
+                            "callback_request",
+                            "hero_search",
+                            "admin",
+                            "chatbot"
+                          ]
+                        },
+                        "packageId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "packageTitle": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destinationId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "customerName": {
+                          "type": "string"
+                        },
+                        "customerEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phoneCountryCode": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "travelDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "travellers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "pending",
+                            "in_progress",
+                            "confirmed",
+                            "completed",
+                            "cancelled"
+                          ]
+                        },
+                        "paymentStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unpaid",
+                            "partially_paid",
+                            "paid",
+                            "refunded"
+                          ]
+                        },
+                        "unitPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimatePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "couponDiscountPaise": {
+                          "type": "number"
+                        },
+                        "loyaltyPointsReserved": {
+                          "type": "number"
+                        },
+                        "loyaltyDiscountPaise": {
+                          "type": "number"
+                        },
+                        "baseCostPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "markupPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "taxPercent": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "discountPaise": {
+                          "type": "number"
+                        },
+                        "finalPricePaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "vendorPayoutPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "agencyMarginPaise": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "amountPaidPaise": {
+                          "type": "number"
+                        },
+                        "paymentMode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hotelCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mealPlan": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pickupPoint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "assignedVendorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vendorLeadStatus": {
+                          "type": "string"
+                        },
+                        "confirmedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelledAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pagePath": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "adminNotes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inclusionsSnapshot": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "allowedTransitions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "pending",
+                              "in_progress",
+                              "confirmed",
+                              "completed",
+                              "cancelled"
+                            ]
+                          }
+                        },
+                        "couponRedemption": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "discountPaise": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "discountPaise",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "statusHistory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "fromStatus": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "new",
+                                      "pending",
+                                      "in_progress",
+                                      "confirmed",
+                                      "completed",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "toStatus": {
+                                "type": "string",
+                                "enum": [
+                                  "new",
+                                  "pending",
+                                  "in_progress",
+                                  "confirmed",
+                                  "completed",
+                                  "cancelled"
+                                ]
+                              },
+                              "actorType": {
+                                "type": "string"
+                              },
+                              "actorUserId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fromStatus",
+                              "toStatus",
+                              "actorType",
+                              "actorUserId",
+                              "note",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "source",
+                        "packageId",
+                        "packageTitle",
+                        "destinationId",
+                        "destinationName",
+                        "customerUserId",
+                        "customerName",
+                        "customerEmail",
+                        "phoneCountryCode",
+                        "phone",
+                        "travelDate",
+                        "travellers",
+                        "status",
+                        "paymentStatus",
+                        "unitPricePaise",
+                        "estimatePaise",
+                        "couponDiscountPaise",
+                        "loyaltyPointsReserved",
+                        "loyaltyDiscountPaise",
+                        "baseCostPaise",
+                        "markupPercent",
+                        "taxPercent",
+                        "discountPaise",
+                        "finalPricePaise",
+                        "vendorPayoutPaise",
+                        "agencyMarginPaise",
+                        "amountPaidPaise",
+                        "paymentMode",
+                        "hotelCategory",
+                        "mealPlan",
+                        "pickupPoint",
+                        "assignedVendorId",
+                        "vendorLeadStatus",
+                        "confirmedAt",
+                        "completedAt",
+                        "cancelledAt",
+                        "createdAt",
+                        "updatedAt",
+                        "message",
+                        "pagePath",
+                        "adminNotes",
+                        "cancelReason",
+                        "inclusionsSnapshot",
+                        "allowedTransitions",
+                        "couponRedemption",
+                        "statusHistory"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "baseCostPaise": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "markupPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500
+                  },
+                  "taxPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "discountPaise": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "baseCostPaise",
+                  "markupPercent",
+                  "taxPercent",
+                  "discountPaise"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

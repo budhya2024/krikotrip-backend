@@ -16,6 +16,10 @@ import { publicBlogsRouter } from '@/modules/blogs/blogs.routes'
 import { publicContactRouter } from '@/modules/contact/contact.routes'
 import { publicCouponsRouter } from '@/modules/coupons/coupons.routes'
 import { publicNewsletterRouter } from '@/modules/newsletter/newsletter.routes'
+import {
+  publicCallbackRouter,
+  publicEnquiriesRouter,
+} from '@/modules/enquiries/enquiries.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -38,6 +42,8 @@ v1Router.use('/blogs', publicBlogsRouter)
 v1Router.use('/contact-messages', publicContactRouter)
 v1Router.use('/coupons', publicCouponsRouter)
 v1Router.use('/newsletter', publicNewsletterRouter)
+v1Router.use('/enquiries', publicEnquiriesRouter)
+v1Router.use('/callback-requests', publicCallbackRouter)
 
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)

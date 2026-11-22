@@ -1,0 +1,390 @@
+import { z } from 'zod'
+import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+
+export const enquirySourceSchema = z.enum([
+  'package_booking',
+  'callback_request',
+  'hero_search',
+  'admin',
+  'chatbot',
+])
+
+export const enquiryStatusSchema = z.enum([
+  'new',
+  'pending',
+  'in_progress',
+  'confirmed',
+  'completed',
+  'cancelled',
+])
+
+export const enquiryPaymentStatusSchema = z.enum([
+  'unpaid',
+  'partially_paid',
+  'paid',
+  'refunded',
+])
+
+export const createEnquiryBodySchema = z.object({
+  packageSlug: z.string().min(1),
+  travellers: z.coerce.number().int().min(1).max(50).default(1),
+  travelDate: z.string().optional().nullable(),
+  customerName: z.string().min(1).max(150),
+  customerEmail: z.string().email().optional().nullable(),
+  phoneCountryCode: z.string().default('+91'),
+  phone: z.string().min(5).max(30),
+  message: z.string().max(2000).optional().nullable(),
+  pagePath: z.string().optional().nullable(),
+  couponCode: z.string().optional().nullable(),
+  redeemLoyaltyPoints: z.boolean().optional().default(false),
+})
+
+export const createCallbackRequestBodySchema = z.object({
+  customerName: z.string().min(1).max(150),
+  phoneCountryCode: z.string().default('+91'),
+  phone: z.string().min(5).max(30),
+  pagePath: z.string().optional().nullable(),
+  packageSlug: z.string().optional().nullable(),
+  message: z.string().max(1000).optional().nullable(),
+})
+
+export const updateEnquiryStatusBodySchema = z.object({
+  status: enquiryStatusSchema,
+  note: z.string().max(1000).optional().nullable(),
+  cancelReason: z.string().max(1000).optional().nullable(),
+})
+
+export const updateEnquiryPricingBodySchema = z.object({
+  baseCostPaise: z.number().int().min(0),
+  markupPercent: z.number().min(0).max(500),
+  taxPercent: z.number().min(0).max(100),
+  discountPaise: z.number().int().min(0).default(0),
+})
+
+export const updateEnquiryTripDetailsBodySchema = z.object({
+  hotelCategory: z.string().max(100).optional().nullable(),
+  mealPlan: z.string().max(100).optional().nullable(),
+  pickupPoint: z.string().max(200).optional().nullable(),
+  travelDate: z.string().max(50).optional().nullable(),
+  travellers: z.number().int().min(1).max(50).optional(),
+  assignedVendorId: z.string().uuid().optional().nullable(),
+  adminNotes: z.string().max(5000).optional().nullable(),
+})
+
+export const updateEnquiryPaymentBodySchema = z.object({
+  paymentStatus: enquiryPaymentStatusSchema,
+  amountPaidPaise: z.number().int().min(0),
+  paymentMode: z.string().max(100).optional().nullable(),
+})
+
+export const enquiryCreatedResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    reference: z.string(),
+    status: enquiryStatusSchema,
+    unitPricePaise: z.number().nullable(),
+    estimatePaise: z.number().nullable(),
+    couponDiscountPaise: z.number(),
+    loyaltyPointsReserved: z.number(),
+    loyaltyDiscountPaise: z.number(),
+    finalPricePaise: z.number().nullable(),
+    message: z.string(),
+  }),
+})
+
+export const callbackRequestCreatedResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    reference: z.string(),
+    message: z.string(),
+  }),
+})
+
+export const customerBookingItemSchema = z.object({
+  id: z.string().uuid(),
+  bookingId: z.string(),
+  reference: z.string(),
+  packageTitle: z.string(),
+  destination: z.string(),
+  duration: z.string(),
+  dates: z.string(),
+  status: z.enum(['Confirmed', 'Completed', 'Cancelled', 'Pending', 'In Progress', 'New']),
+  rawStatus: enquiryStatusSchema,
+  amount: z.number(),
+  finalPricePaise: z.number().nullable(),
+  estimatePaise: z.number().nullable(),
+  pointsEarned: z.number(),
+  image: z.string(),
+  travellers: z.string().optional(),
+  hotelCategory: z.string().optional(),
+  mealPlan: z.string().optional(),
+  pickupPoint: z.string().optional(),
+  inclusions: z.array(z.string()).optional(),
+  paymentMode: z.string().optional(),
+  paymentStatus: enquiryPaymentStatusSchema,
+  appliedCoupon: z
+    .object({
+      code: z.string(),
+      discountAmount: z.number(),
+    })
+    .optional(),
+  loyaltyRedeemed: z
+    .object({
+      points: z.number(),
+      discountAmount: z.number(),
+    })
+    .optional(),
+  createdAt: z.string(),
+})
+
+export const customerBookingsListResponseSchema = z.object({
+  data: z.array(customerBookingItemSchema),
+  meta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+})
+
+export const customerBookingDetailResponseSchema = z.object({
+  data: customerBookingItemSchema,
+})
+
+export const adminEnquiryListItemSchema = z.object({
+  id: z.string().uuid(),
+  reference: z.string(),
+  source: enquirySourceSchema,
+  packageId: z.string().uuid().nullable(),
+  packageTitle: z.string().nullable(),
+  destinationId: z.string().uuid().nullable(),
+  destinationName: z.string().nullable(),
+  customerUserId: z.string().uuid().nullable(),
+  customerName: z.string(),
+  customerEmail: z.string().nullable(),
+  phoneCountryCode: z.string(),
+  phone: z.string(),
+  travelDate: z.string().nullable(),
+  travellers: z.number().int(),
+  status: enquiryStatusSchema,
+  paymentStatus: enquiryPaymentStatusSchema,
+  unitPricePaise: z.number().nullable(),
+  estimatePaise: z.number().nullable(),
+  couponDiscountPaise: z.number(),
+  loyaltyPointsReserved: z.number(),
+  loyaltyDiscountPaise: z.number(),
+  baseCostPaise: z.number().nullable(),
+  markupPercent: z.number().nullable(),
+  taxPercent: z.number().nullable(),
+  discountPaise: z.number(),
+  finalPricePaise: z.number().nullable(),
+  vendorPayoutPaise: z.number().nullable(),
+  agencyMarginPaise: z.number().nullable(),
+  amountPaidPaise: z.number(),
+  paymentMode: z.string().nullable(),
+  hotelCategory: z.string().nullable(),
+  mealPlan: z.string().nullable(),
+  pickupPoint: z.string().nullable(),
+  assignedVendorId: z.string().uuid().nullable(),
+  vendorLeadStatus: z.string(),
+  confirmedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  cancelledAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
+  message: z.string().nullable(),
+  pagePath: z.string().nullable(),
+  adminNotes: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+  inclusionsSnapshot: z.array(z.string()).nullable(),
+  allowedTransitions: z.array(enquiryStatusSchema),
+  couponRedemption: z
+    .object({
+      code: z.string(),
+      discountPaise: z.number(),
+      status: z.string(),
+    })
+    .nullable(),
+  statusHistory: z.array(
+    z.object({
+      id: z.string().uuid(),
+      fromStatus: enquiryStatusSchema.nullable(),
+      toStatus: enquiryStatusSchema,
+      actorType: z.string(),
+      actorUserId: z.string().nullable(),
+      note: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+})
+
+export const adminEnquiriesListResponseSchema = z.object({
+  data: z.array(adminEnquiryListItemSchema),
+  meta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+  facets: z.object({
+    byStatus: z.record(z.string(), z.number()),
+    total: z.number(),
+  }),
+})
+
+export const adminEnquiryDetailResponseSchema = z.object({
+  data: adminEnquiryDetailSchema,
+})
+
+registerRoute({
+  method: 'post',
+  path: '/enquiries',
+  summary: 'Submit a new tour package enquiry or booking',
+  tags: ['Enquiries'],
+  request: {
+    body: createEnquiryBodySchema,
+  },
+  responses: {
+    201: {
+      description: 'Enquiry created successfully',
+      schema: enquiryCreatedResponseSchema,
+    },
+    400: {
+      description: 'Validation error or invalid coupon/package',
+      schema: errorEnvelopeSchema,
+    },
+    404: {
+      description: 'Package not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/callback-requests',
+  summary: 'Submit a fast callback request',
+  tags: ['Enquiries'],
+  request: {
+    body: createCallbackRequestBodySchema,
+  },
+  responses: {
+    201: {
+      description: 'Callback request received',
+      schema: callbackRequestCreatedResponseSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/me/bookings',
+  summary: 'List bookings and tour history for signed-in customer',
+  tags: ['Customer Bookings'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Customer bookings list',
+      schema: customerBookingsListResponseSchema,
+    },
+    401: {
+      description: 'Unauthorized',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/me/bookings/{reference}',
+  summary: 'Get details of a specific customer booking',
+  tags: ['Customer Bookings'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Booking detail',
+      schema: customerBookingDetailResponseSchema,
+    },
+    404: {
+      description: 'Booking not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/admin/enquiries',
+  summary: 'List enquiries and bookings with status facets and filters',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Enquiries list with facets',
+      schema: adminEnquiriesListResponseSchema,
+    },
+    401: {
+      description: 'Unauthorized',
+      schema: errorEnvelopeSchema,
+    },
+    403: {
+      description: 'Forbidden',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/admin/enquiries/{id}',
+  summary: 'Get full enquiry details with transitions and history',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: 'Enquiry details',
+      schema: adminEnquiryDetailResponseSchema,
+    },
+    404: {
+      description: 'Enquiry not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'patch',
+  path: '/admin/enquiries/{id}/status',
+  summary: 'Transition enquiry status with side effects',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: updateEnquiryStatusBodySchema,
+  },
+  responses: {
+    200: {
+      description: 'Updated enquiry detail',
+      schema: adminEnquiryDetailResponseSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'put',
+  path: '/admin/enquiries/{id}/pricing',
+  summary: 'Set admin quote pricing calculation on enquiry',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: updateEnquiryPricingBodySchema,
+  },
+  responses: {
+    200: {
+      description: 'Updated enquiry with calculated prices',
+      schema: adminEnquiryDetailResponseSchema,
+    },
+  },
+})

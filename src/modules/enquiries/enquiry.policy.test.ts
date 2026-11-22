@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'bun:test'
+import {
+  assertValidTransition,
+  calculateAdminQuote,
+  calculateCustomerEstimate,
+  canTransition,
+  getAllowedTransitions,
+  resolveStatusSideEffects,
+} from './enquiry.policy'
+
+describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
+  it('defines correct transitions from new status', () => {
+    expect(getAllowedTransitions('new')).toEqual(['pending', 'in_progress', 'cancelled'])
+    expect(canTransition('new', 'pending')).toBe(true)
+    expect(canTransition('new', 'in_progress')).toBe(true)
+    expect(canTransition('new', 'cancelled')).toBe(true)
+    expect(canTransition('new', 'confirmed')).toBe(false)
+    expect(canTransition('new', 'completed')).toBe(false)
+    expect(canTransition('new', 'new')).toBe(false)
+  })
+
+  it('defines correct transitions from pending status', () => {
+    expect(getAllowedTransitions('pending')).toEqual(['in_progress', 'confirmed', 'cancelled'])
+    expect(canTransition('pending', 'in_progress')).toBe(true)
+    expect(canTransition('pending', 'confirmed')).toBe(true)
+    expect(canTransition('pending', 'cancelled')).toBe(true)
+    expect(canTransition('pending', 'new')).toBe(false)
+    expect(canTransition('pending', 'completed')).toBe(false)
+  })
+
+  it('defines correct transitions from in_progress status', () => {
+    expect(getAllowedTransitions('in_progress')).toEqual(['pending', 'confirmed', 'cancelled'])
+    expect(canTransition('in_progress', 'pending')).toBe(true)
+    expect(canTransition('in_progress', 'confirmed')).toBe(true)
+    expect(canTransition('in_progress', 'cancelled')).toBe(true)
+    expect(canTransition('in_progress', 'new')).toBe(false)
+  })
+
+  it('defines correct transitions from confirmed status', () => {
+    expect(getAllowedTransitions('confirmed')).toEqual(['completed', 'cancelled'])
+    expect(canTransition('confirmed', 'completed')).toBe(true)
+    expect(canTransition('confirmed', 'cancelled')).toBe(true)
+    expect(canTransition('confirmed', 'pending')).toBe(false)
+    expect(canTransition('confirmed', 'in_progress')).toBe(false)
+  })
+
+  it('treats completed and cancelled as terminal statuses', () => {
+    expect(getAllowedTransitions('completed')).toEqual([])
+    expect(getAllowedTransitions('cancelled')).toEqual([])
+    expect(canTransition('completed', 'confirmed')).toBe(false)
+    expect(canTransition('cancelled', 'new')).toBe(false)
+  })
+
+  it('assertValidTransition validates allowed transitions and rejects invalid', () => {
+    expect(() => assertValidTransition('new', 'pending')).not.toThrow()
+    expect(() => assertValidTransition('new', 'confirmed')).toThrow()
+    expect(() => assertValidTransition('completed', 'pending')).toThrow()
+  })
+
+  it('assertValidTransition requires cancellation reason when transitioning to cancelled', () => {
+    expect(() => assertValidTransition('pending', 'cancelled', 'Customer changed plans')).not.toThrow()
+    expect(() => assertValidTransition('pending', 'cancelled', '')).toThrow()
+    expect(() => assertValidTransition('pending', 'cancelled', undefined)).toThrow()
+  })
+
+  it('resolves side effects for confirmed status', () => {
+    const effects = resolveStatusSideEffects('pending', 'confirmed')
+    expect(effects.shouldCommitCoupon).toBe(true)
+    expect(effects.shouldCommitLoyalty).toBe(true)
+    expect(effects.setsConfirmedAt).toBe(true)
+    expect(effects.shouldEarnLoyalty).toBe(false)
+    expect(effects.shouldReleaseCoupon).toBe(false)
+  })
+
+  it('resolves side effects for completed status', () => {
+    const effects = resolveStatusSideEffects('confirmed', 'completed')
+    expect(effects.shouldEarnLoyalty).toBe(true)
+    expect(effects.setsCompletedAt).toBe(true)
+    expect(effects.shouldCommitCoupon).toBe(false)
+    expect(effects.shouldReleaseLoyalty).toBe(false)
+  })
+
+  it('resolves side effects for cancelled status', () => {
+    const effects = resolveStatusSideEffects('in_progress', 'cancelled')
+    expect(effects.shouldReleaseCoupon).toBe(true)
+    expect(effects.shouldReleaseLoyalty).toBe(true)
+    expect(effects.requiresCancelReason).toBe(true)
+    expect(effects.setsCancelledAt).toBe(true)
+    expect(effects.shouldCommitCoupon).toBe(false)
+  })
+
+  it('calculates customer estimate with travellers count', () => {
+    const result = calculateCustomerEstimate({
+      unitPricePaise: 500000,
+      travellers: 3,
+    })
+
+    expect(result.estimatePaise).toBe(1500000)
+    expect(result.couponDiscountPaise).toBe(0)
+    expect(result.loyaltyPointsReserved).toBe(0)
+    expect(result.loyaltyDiscountPaise).toBe(0)
+    expect(result.finalEstimatePaise).toBe(1500000)
+  })
+
+  it('calculates customer estimate with coupon discount', () => {
+    const result = calculateCustomerEstimate({
+      unitPricePaise: 500000,
+      travellers: 2,
+      couponDiscountPaise: 100000,
+    })
+
+    expect(result.estimatePaise).toBe(1000000)
+    expect(result.couponDiscountPaise).toBe(100000)
+    expect(result.finalEstimatePaise).toBe(900000)
+  })
+
+  it('calculates customer estimate with coupon and loyalty points redemption capped at remaining', () => {
+    const result = calculateCustomerEstimate({
+      unitPricePaise: 100000,
+      travellers: 2,
+      couponDiscountPaise: 150000,
+      loyaltyPointsToRedeem: 1000,
+      pointValuePaise: 100,
+      redeemMaxPercentOfOrder: 100,
+    })
+
+    expect(result.estimatePaise).toBe(200000)
+    expect(result.couponDiscountPaise).toBe(150000)
+    expect(result.loyaltyDiscountPaise).toBe(50000)
+    expect(result.loyaltyPointsReserved).toBe(500)
+    expect(result.finalEstimatePaise).toBe(0)
+  })
+
+  it('calculates customer estimate respecting redeemMaxPercentOfOrder', () => {
+    const result = calculateCustomerEstimate({
+      unitPricePaise: 100000,
+      travellers: 1,
+      couponDiscountPaise: 0,
+      loyaltyPointsToRedeem: 1000,
+      pointValuePaise: 100,
+      redeemMaxPercentOfOrder: 20,
+    })
+
+    expect(result.estimatePaise).toBe(100000)
+    expect(result.loyaltyDiscountPaise).toBe(20000)
+    expect(result.loyaltyPointsReserved).toBe(200)
+    expect(result.finalEstimatePaise).toBe(80000)
+  })
+
+  it('calculates admin quote pricing formula correctly', () => {
+    const result = calculateAdminQuote({
+      baseCostPaise: 1000000,
+      markupPercent: 20,
+      taxPercent: 5,
+      discountPaise: 50000,
+    })
+
+    expect(result.baseCostPaise).toBe(1000000)
+    expect(result.subtotalPaise).toBe(1200000)
+    expect(result.taxPaise).toBe(60000)
+    expect(result.discountPaise).toBe(50000)
+    expect(result.finalPricePaise).toBe(1210000)
+    expect(result.vendorPayoutPaise).toBe(1000000)
+    expect(result.agencyMarginPaise).toBe(150000)
+  })
+
+  it('calculates admin quote when discount exceeds subtotal plus tax', () => {
+    const result = calculateAdminQuote({
+      baseCostPaise: 100000,
+      markupPercent: 10,
+      taxPercent: 5,
+      discountPaise: 500000,
+    })
+
+    expect(result.subtotalPaise).toBe(110000)
+    expect(result.taxPaise).toBe(5500)
+    expect(result.finalPricePaise).toBe(0)
+    expect(result.vendorPayoutPaise).toBe(100000)
+    expect(result.agencyMarginPaise).toBe(-105500)
+  })
+})
