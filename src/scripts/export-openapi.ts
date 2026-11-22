@@ -7,6 +7,7 @@ import '@/modules/admin/admin.schemas'
 import '@/modules/destinations/destinations.schemas'
 import '@/modules/themes/themes.schemas'
 import '@/modules/packages/packages.schemas'
+import '@/modules/settings/settings.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')

@@ -3,6 +3,7 @@ import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
 import { adminDestinationsRouter } from '@/modules/destinations/destinations.routes'
 import { adminMediaRouter } from '@/modules/media/media.routes'
 import { adminPackagesRouter } from '@/modules/packages/packages.routes'
+import { adminSettingsRouter } from '@/modules/settings/settings.routes'
 import { adminThemesRouter } from '@/modules/themes/themes.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
@@ -15,6 +16,7 @@ adminRouter.use('/media', adminMediaRouter)
 adminRouter.use('/destinations', adminDestinationsRouter)
 adminRouter.use('/themes', adminThemesRouter)
 adminRouter.use('/packages', adminPackagesRouter)
+adminRouter.use('/settings', adminSettingsRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {

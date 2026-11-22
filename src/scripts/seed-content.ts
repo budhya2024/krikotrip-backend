@@ -10,6 +10,7 @@ import {
   tourPackages,
   travelThemes,
 } from '@/db/schema'
+import { seedDefaultSettings } from '@/modules/settings/settings.service'
 import { logger } from '@/shared/logger'
 
 interface SeedDestination {
@@ -1524,7 +1525,9 @@ const getOrCreateExternalMedia = async (
 }
 
 const seed = async () => {
-  logger.info('Starting content seed (destinations, themes & packages)...')
+  logger.info('Starting content seed (destinations, themes, packages & settings)...')
+
+  await seedDefaultSettings()
 
   for (const item of destinationsToSeed) {
     const heroMediaId = await getOrCreateExternalMedia(
