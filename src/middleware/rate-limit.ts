@@ -33,3 +33,18 @@ export const customerAvatarRateLimiter = createRateLimiter({
   limit: 10,
   keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
 })
+
+export const publicFormRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => {
+    const rawTarget =
+      typeof req.body === 'object' && req.body !== null
+        ? ((req.body as Record<string, unknown>).email ??
+          (req.body as Record<string, unknown>).phone ??
+          '')
+        : ''
+    const normalized = String(rawTarget).trim().toLowerCase()
+    return `${req.ip ?? 'unknown'}:${normalized}`
+  },
+})

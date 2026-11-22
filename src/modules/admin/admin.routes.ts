@@ -14,11 +14,15 @@ import {
   adminBlogsRouter,
 } from '@/modules/blogs/blogs.routes'
 import { adminNotificationsRouter } from '@/modules/notifications/notifications.routes'
+import { adminContactRouter } from '@/modules/contact/contact.routes'
+import { adminNewsletterRouter } from '@/modules/newsletter/newsletter.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
 import { getAdminSession, updateAdminProfile } from './admin.service'
 import './admin.schemas'
 import '@/modules/notifications/notifications.schemas'
+import '@/modules/contact/contact.schemas'
+import '@/modules/newsletter/newsletter.schemas'
 
 export const adminRouter = Router()
 
@@ -34,6 +38,8 @@ adminRouter.use('/gallery', adminGalleryRouter)
 adminRouter.use('/blogs', adminBlogsRouter)
 adminRouter.use('/blog-categories', adminBlogCategoriesRouter)
 adminRouter.use('/notifications', adminNotificationsRouter)
+adminRouter.use('/contact-messages', adminContactRouter)
+adminRouter.use('/newsletter-subscribers', adminNewsletterRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {
