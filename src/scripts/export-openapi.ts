@@ -13,6 +13,12 @@ import '@/modules/content/videos/videos.schemas'
 import '@/modules/content/faqs/faqs.schemas'
 import '@/modules/gallery/gallery.schemas'
 import '@/modules/blogs/blogs.schemas'
+import '@/modules/contact/contact.schemas'
+import '@/modules/coupons/coupons.schemas'
+import '@/modules/loyalty/loyalty.schemas'
+import '@/modules/newsletter/newsletter.schemas'
+import '@/modules/notifications/notifications.schemas'
+import '@/modules/media/media.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')
