@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   destinations,
@@ -1651,7 +1651,7 @@ const seed = async () => {
           category: pkg.category,
           pricePaise: BigInt(pkg.pricePaise),
           originalPricePaise: pkg.originalPricePaise ? BigInt(pkg.originalPricePaise) : null,
-          seatsAvailable: pkg.seatsAvailable ?? null,
+          seatsAvailable: pkg.seatsAvailable ?? undefined,
           status: 'published',
           isFeatured: pkg.isFeatured,
           featuredRank: pkg.featuredRank ?? null,
@@ -1697,7 +1697,7 @@ const seed = async () => {
           category: pkg.category,
           pricePaise: BigInt(pkg.pricePaise),
           originalPricePaise: pkg.originalPricePaise ? BigInt(pkg.originalPricePaise) : null,
-          seatsAvailable: pkg.seatsAvailable ?? null,
+          seatsAvailable: pkg.seatsAvailable ?? undefined,
           status: 'published',
           isFeatured: pkg.isFeatured,
           featuredRank: pkg.featuredRank ?? null,

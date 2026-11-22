@@ -49,6 +49,8 @@ const envSchema = z.object({
   PUBLIC_MEDIA_BASE_URL: z.url().optional(),
   SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
   ADMIN_IP_ALLOWLIST: commaSeparatedEntries.optional(),
+  SITE_URL: z.url().default('http://localhost:3000'),
+  REVALIDATE_SECRET: z.string().min(16).default('development-revalidate-secret-krikotrip-2026'),
   EXPOSE_OPENAPI: z
     .string()
     .optional()
@@ -74,6 +76,8 @@ if (process.env.NODE_ENV === 'test') {
   process.env.AWS_REGION ??= 'us-east-2'
   process.env.STORAGE_PUBLIC_BUCKET ??= 'test-public'
   process.env.STORAGE_PRIVATE_BUCKET ??= 'test-private'
+  process.env.SITE_URL ??= 'http://localhost:3000'
+  process.env.REVALIDATE_SECRET ??= 'test-revalidate-secret-32-chars-long!'
 }
 
 const parsedEnv = envSchema.safeParse(process.env)

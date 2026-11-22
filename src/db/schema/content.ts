@@ -1,0 +1,129 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import {
+  idColumn,
+  softDelete,
+  timestamps,
+} from './_columns'
+import { mediaAssets } from './media'
+import { destinations } from './catalog'
+
+export const faqScopeEnum = pgEnum('faq_scope', [
+  'general',
+  'contact',
+])
+
+export const faqCategoryEnum = pgEnum('faq_category', [
+  'general',
+  'booking_payments',
+  'cancellation_refund',
+  'permits_guidelines',
+])
+
+export const revalidationOutboxStatusEnum = pgEnum('revalidation_outbox_status', [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+])
+
+export const homeOffers = pgTable(
+  'home_offers',
+  {
+    id: idColumn(),
+    title: text('title').notNull(),
+    badgeLabel: text('badge_label'),
+    photoMediaId: uuid('photo_media_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    linkUrl: text('link_url').notNull(),
+    validFrom: date('valid_from'),
+    validUntil: date('valid_until'),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps(),
+    ...softDelete(),
+  },
+  (table) => [
+    index('home_offers_display_order_idx').on(table.displayOrder),
+    index('home_offers_is_active_idx').on(table.isActive),
+  ],
+)
+
+export const trendingVideos = pgTable(
+  'trending_videos',
+  {
+    id: idColumn(),
+    title: text('title').notNull(),
+    destinationId: uuid('destination_id').references(() => destinations.id, {
+      onDelete: 'set null',
+    }),
+    videoMediaId: uuid('video_media_id').references(() => mediaAssets.id, {
+      onDelete: 'set null',
+    }),
+    videoUrl: text('video_url'),
+    thumbnailMediaId: uuid('thumbnail_media_id').references(() => mediaAssets.id, {
+      onDelete: 'set null',
+    }),
+    thumbnailUrl: text('thumbnail_url'),
+    durationSeconds: integer('duration_seconds'),
+    viewsLabel: text('views_label'),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps(),
+    ...softDelete(),
+  },
+  (table) => [
+    index('trending_videos_display_order_idx').on(table.displayOrder),
+    index('trending_videos_is_active_idx').on(table.isActive),
+    index('trending_videos_destination_id_idx').on(table.destinationId),
+  ],
+)
+
+export const faqs = pgTable(
+  'faqs',
+  {
+    id: idColumn(),
+    scope: faqScopeEnum('scope').notNull().default('general'),
+    category: faqCategoryEnum('category').notNull().default('general'),
+    question: text('question').notNull(),
+    answer: text('answer').notNull(),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps(),
+    ...softDelete(),
+  },
+  (table) => [
+    index('faqs_scope_idx').on(table.scope),
+    index('faqs_category_idx').on(table.category),
+    index('faqs_display_order_idx').on(table.displayOrder),
+    index('faqs_is_active_idx').on(table.isActive),
+  ],
+)
+
+export const revalidationOutbox = pgTable(
+  'revalidation_outbox',
+  {
+    id: idColumn(),
+    tags: text('tags').array().notNull(),
+    status: revalidationOutboxStatusEnum('status').notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true, mode: 'date' })
+      .defaultNow()
+      .notNull(),
+    lastError: text('last_error'),
+    ...timestamps(),
+  },
+  (table) => [
+    index('revalidation_outbox_status_attempt_idx').on(table.status, table.nextAttemptAt),
+  ],
+)

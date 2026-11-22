@@ -41,7 +41,7 @@ export const systemSettings = pgTable(
     smsAlerts: boolean('sms_alerts').notNull().default(false),
     socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
     homeStats: jsonb('home_stats')
-      .$type<Array<{ label: string; value: string; icon?: string }>>()
+      .$type<Array<{ label: string; value: string; icon?: string | undefined }>>()
       .notNull()
       .default([]),
     loyaltyConfig: jsonb('loyalty_config').$type<Record<string, unknown>>().notNull().default({}),

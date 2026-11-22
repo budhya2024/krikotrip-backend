@@ -54,13 +54,13 @@ export const packageStatusEnum = pgEnum('package_status', [
 ])
 
 export interface TripFacts {
-  groupSize?: string
-  languages?: string
-  ageRange?: string
-  bestSeason?: string
-  meals?: string
-  transport?: string
-  departureTime?: string
+  groupSize?: string | undefined
+  languages?: string | undefined
+  ageRange?: string | undefined
+  bestSeason?: string | undefined
+  meals?: string | undefined
+  transport?: string | undefined
+  departureTime?: string | undefined
 }
 
 export const destinations = pgTable('destinations', {

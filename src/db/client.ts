@@ -9,7 +9,7 @@ export const pool = new Pool({
   connectionString: withVerifiedSsl(env.DATABASE_URL),
   max: env.DATABASE_POOL_MAX,
   idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 30_000,
 })
 
 pool.on('error', (error) => {

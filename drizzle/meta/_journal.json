@@ -57,6 +57,13 @@
       "when": 1795330035828,
       "tag": "0007_dear_jasper_sitwell",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795338430610,
+      "tag": "0008_fine_gladiator",
+      "breakpoints": true
     }
   ]
 }

@@ -151,13 +151,25 @@ export const updateAdminSettings = async (
 ): Promise<AdminSettings> => {
   await getOrCreateSettingsRow()
 
+  const { homeStats, ...restInput } = input
+
+  const updatePayload: Record<string, unknown> = {
+    ...restInput,
+    updatedByUserId: auditContext.actorUserId ?? null,
+    updatedAt: new Date(),
+  }
+
+  if (homeStats !== undefined) {
+    updatePayload.homeStats = homeStats.map((s) => ({
+      label: s.label,
+      value: s.value,
+      icon: s.icon,
+    }))
+  }
+
   const [updated] = await db
     .update(systemSettings)
-    .set({
-      ...input,
-      updatedByUserId: auditContext.actorUserId,
-      updatedAt: new Date(),
-    })
+    .set(updatePayload)
     .where(eq(systemSettings.id, 1))
     .returning()
 
@@ -166,15 +178,15 @@ export const updateAdminSettings = async (
   }
 
   await auditLog(db, {
-    actorUserId: auditContext.actorUserId,
+    actorUserId: auditContext.actorUserId ?? null,
     actorType: 'super_admin',
     action: 'update',
     entityType: 'system_settings',
     entityId: '1',
     changes: input as Record<string, unknown>,
-    ip: auditContext.ip,
-    userAgent: auditContext.userAgent,
-    requestId: auditContext.requestId,
+    ip: auditContext.ip ?? null,
+    userAgent: auditContext.userAgent ?? null,
+    requestId: auditContext.requestId ?? null,
   })
 
   await contentChanged(['settings'])

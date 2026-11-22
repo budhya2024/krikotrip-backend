@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, ilike, inArray, isNull, lte, not, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, not, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   destinations,
@@ -10,7 +10,7 @@ import {
   packageThemes,
   tourPackages,
   travelThemes,
-  type TourPackage,
+  type TripFacts,
 } from '@/db/schema'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
@@ -25,7 +25,6 @@ import type {
   ListPublicPackagesQuery,
   PublicPackageDetail,
   PublicPackageItem,
-  TripFacts,
   UpdatePackageInput,
 } from './packages.schemas'
 
@@ -263,7 +262,7 @@ export const listPublicPackages = async (
       id: row.destinationId,
       slug: row.destinationSlug,
       name: row.destinationName,
-      region: row.destinationRegion,
+      region: row.destinationRegion ?? '',
     },
     days: row.days,
     nights: row.nights,
@@ -274,7 +273,7 @@ export const listPublicPackages = async (
       row.originalPricePaise !== null && row.originalPricePaise !== undefined
         ? Number(row.originalPricePaise)
         : null,
-    seatsAvailable: row.seatsAvailable,
+    seatsAvailable: row.seatsAvailable ?? 0,
     isFeatured: row.isFeatured,
     featuredRank: row.featuredRank,
     badgeLabel: row.badgeLabel,
@@ -697,7 +696,7 @@ const formatPublicItems = async (rows: PackageRowItem[]): Promise<PublicPackageI
       id: row.destinationId,
       slug: row.destinationSlug,
       name: row.destinationName,
-      region: row.destinationRegion,
+      region: row.destinationRegion ?? '',
     },
     days: row.days,
     nights: row.nights,
@@ -708,7 +707,7 @@ const formatPublicItems = async (rows: PackageRowItem[]): Promise<PublicPackageI
       row.originalPricePaise !== null && row.originalPricePaise !== undefined
         ? Number(row.originalPricePaise)
         : null,
-    seatsAvailable: row.seatsAvailable,
+    seatsAvailable: row.seatsAvailable ?? 0,
     isFeatured: row.isFeatured,
     featuredRank: row.featuredRank,
     badgeLabel: row.badgeLabel,
@@ -773,9 +772,15 @@ export const listAdminPackages = async (
   }
 
   for (const fr of facetRows) {
-    facets.status[fr.status] = (facets.status[fr.status] ?? 0) + 1
-    facets.destination[fr.destinationId] = (facets.destination[fr.destinationId] ?? 0) + 1
-    facets.category[fr.category] = (facets.category[fr.category] ?? 0) + 1
+    if (facets.status && fr.status) {
+      facets.status[fr.status] = (facets.status[fr.status] ?? 0) + 1
+    }
+    if (facets.destination && fr.destinationId) {
+      facets.destination[fr.destinationId] = (facets.destination[fr.destinationId] ?? 0) + 1
+    }
+    if (facets.category && fr.category) {
+      facets.category[fr.category] = (facets.category[fr.category] ?? 0) + 1
+    }
   }
 
   const queryConditions = [...baseConditions]

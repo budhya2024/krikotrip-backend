@@ -8,6 +8,9 @@ import { publicDestinationsRouter } from '@/modules/destinations/destinations.ro
 import { publicThemesRouter } from '@/modules/themes/themes.routes'
 import { publicPackagesRouter } from '@/modules/packages/packages.routes'
 import { publicSettingsRouter } from '@/modules/settings/settings.routes'
+import { publicOffersRouter } from '@/modules/content/offers/offers.routes'
+import { publicVideosRouter } from '@/modules/content/videos/videos.routes'
+import { publicFaqsRouter } from '@/modules/content/faqs/faqs.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -22,6 +25,9 @@ v1Router.use('/destinations', publicDestinationsRouter)
 v1Router.use('/themes', publicThemesRouter)
 v1Router.use('/packages', publicPackagesRouter)
 v1Router.use('/site/settings', publicSettingsRouter)
+v1Router.use('/offers', publicOffersRouter)
+v1Router.use('/videos', publicVideosRouter)
+v1Router.use('/faqs', publicFaqsRouter)
 
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)

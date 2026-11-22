@@ -5,6 +5,9 @@ import { adminMediaRouter } from '@/modules/media/media.routes'
 import { adminPackagesRouter } from '@/modules/packages/packages.routes'
 import { adminSettingsRouter } from '@/modules/settings/settings.routes'
 import { adminThemesRouter } from '@/modules/themes/themes.routes'
+import { adminOffersRouter } from '@/modules/content/offers/offers.routes'
+import { adminVideosRouter } from '@/modules/content/videos/videos.routes'
+import { adminFaqsRouter } from '@/modules/content/faqs/faqs.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
 import { getAdminSession, updateAdminProfile } from './admin.service'
@@ -17,6 +20,9 @@ adminRouter.use('/destinations', adminDestinationsRouter)
 adminRouter.use('/themes', adminThemesRouter)
 adminRouter.use('/packages', adminPackagesRouter)
 adminRouter.use('/settings', adminSettingsRouter)
+adminRouter.use('/offers', adminOffersRouter)
+adminRouter.use('/videos', adminVideosRouter)
+adminRouter.use('/faqs', adminFaqsRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {
