@@ -48,3 +48,9 @@ export const publicFormRateLimiter = createRateLimiter({
     return `${req.ip ?? 'unknown'}:${normalized}`
   },
 })
+
+export const couponValidateRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.principal?.userId ?? 'guest'}`,
+})

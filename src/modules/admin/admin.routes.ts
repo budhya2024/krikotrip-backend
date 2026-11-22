@@ -15,6 +15,7 @@ import {
 } from '@/modules/blogs/blogs.routes'
 import { adminNotificationsRouter } from '@/modules/notifications/notifications.routes'
 import { adminContactRouter } from '@/modules/contact/contact.routes'
+import { adminCouponsRouter } from '@/modules/coupons/coupons.routes'
 import { adminNewsletterRouter } from '@/modules/newsletter/newsletter.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
@@ -23,6 +24,7 @@ import './admin.schemas'
 import '@/modules/notifications/notifications.schemas'
 import '@/modules/contact/contact.schemas'
 import '@/modules/newsletter/newsletter.schemas'
+import '@/modules/coupons/coupons.schemas'
 
 export const adminRouter = Router()
 
@@ -40,6 +42,7 @@ adminRouter.use('/blog-categories', adminBlogCategoriesRouter)
 adminRouter.use('/notifications', adminNotificationsRouter)
 adminRouter.use('/contact-messages', adminContactRouter)
 adminRouter.use('/newsletter-subscribers', adminNewsletterRouter)
+adminRouter.use('/coupons', adminCouponsRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {

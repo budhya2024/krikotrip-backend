@@ -3,6 +3,7 @@ import { db } from '@/db/client'
 import { systemSettings, type SystemSettings } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
+import { getActivePublicCoupons } from '@/modules/coupons/coupons.service'
 import type {
   AdminSettings,
   PublicSettings,
@@ -132,7 +133,7 @@ export const getPublicSettings = async (): Promise<PublicSettings> => {
     timezone: row.timezone,
     socialLinks: (row.socialLinks as Record<string, string>) ?? {},
     homeStats: (row.homeStats as PublicSettings['homeStats']) ?? [],
-    publicCoupons: [],
+    publicCoupons: await getActivePublicCoupons(),
     loyaltyDisplay: {
       pointValuePaise,
       earnPercent,
