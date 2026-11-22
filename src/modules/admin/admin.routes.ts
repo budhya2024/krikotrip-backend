@@ -9,6 +9,10 @@ import { adminOffersRouter } from '@/modules/content/offers/offers.routes'
 import { adminVideosRouter } from '@/modules/content/videos/videos.routes'
 import { adminFaqsRouter } from '@/modules/content/faqs/faqs.routes'
 import { adminGalleryRouter } from '@/modules/gallery/gallery.routes'
+import {
+  adminBlogCategoriesRouter,
+  adminBlogsRouter,
+} from '@/modules/blogs/blogs.routes'
 import { sendData } from '@/shared/http'
 import { updateAdminProfileSchema } from './admin.schemas'
 import { getAdminSession, updateAdminProfile } from './admin.service'
@@ -25,6 +29,8 @@ adminRouter.use('/offers', adminOffersRouter)
 adminRouter.use('/videos', adminVideosRouter)
 adminRouter.use('/faqs', adminFaqsRouter)
 adminRouter.use('/gallery', adminGalleryRouter)
+adminRouter.use('/blogs', adminBlogsRouter)
+adminRouter.use('/blog-categories', adminBlogCategoriesRouter)
 
 adminRouter.get('/session', requireSuperAdmin, async (req, res, next) => {
   try {

@@ -12,6 +12,7 @@ import '@/modules/content/offers/offers.schemas'
 import '@/modules/content/videos/videos.schemas'
 import '@/modules/content/faqs/faqs.schemas'
 import '@/modules/gallery/gallery.schemas'
+import '@/modules/blogs/blogs.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')

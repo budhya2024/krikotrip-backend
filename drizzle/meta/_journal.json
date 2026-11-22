@@ -71,6 +71,13 @@
       "when": 1795344110047,
       "tag": "0009_lumpy_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795345794027,
+      "tag": "0010_slippery_ravenous",
+      "breakpoints": true
     }
   ]
 }

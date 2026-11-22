@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -171,5 +172,70 @@ export const galleryItems = pgTable(
     index('gallery_items_category_id_idx').on(table.categoryId),
     index('gallery_items_display_order_idx').on(table.displayOrder),
     index('gallery_items_is_active_idx').on(table.isActive),
+  ],
+)
+
+export const blogStatusEnum = pgEnum('blog_status', [
+  'draft',
+  'scheduled',
+  'published',
+])
+
+export const blogCategories = pgTable(
+  'blog_categories',
+  {
+    id: idColumn(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    displayOrder: integer('display_order').notNull().default(0),
+    ...timestamps(),
+  },
+  (table) => [
+    index('blog_categories_slug_idx').on(table.slug),
+    index('blog_categories_display_order_idx').on(table.displayOrder),
+  ],
+)
+
+export const blogPosts = pgTable(
+  'blog_posts',
+  {
+    id: idColumn(),
+    slug: text('slug').notNull().unique(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt').notNull(),
+    contentMarkdown: text('content_markdown').notNull(),
+    coverMediaId: uuid('cover_media_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    coverAlt: text('cover_alt'),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => blogCategories.id, { onDelete: 'restrict' }),
+    destinationId: uuid('destination_id')
+      .references(() => destinations.id, { onDelete: 'set null' }),
+    locationLabel: text('location_label'),
+    badgeLabel: text('badge_label'),
+    tags: text('tags').array().notNull().default([]),
+    authorName: text('author_name').notNull().default('Admin'),
+    authorRole: text('author_role').notNull().default('Editor'),
+    authorAvatarMediaId: uuid('author_avatar_media_id')
+      .references(() => mediaAssets.id, { onDelete: 'set null' }),
+    readTimeMinutes: integer('read_time_minutes').notNull().default(5),
+    status: blogStatusEnum('status').notNull().default('draft'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    viewsCount: bigint('views_count', { mode: 'number' }).notNull().default(0),
+    seoTitle: text('seo_title'),
+    metaDescription: text('meta_description'),
+    canonicalUrl: text('canonical_url'),
+    focusKeywords: text('focus_keywords').array().notNull().default([]),
+    ...timestamps(),
+    ...softDelete(),
+  },
+  (table) => [
+    index('blog_posts_slug_idx').on(table.slug),
+    index('blog_posts_category_id_idx').on(table.categoryId),
+    index('blog_posts_destination_id_idx').on(table.destinationId),
+    index('blog_posts_status_idx').on(table.status),
+    index('blog_posts_published_at_idx').on(table.publishedAt),
   ],
 )

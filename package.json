@@ -20,7 +20,8 @@
     "openapi:export": "bun run src/scripts/export-openapi.ts",
     "admin:bootstrap": "bun --env-file=.env.local run src/scripts/bootstrap-admin.ts",
     "db:seed:content": "bun --env-file=.env.local run src/scripts/seed-content.ts",
-    "db:seed:gallery": "bun --env-file=.env.local run src/scripts/seed-gallery.ts"
+    "db:seed:gallery": "bun --env-file=.env.local run src/scripts/seed-gallery.ts",
+    "db:seed:blogs": "bun --env-file=.env.local run src/scripts/seed-blogs.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
