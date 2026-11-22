@@ -11,6 +11,7 @@ import { publicSettingsRouter } from '@/modules/settings/settings.routes'
 import { publicOffersRouter } from '@/modules/content/offers/offers.routes'
 import { publicVideosRouter } from '@/modules/content/videos/videos.routes'
 import { publicFaqsRouter } from '@/modules/content/faqs/faqs.routes'
+import { publicGalleryRouter } from '@/modules/gallery/gallery.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -28,6 +29,7 @@ v1Router.use('/site/settings', publicSettingsRouter)
 v1Router.use('/offers', publicOffersRouter)
 v1Router.use('/videos', publicVideosRouter)
 v1Router.use('/faqs', publicFaqsRouter)
+v1Router.use('/gallery', publicGalleryRouter)
 
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)

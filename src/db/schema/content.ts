@@ -127,3 +127,49 @@ export const revalidationOutbox = pgTable(
     index('revalidation_outbox_status_attempt_idx').on(table.status, table.nextAttemptAt),
   ],
 )
+
+export const galleryAspectEnum = pgEnum('gallery_aspect', [
+  'landscape',
+  'portrait',
+  'wide',
+])
+
+export const galleryCategories = pgTable(
+  'gallery_categories',
+  {
+    id: idColumn(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    displayOrder: integer('display_order').notNull().default(0),
+    ...timestamps(),
+  },
+  (table) => [
+    index('gallery_categories_slug_idx').on(table.slug),
+    index('gallery_categories_display_order_idx').on(table.displayOrder),
+  ],
+)
+
+export const galleryItems = pgTable(
+  'gallery_items',
+  {
+    id: idColumn(),
+    title: text('title').notNull(),
+    location: text('location'),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => galleryCategories.id, { onDelete: 'restrict' }),
+    imageMediaId: uuid('image_media_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    aspect: galleryAspectEnum('aspect').notNull().default('landscape'),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps(),
+    ...softDelete(),
+  },
+  (table) => [
+    index('gallery_items_category_id_idx').on(table.categoryId),
+    index('gallery_items_display_order_idx').on(table.displayOrder),
+    index('gallery_items_is_active_idx').on(table.isActive),
+  ],
+)

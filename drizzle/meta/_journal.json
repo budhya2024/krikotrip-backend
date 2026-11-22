@@ -64,6 +64,13 @@
       "when": 1795338430610,
       "tag": "0008_fine_gladiator",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795344110047,
+      "tag": "0009_lumpy_thunderball",
+      "breakpoints": true
     }
   ]
 }
