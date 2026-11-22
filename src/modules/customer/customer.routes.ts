@@ -2,6 +2,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { getPrincipal, requireVerifiedCustomer } from '@/middleware/authenticate'
 import { customerAvatarRateLimiter } from '@/middleware/rate-limit'
+import { customerLoyaltyRouter } from '@/modules/loyalty/loyalty.routes'
 import { deleteCustomerAvatar, uploadCustomerAvatar } from '@/modules/media/media.service'
 import { AppError } from '@/shared/errors'
 import { sendData } from '@/shared/http'
@@ -15,6 +16,8 @@ const avatarUpload = multer({
 })
 
 export const meRouter = Router()
+
+meRouter.use('/loyalty', customerLoyaltyRouter)
 
 meRouter.get('/', requireVerifiedCustomer, async (req, res, next) => {
   try {
