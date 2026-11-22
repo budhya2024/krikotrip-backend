@@ -61,6 +61,9 @@ const envSchema = z.object({
     .optional()
     .transform((value) => value === undefined || value === 'true' || value === '1')
     .default(true),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('KrikoTrip <no-reply@krikotrip.com>'),
+  MAILER_ADAPTER: z.enum(['resend', 'log']).default('log'),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -78,6 +81,8 @@ if (process.env.NODE_ENV === 'test') {
   process.env.STORAGE_PRIVATE_BUCKET ??= 'test-private'
   process.env.SITE_URL ??= 'http://localhost:3000'
   process.env.REVALIDATE_SECRET ??= 'test-revalidate-secret-32-chars-long!'
+  process.env.MAILER_ADAPTER ??= 'log'
+  process.env.EMAIL_FROM ??= 'KrikoTrip <no-reply@krikotrip.com>'
 }
 
 const parsedEnv = envSchema.safeParse(process.env)

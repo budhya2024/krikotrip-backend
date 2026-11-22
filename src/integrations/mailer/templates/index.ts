@@ -1,0 +1,159 @@
+export interface RenderedEmail {
+  subject: string
+  html: string
+  text: string
+}
+
+const renderBaseLayout = (title: string, bodyContent: string): string => {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 30px auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .header { background-color: #2563eb; padding: 24px 32px; text-align: left; }
+    .header h1 { color: #ffffff; font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.5px; }
+    .content { padding: 32px; font-size: 15px; line-height: 1.6; }
+    .card { background-color: #f1f5f9; border-radius: 6px; padding: 16px 20px; margin: 20px 0; border-left: 4px solid #2563eb; }
+    .card-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .footer { background-color: #f8fafc; padding: 20px 32px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+    .btn { display: inline-block; padding: 12px 24px; background-color: #2563eb; color: #ffffff !important; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>KrikoTrip</h1>
+    </div>
+    <div class="content">
+      ${bodyContent}
+    </div>
+    <div class="footer">
+      <p>&copy; ${new Date().getFullYear()} KrikoTrip Travel. All rights reserved.</p>
+      <p>Luxury travel curation, customized itineraries, and seamless adventures across India.</p>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+export const renderEmailTemplate = (
+  template: string,
+  payload: Record<string, unknown>,
+): RenderedEmail => {
+  switch (template) {
+    case 'enquiry_received_customer': {
+      const ref = String(payload.enquiryReference || 'Pending')
+      const name = String(payload.customerName || 'Valued Traveler')
+      const destination = payload.destinationName ? String(payload.destinationName) : null
+      const travellers = payload.travellers ? Number(payload.travellers) : null
+      const travelDate = payload.travelDate ? String(payload.travelDate) : null
+      const siteUrl = String(payload.siteUrl || 'https://krikotrip.com')
+
+      const subject = `[KrikoTrip] We received your travel enquiry (${ref})`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Dear <strong>${name}</strong>,</p>
+        <p>Thank you for reaching out to KrikoTrip! We have received your travel enquiry and our destination specialists are already working on crafting your custom itinerary.</p>
+        <div class="card">
+          <p><strong>Enquiry Reference:</strong> ${ref}</p>
+          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
+          ${travellers ? `<p><strong>Travelers:</strong> ${travellers}</p>` : ''}
+          ${travelDate ? `<p><strong>Expected Travel Date:</strong> ${travelDate}</p>` : ''}
+        </div>
+        <p>A member of our travel concierge team will contact you shortly with personalized options and pricing.</p>
+        <p><a href="${siteUrl}" class="btn">Visit KrikoTrip</a></p>
+        `,
+      )
+      const text = `Dear ${name},\n\nThank you for reaching out to KrikoTrip! We received your travel enquiry (${ref}).\n${destination ? `Destination: ${destination}\n` : ''}${travellers ? `Travelers: ${travellers}\n` : ''}\nOur team will contact you shortly with custom itinerary details.\n\nBest regards,\nKrikoTrip Team`
+      return { subject, html, text }
+    }
+
+    case 'enquiry_received_admin': {
+      const ref = String(payload.enquiryReference || 'Pending')
+      const customerName = String(payload.customerName || 'Guest')
+      const customerEmail = String(payload.customerEmail || 'Not provided')
+      const customerPhone = payload.customerPhone ? String(payload.customerPhone) : null
+      const destination = payload.destinationName ? String(payload.destinationName) : null
+
+      const subject = `[Admin Alert] New Enquiry Received: ${ref}`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>A new customer travel enquiry has been submitted on the KrikoTrip platform.</p>
+        <div class="card">
+          <p><strong>Reference:</strong> ${ref}</p>
+          <p><strong>Customer Name:</strong> ${customerName}</p>
+          <p><strong>Email:</strong> ${customerEmail}</p>
+          ${customerPhone ? `<p><strong>Phone:</strong> ${customerPhone}</p>` : ''}
+          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
+        </div>
+        <p>Please log in to the KrikoTrip Super Admin portal to review, assign, or respond to this enquiry.</p>
+        `,
+      )
+      const text = `New travel enquiry alert!\nReference: ${ref}\nCustomer: ${customerName} (${customerEmail})\n${destination ? `Destination: ${destination}\n` : ''}\nPlease review in Super Admin.`
+      return { subject, html, text }
+    }
+
+    case 'booking_confirmed_customer': {
+      const ref = String(payload.enquiryReference || 'Confirmed')
+      const name = String(payload.customerName || 'Valued Traveler')
+      const pkg = payload.packageName ? String(payload.packageName) : 'Custom Tour Package'
+      const destination = payload.destinationName ? String(payload.destinationName) : null
+      const price = payload.finalPriceFormatted ? String(payload.finalPriceFormatted) : null
+      const travelDate = payload.travelDate ? String(payload.travelDate) : null
+
+      const subject = `[KrikoTrip] Booking Confirmed! (${ref})`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Dear <strong>${name}</strong>,</p>
+        <p>We are delighted to confirm your upcoming journey with KrikoTrip!</p>
+        <div class="card">
+          <p><strong>Booking Reference:</strong> ${ref}</p>
+          <p><strong>Tour Package:</strong> ${pkg}</p>
+          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
+          ${travelDate ? `<p><strong>Travel Date:</strong> ${travelDate}</p>` : ''}
+          ${price ? `<p><strong>Confirmed Price:</strong> ${price}</p>` : ''}
+        </div>
+        <p>Your itinerary documents, driver vouchers, and hotel check-in details have been prepared. Please reach out if you have any questions before departure.</p>
+        <p>Wishing you an unforgettable travel experience!</p>
+        `,
+      )
+      const text = `Dear ${name},\n\nYour KrikoTrip tour booking (${ref}) is officially confirmed!\nPackage: ${pkg}\n${destination ? `Destination: ${destination}\n` : ''}${price ? `Price: ${price}\n` : ''}\nBest regards,\nKrikoTrip Team`
+      return { subject, html, text }
+    }
+
+    case 'contact_reply': {
+      const name = String(payload.customerName || 'Traveler')
+      const querySubject = String(payload.subject || 'Your inquiry')
+      const replyMessage = String(payload.replyMessage || '')
+      const originalMessage = payload.originalMessage ? String(payload.originalMessage) : null
+
+      const subject = `Re: ${querySubject}`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Dear <strong>${name}</strong>,</p>
+        <p>${replyMessage.replace(/\n/g, '<br/>')}</p>
+        ${originalMessage ? `<div class="card"><p><em>Your previous message:</em></p><p>${originalMessage.replace(/\n/g, '<br/>')}</p></div>` : ''}
+        <p>Feel free to reply directly to this email if you need any additional assistance.</p>
+        <p>Warm regards,<br/>KrikoTrip Support</p>
+        `,
+      )
+      const text = `Dear ${name},\n\n${replyMessage}\n\nWarm regards,\nKrikoTrip Support`
+      return { subject, html, text }
+    }
+
+    default: {
+      const subject = `[KrikoTrip] Notification`
+      const html = renderBaseLayout(subject, `<p>${JSON.stringify(payload)}</p>`)
+      const text = JSON.stringify(payload)
+      return { subject, html, text }
+    }
+  }
+}
