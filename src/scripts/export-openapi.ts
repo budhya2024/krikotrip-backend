@@ -20,6 +20,7 @@ import '@/modules/newsletter/newsletter.schemas'
 import '@/modules/notifications/notifications.schemas'
 import '@/modules/media/media.schemas'
 import '@/modules/enquiries/enquiries.schemas'
+import '@/modules/reviews/reviews.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')
