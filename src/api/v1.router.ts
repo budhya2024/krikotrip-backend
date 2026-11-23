@@ -20,6 +20,11 @@ import {
   publicCallbackRouter,
   publicEnquiriesRouter,
 } from '@/modules/enquiries/enquiries.routes'
+import {
+  helpfulVotesRouter,
+  packageReviewsRouter,
+  publicTestimonialsRouter,
+} from '@/modules/reviews/reviews.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -32,7 +37,10 @@ if (env.NODE_ENV !== 'production' || env.EXPOSE_OPENAPI) {
 
 v1Router.use('/destinations', publicDestinationsRouter)
 v1Router.use('/themes', publicThemesRouter)
+v1Router.use('/packages', packageReviewsRouter)
 v1Router.use('/packages', publicPackagesRouter)
+v1Router.use('/testimonials', publicTestimonialsRouter)
+v1Router.use('/reviews', helpfulVotesRouter)
 v1Router.use('/site/settings', publicSettingsRouter)
 v1Router.use('/offers', publicOffersRouter)
 v1Router.use('/videos', publicVideosRouter)

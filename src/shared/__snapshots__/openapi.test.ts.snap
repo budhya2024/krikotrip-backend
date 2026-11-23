@@ -20341,6 +20341,1884 @@ exports[`openapi matches openapi snapshot 1`] = `
         ],
       },
     },
+    "/admin/reviews": {
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "destinationId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "packageId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "required": false,
+            "schema": {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "hidden",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "adminRepliedAt": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "adminReply": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "allowedTransitions": {
+                            "items": {
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "hidden",
+                              ],
+                              "type": "string",
+                            },
+                            "type": "array",
+                          },
+                          "authorAvatarUrl": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorLocation": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorName": {
+                            "type": "string",
+                          },
+                          "comment": {
+                            "type": "string",
+                          },
+                          "createdAt": {
+                            "type": "string",
+                          },
+                          "createdBy": {
+                            "enum": [
+                              "customer",
+                              "admin",
+                            ],
+                            "type": "string",
+                          },
+                          "customerUserId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "destinationName": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "enquiryId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "helpfulCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "packageId": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "packageSlug": {
+                            "type": "string",
+                          },
+                          "packageTitle": {
+                            "type": "string",
+                          },
+                          "rating": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          "showOnHome": {
+                            "type": "boolean",
+                          },
+                          "showOnPackage": {
+                            "type": "boolean",
+                          },
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "hidden",
+                            ],
+                            "type": "string",
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "tripType": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "couple",
+                                  "family",
+                                  "friends",
+                                  "solo",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                          },
+                          "verifiedBooking": {
+                            "type": "boolean",
+                          },
+                        },
+                        "required": [
+                          "id",
+                          "packageId",
+                          "packageTitle",
+                          "packageSlug",
+                          "destinationName",
+                          "customerUserId",
+                          "enquiryId",
+                          "authorName",
+                          "authorLocation",
+                          "authorAvatarUrl",
+                          "tripType",
+                          "title",
+                          "comment",
+                          "rating",
+                          "status",
+                          "showOnPackage",
+                          "showOnHome",
+                          "verifiedBooking",
+                          "adminReply",
+                          "adminRepliedAt",
+                          "helpfulCount",
+                          "createdBy",
+                          "allowedTransitions",
+                          "createdAt",
+                          "updatedAt",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "facets": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "byStatus": {
+                          "additionalProperties": {
+                            "type": "number",
+                          },
+                          "propertyNames": {
+                            "type": "string",
+                          },
+                          "type": "object",
+                        },
+                        "total": {
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "byStatus",
+                        "total",
+                      ],
+                      "type": "object",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "limit": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "page": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "total": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "totalPages": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                    "meta",
+                    "facets",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Admin reviews list",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+        },
+        "security": undefined,
+        "summary": "List reviews with filters and facets for super admin",
+        "tags": [
+          "Reviews",
+        ],
+      },
+      "post": {
+        "description": undefined,
+        "parameters": undefined,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "authorLocation": {
+                    "anyOf": [
+                      {
+                        "maxLength": 150,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "authorName": {
+                    "maxLength": 150,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "comment": {
+                    "maxLength": 4000,
+                    "minLength": 5,
+                    "type": "string",
+                  },
+                  "packageId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
+                  },
+                  "rating": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "showOnHome": {
+                    "default": false,
+                    "type": "boolean",
+                  },
+                  "showOnPackage": {
+                    "default": true,
+                    "type": "boolean",
+                  },
+                  "status": {
+                    "default": "approved",
+                    "enum": [
+                      "pending",
+                      "approved",
+                      "hidden",
+                    ],
+                    "type": "string",
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "tripType": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "couple",
+                          "family",
+                          "friends",
+                          "solo",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "verifiedBooking": {
+                    "default": false,
+                    "type": "boolean",
+                  },
+                },
+                "required": [
+                  "packageId",
+                  "authorName",
+                  "rating",
+                  "comment",
+                  "status",
+                  "showOnPackage",
+                  "showOnHome",
+                  "verifiedBooking",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "adminRepliedAt": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "adminReply": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "allowedTransitions": {
+                          "items": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "hidden",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        "authorAvatarUrl": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorLocation": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorName": {
+                          "type": "string",
+                        },
+                        "comment": {
+                          "type": "string",
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "enum": [
+                            "customer",
+                            "admin",
+                          ],
+                          "type": "string",
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "enquiryId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageSlug": {
+                          "type": "string",
+                        },
+                        "packageTitle": {
+                          "type": "string",
+                        },
+                        "rating": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "showOnHome": {
+                          "type": "boolean",
+                        },
+                        "showOnPackage": {
+                          "type": "boolean",
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "hidden",
+                          ],
+                          "type": "string",
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "tripType": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "couple",
+                                "family",
+                                "friends",
+                                "solo",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "verifiedBooking": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "packageId",
+                        "packageTitle",
+                        "packageSlug",
+                        "destinationName",
+                        "customerUserId",
+                        "enquiryId",
+                        "authorName",
+                        "authorLocation",
+                        "authorAvatarUrl",
+                        "tripType",
+                        "title",
+                        "comment",
+                        "rating",
+                        "status",
+                        "showOnPackage",
+                        "showOnHome",
+                        "verifiedBooking",
+                        "adminReply",
+                        "adminRepliedAt",
+                        "helpfulCount",
+                        "createdBy",
+                        "allowedTransitions",
+                        "createdAt",
+                        "updatedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review created",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Validation error",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+        },
+        "security": undefined,
+        "summary": "Create a review as super admin",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
+    "/admin/reviews/{id}": {
+      "delete": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                    },
+                  },
+                  "required": [
+                    "success",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review deleted",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review not found",
+          },
+        },
+        "security": undefined,
+        "summary": "Soft delete a review",
+        "tags": [
+          "Reviews",
+        ],
+      },
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "adminRepliedAt": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "adminReply": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "allowedTransitions": {
+                          "items": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "hidden",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        "authorAvatarUrl": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorLocation": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorName": {
+                          "type": "string",
+                        },
+                        "comment": {
+                          "type": "string",
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "enum": [
+                            "customer",
+                            "admin",
+                          ],
+                          "type": "string",
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "enquiryId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageSlug": {
+                          "type": "string",
+                        },
+                        "packageTitle": {
+                          "type": "string",
+                        },
+                        "rating": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "showOnHome": {
+                          "type": "boolean",
+                        },
+                        "showOnPackage": {
+                          "type": "boolean",
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "hidden",
+                          ],
+                          "type": "string",
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "tripType": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "couple",
+                                "family",
+                                "friends",
+                                "solo",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "verifiedBooking": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "packageId",
+                        "packageTitle",
+                        "packageSlug",
+                        "destinationName",
+                        "customerUserId",
+                        "enquiryId",
+                        "authorName",
+                        "authorLocation",
+                        "authorAvatarUrl",
+                        "tripType",
+                        "title",
+                        "comment",
+                        "rating",
+                        "status",
+                        "showOnPackage",
+                        "showOnHome",
+                        "verifiedBooking",
+                        "adminReply",
+                        "adminRepliedAt",
+                        "helpfulCount",
+                        "createdBy",
+                        "allowedTransitions",
+                        "createdAt",
+                        "updatedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Admin review detail",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review not found",
+          },
+        },
+        "security": undefined,
+        "summary": "Get review detail for super admin",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
+    "/admin/reviews/{id}/reply": {
+      "put": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reply": {
+                    "maxLength": 4000,
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "reply",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "adminRepliedAt": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "adminReply": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "allowedTransitions": {
+                          "items": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "hidden",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        "authorAvatarUrl": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorLocation": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorName": {
+                          "type": "string",
+                        },
+                        "comment": {
+                          "type": "string",
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "enum": [
+                            "customer",
+                            "admin",
+                          ],
+                          "type": "string",
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "enquiryId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageSlug": {
+                          "type": "string",
+                        },
+                        "packageTitle": {
+                          "type": "string",
+                        },
+                        "rating": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "showOnHome": {
+                          "type": "boolean",
+                        },
+                        "showOnPackage": {
+                          "type": "boolean",
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "hidden",
+                          ],
+                          "type": "string",
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "tripType": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "couple",
+                                "family",
+                                "friends",
+                                "solo",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "verifiedBooking": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "packageId",
+                        "packageTitle",
+                        "packageSlug",
+                        "destinationName",
+                        "customerUserId",
+                        "enquiryId",
+                        "authorName",
+                        "authorLocation",
+                        "authorAvatarUrl",
+                        "tripType",
+                        "title",
+                        "comment",
+                        "rating",
+                        "status",
+                        "showOnPackage",
+                        "showOnHome",
+                        "verifiedBooking",
+                        "adminReply",
+                        "adminRepliedAt",
+                        "helpfulCount",
+                        "createdBy",
+                        "allowedTransitions",
+                        "createdAt",
+                        "updatedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Admin reply saved",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review not found",
+          },
+        },
+        "security": undefined,
+        "summary": "Set or update admin reply on a review",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
+    "/admin/reviews/{id}/status": {
+      "patch": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "showOnHome": {
+                    "type": "boolean",
+                  },
+                  "showOnPackage": {
+                    "type": "boolean",
+                  },
+                  "status": {
+                    "enum": [
+                      "pending",
+                      "approved",
+                      "hidden",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "status",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "adminRepliedAt": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "adminReply": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "allowedTransitions": {
+                          "items": {
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "hidden",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        "authorAvatarUrl": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorLocation": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorName": {
+                          "type": "string",
+                        },
+                        "comment": {
+                          "type": "string",
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "enum": [
+                            "customer",
+                            "admin",
+                          ],
+                          "type": "string",
+                        },
+                        "customerUserId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "destinationName": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "enquiryId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageSlug": {
+                          "type": "string",
+                        },
+                        "packageTitle": {
+                          "type": "string",
+                        },
+                        "rating": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "showOnHome": {
+                          "type": "boolean",
+                        },
+                        "showOnPackage": {
+                          "type": "boolean",
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "hidden",
+                          ],
+                          "type": "string",
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "tripType": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "couple",
+                                "family",
+                                "friends",
+                                "solo",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "verifiedBooking": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "packageId",
+                        "packageTitle",
+                        "packageSlug",
+                        "destinationName",
+                        "customerUserId",
+                        "enquiryId",
+                        "authorName",
+                        "authorLocation",
+                        "authorAvatarUrl",
+                        "tripType",
+                        "title",
+                        "comment",
+                        "rating",
+                        "status",
+                        "showOnPackage",
+                        "showOnHome",
+                        "verifiedBooking",
+                        "adminReply",
+                        "adminRepliedAt",
+                        "helpfulCount",
+                        "createdBy",
+                        "allowedTransitions",
+                        "createdAt",
+                        "updatedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review status updated",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Validation error or invalid status transition",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review not found",
+          },
+        },
+        "security": undefined,
+        "summary": "Update review moderation status and display settings",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
     "/admin/session": {
       "get": {
         "description": undefined,
@@ -28783,6 +30661,769 @@ exports[`openapi matches openapi snapshot 1`] = `
         ],
       },
     },
+    "/packages/{slug}/reviews": {
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+          {
+            "in": "query",
+            "name": "rating",
+            "required": false,
+            "schema": {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "adminRepliedAt": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "adminReply": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorAvatarUrl": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorLocation": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorName": {
+                            "type": "string",
+                          },
+                          "comment": {
+                            "type": "string",
+                          },
+                          "createdAt": {
+                            "type": "string",
+                          },
+                          "hasVotedHelpful": {
+                            "type": "boolean",
+                          },
+                          "helpfulCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "packageId": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "rating": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "tripType": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "couple",
+                                  "family",
+                                  "friends",
+                                  "solo",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "verifiedBooking": {
+                            "type": "boolean",
+                          },
+                        },
+                        "required": [
+                          "id",
+                          "packageId",
+                          "authorName",
+                          "authorLocation",
+                          "authorAvatarUrl",
+                          "tripType",
+                          "title",
+                          "comment",
+                          "rating",
+                          "helpfulCount",
+                          "verifiedBooking",
+                          "adminReply",
+                          "adminRepliedAt",
+                          "createdAt",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "limit": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "page": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "total": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "totalPages": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages",
+                      ],
+                      "type": "object",
+                    },
+                    "summary": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ratingAvg": {
+                          "type": "string",
+                        },
+                        "ratingDistribution": {
+                          "additionalProperties": {
+                            "type": "number",
+                          },
+                          "propertyNames": {
+                            "type": "string",
+                          },
+                          "type": "object",
+                        },
+                        "reviewsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "ratingAvg",
+                        "reviewsCount",
+                        "ratingDistribution",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                    "meta",
+                    "summary",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Package reviews with rating summary",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Package not found",
+          },
+        },
+        "security": undefined,
+        "summary": "List approved reviews and aggregate summary for a tour package",
+        "tags": [
+          "Reviews",
+        ],
+      },
+      "post": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "authorLocation": {
+                    "anyOf": [
+                      {
+                        "maxLength": 150,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "comment": {
+                    "maxLength": 4000,
+                    "minLength": 5,
+                    "type": "string",
+                  },
+                  "rating": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer",
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "tripType": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "couple",
+                          "family",
+                          "friends",
+                          "solo",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                },
+                "required": [
+                  "rating",
+                  "comment",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "adminRepliedAt": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "adminReply": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorAvatarUrl": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorLocation": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "authorName": {
+                          "type": "string",
+                        },
+                        "comment": {
+                          "type": "string",
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "hasVotedHelpful": {
+                          "type": "boolean",
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "packageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string",
+                        },
+                        "rating": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "tripType": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "couple",
+                                "family",
+                                "friends",
+                                "solo",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "verifiedBooking": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "packageId",
+                        "authorName",
+                        "authorLocation",
+                        "authorAvatarUrl",
+                        "tripType",
+                        "title",
+                        "comment",
+                        "rating",
+                        "helpfulCount",
+                        "verifiedBooking",
+                        "adminReply",
+                        "adminRepliedAt",
+                        "createdAt",
+                      ],
+                      "type": "object",
+                    },
+                    "message": {
+                      "type": "string",
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "hidden",
+                      ],
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "data",
+                    "status",
+                    "message",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review submitted successfully",
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Validation error",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Package not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Duplicate review for package",
+          },
+        },
+        "security": undefined,
+        "summary": "Submit a new customer review for a tour package",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
+    "/reviews/{id}/helpful": {
+      "post": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "helpful": {
+                          "type": "boolean",
+                        },
+                        "helpfulCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "helpful",
+                        "helpfulCount",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Helpful vote toggled",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Review not found",
+          },
+        },
+        "security": undefined,
+        "summary": "Toggle helpful vote on a review",
+        "tags": [
+          "Reviews",
+        ],
+      },
+    },
     "/session": {
       "get": {
         "description": undefined,
@@ -29059,6 +31700,140 @@ exports[`openapi matches openapi snapshot 1`] = `
         "summary": "Get public site settings",
         "tags": [
           "Settings",
+        ],
+      },
+    },
+    "/testimonials": {
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "authorAvatarUrl": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorLocation": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "authorName": {
+                            "type": "string",
+                          },
+                          "comment": {
+                            "type": "string",
+                          },
+                          "createdAt": {
+                            "type": "string",
+                          },
+                          "destinationName": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "packageId": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string",
+                          },
+                          "packageSlug": {
+                            "type": "string",
+                          },
+                          "packageTitle": {
+                            "type": "string",
+                          },
+                          "rating": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "tripType": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "couple",
+                                  "family",
+                                  "friends",
+                                  "solo",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "id",
+                          "packageId",
+                          "packageTitle",
+                          "packageSlug",
+                          "destinationName",
+                          "authorName",
+                          "authorLocation",
+                          "authorAvatarUrl",
+                          "rating",
+                          "comment",
+                          "title",
+                          "tripType",
+                          "createdAt",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Testimonials list",
+          },
+        },
+        "security": undefined,
+        "summary": "List featured testimonials for home page",
+        "tags": [
+          "Reviews",
         ],
       },
     },
