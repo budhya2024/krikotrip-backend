@@ -1,5 +1,7 @@
-import type { Database } from '@/db/client'
-import { auditLogs, type InsertAuditLog } from '@/db/schema'
+import { and, count, desc, eq } from 'drizzle-orm'
+import { db, type Database } from '@/db/client'
+import { auditLogs, type AuditLog, type InsertAuditLog } from '@/db/schema'
+import type { AdminAuditLogQuery } from '@/modules/dashboard/dashboard.schemas'
 
 export type DbClient = {
   insert: Database['insert']
@@ -35,4 +37,60 @@ export const auditLog = async (dbOrTx: DbClient, entry: AuditLogEntry) => {
     throw new Error('Failed to create audit log entry')
   }
   return created
+}
+
+export interface PaginatedAuditLogs {
+  items: AuditLog[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export const listAuditLogs = async (
+  query: AdminAuditLogQuery,
+): Promise<PaginatedAuditLogs> => {
+  const page = Math.max(1, query.page ?? 1)
+  const limit = Math.max(1, Math.min(100, query.limit ?? 20))
+  const offset = (page - 1) * limit
+
+  const conditions = []
+  if (query.entityType) {
+    conditions.push(eq(auditLogs.entityType, query.entityType))
+  }
+  if (query.entityId) {
+    conditions.push(eq(auditLogs.entityId, query.entityId))
+  }
+  if (query.actorUserId) {
+    conditions.push(eq(auditLogs.actorUserId, query.actorUserId))
+  }
+  if (query.actorType) {
+    conditions.push(eq(auditLogs.actorType, query.actorType))
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined
+
+  const [totalRow] = await db
+    .select({ count: count() })
+    .from(auditLogs)
+    .where(whereClause)
+
+  const total = Number(totalRow?.count ?? 0)
+  const totalPages = Math.ceil(total / limit) || 1
+
+  const rows = await db
+    .select()
+    .from(auditLogs)
+    .where(whereClause)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(limit)
+    .offset(offset)
+
+  return {
+    items: rows,
+    total,
+    page,
+    limit,
+    totalPages,
+  }
 }
