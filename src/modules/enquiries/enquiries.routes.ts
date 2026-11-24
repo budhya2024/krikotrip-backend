@@ -10,6 +10,16 @@ import {
   updateEnquiryTripDetailsBodySchema,
 } from './enquiries.schemas'
 import {
+  assignVendorLeadBodySchema,
+  recordVendorLeadResponseBodySchema,
+  recordVendorTourFeedbackBodySchema,
+} from '@/modules/vendors/vendors.schemas'
+import {
+  assignVendorLead,
+  recordVendorLeadResponse,
+  recordVendorTourFeedback,
+} from '@/modules/vendors/vendors.service'
+import {
   createCallbackRequest,
   createPublicEnquiry,
   deleteAdminEnquiry,
@@ -197,6 +207,51 @@ adminEnquiriesRouter.patch('/:id/payment', async (req, res, next) => {
   try {
     const input = updateEnquiryPaymentBodySchema.parse(req.body)
     const result = await updateAdminEnquiryPayment(
+      req.params.id,
+      input,
+      req.principal!.userId,
+      buildAuditContext(req),
+    )
+    res.json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+adminEnquiriesRouter.put('/:id/vendor-assignment', async (req, res, next) => {
+  try {
+    const input = assignVendorLeadBodySchema.parse(req.body)
+    const result = await assignVendorLead(
+      req.params.id,
+      input,
+      req.principal!.userId,
+      buildAuditContext(req),
+    )
+    res.json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+adminEnquiriesRouter.put('/:id/vendor-response', async (req, res, next) => {
+  try {
+    const input = recordVendorLeadResponseBodySchema.parse(req.body)
+    const result = await recordVendorLeadResponse(
+      req.params.id,
+      input,
+      req.principal!.userId,
+      buildAuditContext(req),
+    )
+    res.json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+adminEnquiriesRouter.put('/:id/vendor-feedback', async (req, res, next) => {
+  try {
+    const input = recordVendorTourFeedbackBodySchema.parse(req.body)
+    const result = await recordVendorTourFeedback(
       req.params.id,
       input,
       req.principal!.userId,
