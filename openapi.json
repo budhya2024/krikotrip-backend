@@ -601,7 +601,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 2,
                     "maxLength": 100
                   },
                   "phoneCountryCode": {
@@ -619,8 +619,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 5,
-                        "maxLength": 20
+                        "pattern": "^\\d{6,15}$"
                       },
                       {
                         "type": "null"

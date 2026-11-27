@@ -102,4 +102,29 @@ describe('customer profiles API', () => {
 
     expect(res.status).toBe(400)
   })
+
+  it('rejects phone numbers that are not valid digits for the country', async () => {
+    const authHeader = await asCustomer({
+      userId: '01a1ff00-0000-7000-8000-000000000013',
+    })
+
+    const letters = await request
+      .patch('/api/v1/me')
+      .set(authHeader)
+      .send({ phoneCountryCode: '+91', phone: 'call-me' })
+    expect(letters.status).toBe(400)
+
+    const shortIndian = await request
+      .patch('/api/v1/me')
+      .set(authHeader)
+      .send({ phoneCountryCode: '+91', phone: '12345678' })
+    expect(shortIndian.status).toBe(400)
+
+    const spaced = await request
+      .patch('/api/v1/me')
+      .set(authHeader)
+      .send({ phoneCountryCode: '+91', phone: '98765 43210' })
+    expect(spaced.status).toBe(200)
+    expect(spaced.body.data.phone).toBe('9876543210')
+  })
 })

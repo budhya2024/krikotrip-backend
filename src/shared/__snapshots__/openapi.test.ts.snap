@@ -14612,6 +14612,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "destination",
                 "video_thumbnail",
                 "review",
+                "avatar",
               ],
               "type": "string",
             },
@@ -33973,14 +33974,13 @@ exports[`openapi matches openapi snapshot 1`] = `
                   },
                   "name": {
                     "maxLength": 100,
-                    "minLength": 1,
+                    "minLength": 2,
                     "type": "string",
                   },
                   "phone": {
                     "anyOf": [
                       {
-                        "maxLength": 20,
-                        "minLength": 5,
+                        "pattern": "^\\d{6,15}$",
                         "type": "string",
                       },
                       {

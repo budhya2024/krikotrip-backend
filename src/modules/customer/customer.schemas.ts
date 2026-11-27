@@ -1,4 +1,11 @@
 import { z } from 'zod'
+import {
+  indianMobileIssue,
+  isValidPhoneForCountry,
+  personNameSchema,
+  phoneCountryCodeSchema,
+  phoneNumberSchema,
+} from '@/shared/validation'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 
 export const customerLoyaltySchema = z.object({
@@ -29,14 +36,16 @@ export const customerProfileEnvelopeSchema = z.object({
   data: customerProfileSchema,
 })
 
-export const updateCustomerProfileSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
-  phoneCountryCode: z.string().regex(/^\+\d{1,4}$/).optional().nullable(),
-  phone: z.string().min(5).max(20).optional().nullable(),
-  location: z.string().max(100).optional().nullable(),
-  bio: z.string().max(500).optional().nullable(),
-  marketingOptIn: z.boolean().optional(),
-})
+export const updateCustomerProfileSchema = z
+  .object({
+    name: personNameSchema.optional(),
+    phoneCountryCode: phoneCountryCodeSchema.optional().nullable(),
+    phone: phoneNumberSchema.optional().nullable(),
+    location: z.string().trim().max(100).optional().nullable(),
+    bio: z.string().trim().max(500).optional().nullable(),
+    marketingOptIn: z.boolean().optional(),
+  })
+  .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
 export type CustomerProfile = z.infer<typeof customerProfileSchema>
 export type UpdateCustomerProfileInput = z.infer<typeof updateCustomerProfileSchema>
