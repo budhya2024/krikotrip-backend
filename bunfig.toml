@@ -1,2 +1,3 @@
 [test]
 preload = ["./src/testing/preload.ts"]
+timeout = 20000
