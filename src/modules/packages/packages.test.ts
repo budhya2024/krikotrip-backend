@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { destinations, tourPackages, travelThemes } from '@/db/schema'
+import { destinations, mediaAssets, tourPackages, travelThemes } from '@/db/schema'
 import { requireRow } from '@/shared/rows'
 import { createTestApp } from '@/testing/app'
 import {
@@ -20,6 +20,7 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
   let createdPackageId: string
   let duplicatedPackageId: string
   let createdPackageSlug: string
+  let testCoverMediaId: string
 
   beforeAll(async () => {
     await installTestJwks()
@@ -42,6 +43,20 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
       })
       .returning({ id: travelThemes.id })
     testThemeId = requireRow(thm, 'Failed to create test theme').id
+
+    const [cover] = await db
+      .insert(mediaAssets)
+      .values({
+        source: 'external',
+        externalUrl: `https://images.unsplash.com/photo-package-cover-${testSuffix}`,
+        kind: 'image',
+        mimeType: 'image/webp',
+        sizeBytes: 100,
+        purpose: 'package',
+        status: 'ready',
+      })
+      .returning({ id: mediaAssets.id })
+    testCoverMediaId = requireRow(cover, 'Failed to create test cover').id
   })
 
   afterAll(async () => {
@@ -132,6 +147,7 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
           bestSeason: 'Oct - May',
         },
         themeIds: [testThemeId],
+        coverMediaId: testCoverMediaId,
         itinerary: [
           {
             dayNumber: 1,
@@ -240,6 +256,7 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
           groupSize: 'Family private tour',
         },
         themeIds: [testThemeId],
+        coverMediaId: testCoverMediaId,
         itinerary: [
           {
             dayNumber: 1,
@@ -364,5 +381,32 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
 
     const publicRes = await request.get(`/api/v1/packages/${createdPackageSlug}`)
     expect(publicRes.status).toBe(404)
+  })
+
+  it('rejects packages that break pricing, duration or publishing rules', async () => {
+    const adminAuth = await asAdmin()
+    const base = {
+      title: `Rule Check ${testSuffix}`,
+      destinationId: testDestinationId,
+      locationLabel: 'Test Location',
+      days: 3,
+      nights: 2,
+      travelType: 'couple',
+      category: 'adventure',
+      pricePaise: 1000000,
+      shortDescription: 'Short description',
+      overview: 'Overview',
+      tripFacts: {},
+    }
+    const invalid = [
+      { ...base, nights: 4 },
+      { ...base, pricePaise: 0 },
+      { ...base, originalPricePaise: 900000 },
+      { ...base, status: 'published' },
+    ]
+    for (const body of invalid) {
+      const res = await request.post('/api/v1/admin/packages').set(adminAuth).send(body)
+      expect(res.status).toBe(400)
+    }
   })
 })
