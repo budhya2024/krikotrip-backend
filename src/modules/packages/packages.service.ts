@@ -1417,6 +1417,7 @@ export const patchPackageStatus = async (
       slug: tourPackages.slug,
       status: tourPackages.status,
       publishedAt: tourPackages.publishedAt,
+      coverMediaId: tourPackages.coverMediaId,
     })
     .from(tourPackages)
     .where(and(eq(tourPackages.id, id), isNull(tourPackages.deletedAt)))
@@ -1424,6 +1425,9 @@ export const patchPackageStatus = async (
 
   if (!currentPkg) {
     throw new AppError('NOT_FOUND', 'Package not found')
+  }
+  if (status === 'published' && !currentPkg.coverMediaId) {
+    throw new AppError('BAD_REQUEST', 'Add a cover image before publishing this package')
   }
   let publishedAt = currentPkg.publishedAt
   if (status === 'published' && !publishedAt) {

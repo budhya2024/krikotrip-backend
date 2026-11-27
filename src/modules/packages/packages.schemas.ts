@@ -210,7 +210,7 @@ export const listAdminPackagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-export const createPackageBodySchema = z.object({
+const packageBodyBaseSchema = z.object({
   title: z.string().trim().min(1).max(200),
   slug: slugSchema.optional(),
   subtitle: z.string().trim().max(300).nullable().optional(),
@@ -246,6 +246,26 @@ export const createPackageBodySchema = z.object({
   seoTitle: z.string().trim().max(200).nullable().optional(),
   metaDescription: z.string().trim().max(500).nullable().optional(),
 })
+  .superRefine((input, context) => {
+    if (input.pricePaise <= 0) {
+      context.addIssue({ code: 'custom', path: ['pricePaise'], message: 'Price must be greater than zero' })
+    }
+    if (input.nights > input.days) {
+      context.addIssue({ code: 'custom', path: ['nights'], message: 'Nights cannot exceed days' })
+    }
+    if (input.originalPricePaise && input.originalPricePaise <= input.pricePaise) {
+      context.addIssue({
+        code: 'custom',
+        path: ['originalPricePaise'],
+        message: 'Original price must be higher than the selling price',
+      })
+    }
+    if (input.status === 'published' && !input.coverMediaId) {
+      context.addIssue({ code: 'custom', path: ['coverMediaId'], message: 'A cover image is required to publish' })
+    }
+  })
+
+export const createPackageBodySchema = packageBodyBaseSchema
 
 export const updatePackageBodySchema = createPackageBodySchema
 
