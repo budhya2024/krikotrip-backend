@@ -23,6 +23,8 @@ describe('Blogs module (M8)', () => {
   const createdCategoryIds: string[] = []
   const createdPostIds: string[] = []
 
+  const runSuffix = Date.now().toString(36)
+
   beforeAll(async () => {
     await installTestJwks()
 
@@ -55,8 +57,8 @@ describe('Blogs module (M8)', () => {
     const [cat] = await db
       .insert(blogCategories)
       .values({
-        name: 'Test Category For M8',
-        slug: 'test-category-for-m8',
+        name: `Test Category For M8 ${runSuffix}`,
+        slug: `test-category-for-m8-${runSuffix}`,
         displayOrder: 99,
       })
       .returning()

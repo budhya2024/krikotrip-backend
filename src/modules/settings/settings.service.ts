@@ -152,12 +152,18 @@ export const updateAdminSettings = async (
 ): Promise<AdminSettings> => {
   await getOrCreateSettingsRow()
 
-  const { homeStats, ...restInput } = input
+  const { homeStats, socialLinks, ...restInput } = input
 
   const updatePayload: Record<string, unknown> = {
     ...restInput,
     updatedByUserId: auditContext.actorUserId ?? null,
     updatedAt: new Date(),
+  }
+
+  if (socialLinks !== undefined) {
+    updatePayload.socialLinks = Object.fromEntries(
+      Object.entries(socialLinks).filter(([, link]) => link.trim() !== ''),
+    )
   }
 
   if (homeStats !== undefined) {
