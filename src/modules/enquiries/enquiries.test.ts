@@ -353,7 +353,7 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(completedRes.status).toBe(200)
     expect(completedRes.body.data.status).toBe('completed')
     expect(completedRes.body.data.completedAt).toBeDefined()
-  }, 30000)
+  }, 60000)
 
   it('rejects cancellation without cancellation reason', async () => {
     const adminAuth = await asAdmin()

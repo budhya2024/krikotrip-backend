@@ -14,6 +14,7 @@ export const publicDestinationSchema = z.object({
   activitiesLabel: z.string().nullable(),
   isFeatured: z.boolean(),
   displayOrder: z.number().int(),
+  packageCount: z.number().int(),
 })
 
 export const publicDestinationsResponseSchema = z.object({

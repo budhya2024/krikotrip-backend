@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.*
+.neon
+coverage
+*.log
+.DS_Store
+openapi.json
+src/**/*.test.ts
+src/testing

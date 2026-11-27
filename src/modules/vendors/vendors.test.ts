@@ -187,13 +187,13 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
         .query({ search: 'Coastal Adventures' })
 
       expect(res.status).toBe(200)
-      expect(res.body.items).toBeDefined()
-      expect(res.body.items.length).toBeGreaterThanOrEqual(1)
-      expect(res.body.facets.byStatus).toBeDefined()
-      expect(res.body.facets.byCategory).toBeDefined()
-      expect(res.body.stats.totalVendors).toBeGreaterThanOrEqual(1)
+      expect(res.body.data.items).toBeDefined()
+      expect(res.body.data.items.length).toBeGreaterThanOrEqual(1)
+      expect(res.body.data.facets.byStatus).toBeDefined()
+      expect(res.body.data.facets.byCategory).toBeDefined()
+      expect(res.body.data.stats.totalVendors).toBeGreaterThanOrEqual(1)
 
-      const found = res.body.items.find((v: { id: string }) => v.id === testVendorId)
+      const found = res.body.data.items.find((v: { id: string }) => v.id === testVendorId)
       expect(found).toBeDefined()
       expect(found.businessName).toBe('Coastal Adventures Goa')
       expect(found.assignedDestinations).toContain('Goa Vendor Territory')
@@ -207,7 +207,7 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
         .query({ status: 'pending_approval', category: 'tour_operator' })
 
       expect(res.status).toBe(200)
-      expect(res.body.items.some((v: { id: string }) => v.id === testVendorId)).toBe(true)
+      expect(res.body.data.items.some((v: { id: string }) => v.id === testVendorId)).toBe(true)
     })
   })
 
@@ -466,7 +466,7 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
         .set(auth)
 
       expect(res.status).toBe(200)
-      expect(res.body.success).toBe(true)
+      expect(res.body.data.success).toBe(true)
 
       const getRes = await request
         .get(`/api/v1/admin/vendors/${testVendorId}`)

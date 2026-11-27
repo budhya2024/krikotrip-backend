@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { destinations, tourPackages, travelThemes } from '@/db/schema'
+import { requireRow } from '@/shared/rows'
 import { createTestApp } from '@/testing/app'
 import {
   asAdmin,
@@ -31,7 +32,7 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
         region: 'Test State',
       })
       .returning({ id: destinations.id })
-    testDestinationId = dest!.id
+    testDestinationId = requireRow(dest, 'Failed to create test destination').id
 
     const [thm] = await db
       .insert(travelThemes)
@@ -40,7 +41,7 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
         slug: `pkg-test-theme-${testSuffix}`,
       })
       .returning({ id: travelThemes.id })
-    testThemeId = thm!.id
+    testThemeId = requireRow(thm, 'Failed to create test theme').id
   })
 
   afterAll(async () => {
@@ -291,6 +292,24 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
     expect(found).toBeDefined()
     expect(found.category).toBe('luxury')
     expect(found.destination.slug).toBe(`pkg-test-dest-${testSuffix}`)
+  })
+
+  it('matches destination and theme filters by slug or name regardless of case', async () => {
+    const byName = await request.get(
+      `/api/v1/packages?destination=${encodeURIComponent(`PKG TEST DEST ${testSuffix}`)}`,
+    )
+    expect(byName.status).toBe(200)
+    expect(byName.body.data.some((p: { id: string }) => p.id === createdPackageId)).toBe(true)
+
+    const byUpperSlug = await request.get(
+      `/api/v1/packages?theme=${encodeURIComponent(`PKG-TEST-THEME-${testSuffix}`)}`,
+    )
+    expect(byUpperSlug.status).toBe(200)
+    expect(byUpperSlug.body.data.some((p: { id: string }) => p.id === createdPackageId)).toBe(true)
+
+    const wildcard = await request.get('/api/v1/packages?destination=%25')
+    expect(wildcard.status).toBe(200)
+    expect(wildcard.body.data).toEqual([])
   })
 
   it('returns published slug on /packages/slugs', async () => {

@@ -1226,6 +1226,11 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "packageCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -1239,7 +1244,8 @@
                           "heroImageUrl",
                           "activitiesLabel",
                           "isFeatured",
-                          "displayOrder"
+                          "displayOrder",
+                          "packageCount"
                         ],
                         "additionalProperties": false
                       }
@@ -2558,6 +2564,11 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "packageCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -2566,7 +2577,8 @@
                           "name",
                           "photoUrl",
                           "linkUrl",
-                          "displayOrder"
+                          "displayOrder",
+                          "packageCount"
                         ],
                         "additionalProperties": false
                       }

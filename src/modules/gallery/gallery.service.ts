@@ -378,12 +378,13 @@ export const listAdminGallery = async (
 
   if (query.q) {
     const searchPattern = `%${query.q}%`
-    conditions.push(
-      or(
-        ilike(galleryItems.title, searchPattern),
-        ilike(galleryItems.location, searchPattern),
-      )!,
+    const searchFilter = or(
+      ilike(galleryItems.title, searchPattern),
+      ilike(galleryItems.location, searchPattern),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const [countResult] = await db

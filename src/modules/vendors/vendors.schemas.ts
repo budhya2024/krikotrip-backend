@@ -227,7 +227,7 @@ registerRoute({
   responses: {
     200: {
       description: 'Paginated vendors list',
-      schema: listAdminVendorsResponseSchema,
+      schema: z.object({ data: listAdminVendorsResponseSchema }),
     },
     401: {
       description: 'Unauthorized',
@@ -379,7 +379,7 @@ registerRoute({
   responses: {
     200: {
       description: 'Vendor deleted',
-      schema: z.object({ success: z.boolean() }),
+      schema: z.object({ data: z.object({ success: z.boolean() }) }),
     },
     404: {
       description: 'Vendor not found',

@@ -5,9 +5,10 @@ interface RateLimitPolicy {
   windowMs: number
   limit: number
   keyGenerator?: Options['keyGenerator']
+  skip?: Options['skip']
 }
 
-export const createRateLimiter = ({ windowMs, limit, keyGenerator }: RateLimitPolicy) =>
+export const createRateLimiter = ({ windowMs, limit, keyGenerator, skip }: RateLimitPolicy) =>
   rateLimit({
     windowMs,
     limit,
@@ -15,12 +16,25 @@ export const createRateLimiter = ({ windowMs, limit, keyGenerator }: RateLimitPo
     legacyHeaders: false,
     validate: { keyGeneratorIpFallback: false },
     ...(keyGenerator ? { keyGenerator } : {}),
+    ...(skip ? { skip } : {}),
     handler: (_req, _res, next) => {
       next(new AppError('RATE_LIMITED', 'Too many requests, please try again later'))
     },
   })
 
-export const globalApiRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 300 })
+export const isAdminApiPath = (path: string): boolean => path === '/admin' || path.startsWith('/admin/')
+
+export const globalApiRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  skip: (req) => isAdminApiPath(req.path),
+})
+
+export const adminApiRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 1000,
+  keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
+})
 
 export const adminUploadRateLimiter = createRateLimiter({
   windowMs: 60 * 60 * 1000,

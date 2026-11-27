@@ -232,16 +232,17 @@ export const listAdminVendors = async (options: ListAdminVendorsOptions = {}) =>
 
   if (options.search?.trim()) {
     const term = `%${options.search.trim()}%`
-    conditions.push(
-      or(
-        ilike(vendors.businessName, term),
-        ilike(vendors.contactPerson, term),
-        ilike(vendors.email, term),
-        ilike(vendors.code, term),
-        ilike(vendors.registrationId, term),
-        ilike(vendors.location, term),
-      )!,
+    const searchFilter = or(
+      ilike(vendors.businessName, term),
+      ilike(vendors.contactPerson, term),
+      ilike(vendors.email, term),
+      ilike(vendors.code, term),
+      ilike(vendors.registrationId, term),
+      ilike(vendors.location, term),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)

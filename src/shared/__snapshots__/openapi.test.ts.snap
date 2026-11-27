@@ -25524,265 +25524,274 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "facets": {
+                    "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "byCategory": {
-                          "additionalProperties": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "propertyNames": {
-                            "enum": [
-                              "tour_operator",
-                              "resort_hotel",
-                              "transport_fleet",
-                              "adventure_guide",
-                            ],
-                            "type": "string",
-                          },
-                          "required": [
-                            "tour_operator",
-                            "resort_hotel",
-                            "transport_fleet",
-                            "adventure_guide",
-                          ],
-                          "type": "object",
-                        },
-                        "byStatus": {
-                          "additionalProperties": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "propertyNames": {
-                            "enum": [
-                              "pending_approval",
-                              "active",
-                              "suspended",
-                            ],
-                            "type": "string",
-                          },
-                          "required": [
-                            "pending_approval",
-                            "active",
-                            "suspended",
-                          ],
-                          "type": "object",
-                        },
-                      },
-                      "required": [
-                        "byStatus",
-                        "byCategory",
-                      ],
-                      "type": "object",
-                    },
-                    "items": {
-                      "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "assignedDestinations": {
-                            "items": {
-                              "type": "string",
-                            },
-                            "type": "array",
-                          },
-                          "businessName": {
-                            "type": "string",
-                          },
-                          "category": {
-                            "enum": [
-                              "tour_operator",
-                              "resort_hotel",
-                              "transport_fleet",
-                              "adventure_guide",
-                            ],
-                            "type": "string",
-                          },
-                          "code": {
-                            "type": "string",
-                          },
-                          "commissionPercent": {
-                            "type": "number",
-                          },
-                          "contactPerson": {
-                            "type": "string",
-                          },
-                          "createdAt": {
-                            "type": "string",
-                          },
-                          "email": {
-                            "format": "email",
-                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-                            "type": "string",
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "type": "string",
-                          },
-                          "location": {
-                            "type": "string",
-                          },
-                          "notes": {
-                            "type": [
-                              "string",
-                              "null",
-                            ],
-                          },
-                          "phone": {
-                            "type": "string",
-                          },
-                          "portalAccess": {
-                            "type": "boolean",
-                          },
-                          "ratingAvg": {
-                            "type": "number",
-                          },
-                          "registrationId": {
-                            "type": "string",
-                          },
-                          "status": {
-                            "enum": [
-                              "pending_approval",
-                              "active",
-                              "suspended",
-                            ],
-                            "type": "string",
-                          },
-                          "territories": {
-                            "items": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "id": {
-                                  "format": "uuid",
-                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                                  "type": "string",
-                                },
-                                "name": {
-                                  "type": "string",
-                                },
-                                "region": {
-                                  "type": [
-                                    "string",
-                                    "null",
-                                  ],
-                                },
-                                "slug": {
-                                  "type": "string",
-                                },
+                        "facets": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "byCategory": {
+                              "additionalProperties": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "propertyNames": {
+                                "enum": [
+                                  "tour_operator",
+                                  "resort_hotel",
+                                  "transport_fleet",
+                                  "adventure_guide",
+                                ],
+                                "type": "string",
                               },
                               "required": [
-                                "id",
-                                "name",
-                                "slug",
+                                "tour_operator",
+                                "resort_hotel",
+                                "transport_fleet",
+                                "adventure_guide",
                               ],
                               "type": "object",
                             },
-                            "type": "array",
+                            "byStatus": {
+                              "additionalProperties": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "propertyNames": {
+                                "enum": [
+                                  "pending_approval",
+                                  "active",
+                                  "suspended",
+                                ],
+                                "type": "string",
+                              },
+                              "required": [
+                                "pending_approval",
+                                "active",
+                                "suspended",
+                              ],
+                              "type": "object",
+                            },
                           },
-                          "totalPayoutDisbursed": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "toursCompleted": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                          },
+                          "required": [
+                            "byStatus",
+                            "byCategory",
+                          ],
+                          "type": "object",
                         },
-                        "required": [
-                          "id",
-                          "code",
-                          "registrationId",
-                          "businessName",
-                          "contactPerson",
-                          "email",
-                          "phone",
-                          "category",
-                          "location",
-                          "commissionPercent",
-                          "status",
-                          "portalAccess",
-                          "ratingAvg",
-                          "notes",
-                          "territories",
-                          "assignedDestinations",
-                          "toursCompleted",
-                          "totalPayoutDisbursed",
-                          "createdAt",
-                          "updatedAt",
-                        ],
-                        "type": "object",
-                      },
-                      "type": "array",
-                    },
-                    "limit": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer",
-                    },
-                    "page": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer",
-                    },
-                    "stats": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "activeCount": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "assignedDestinations": {
+                                "items": {
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "businessName": {
+                                "type": "string",
+                              },
+                              "category": {
+                                "enum": [
+                                  "tour_operator",
+                                  "resort_hotel",
+                                  "transport_fleet",
+                                  "adventure_guide",
+                                ],
+                                "type": "string",
+                              },
+                              "code": {
+                                "type": "string",
+                              },
+                              "commissionPercent": {
+                                "type": "number",
+                              },
+                              "contactPerson": {
+                                "type": "string",
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "email": {
+                                "format": "email",
+                                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                                "type": "string",
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string",
+                              },
+                              "location": {
+                                "type": "string",
+                              },
+                              "notes": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
+                              "phone": {
+                                "type": "string",
+                              },
+                              "portalAccess": {
+                                "type": "boolean",
+                              },
+                              "ratingAvg": {
+                                "type": "number",
+                              },
+                              "registrationId": {
+                                "type": "string",
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending_approval",
+                                  "active",
+                                  "suspended",
+                                ],
+                                "type": "string",
+                              },
+                              "territories": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string",
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                    },
+                                    "region": {
+                                      "type": [
+                                        "string",
+                                        "null",
+                                      ],
+                                    },
+                                    "slug": {
+                                      "type": "string",
+                                    },
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name",
+                                    "slug",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "totalPayoutDisbursed": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "toursCompleted": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "registrationId",
+                              "businessName",
+                              "contactPerson",
+                              "email",
+                              "phone",
+                              "category",
+                              "location",
+                              "commissionPercent",
+                              "status",
+                              "portalAccess",
+                              "ratingAvg",
+                              "notes",
+                              "territories",
+                              "assignedDestinations",
+                              "toursCompleted",
+                              "totalPayoutDisbursed",
+                              "createdAt",
+                              "updatedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "limit": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
                         },
-                        "pendingApprovalsCount": {
+                        "page": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
                         },
-                        "portalAccessCount": {
+                        "stats": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activeCount": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            "pendingApprovalsCount": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            "portalAccessCount": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            "totalVendors": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "totalVendors",
+                            "activeCount",
+                            "pendingApprovalsCount",
+                            "portalAccessCount",
+                          ],
+                          "type": "object",
+                        },
+                        "total": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
                         },
-                        "totalVendors": {
+                        "totalPages": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
                         },
                       },
                       "required": [
-                        "totalVendors",
-                        "activeCount",
-                        "pendingApprovalsCount",
-                        "portalAccessCount",
+                        "items",
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages",
+                        "facets",
+                        "stats",
                       ],
                       "type": "object",
                     },
-                    "total": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer",
-                    },
-                    "totalPages": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer",
-                    },
                   },
                   "required": [
-                    "items",
-                    "total",
-                    "page",
-                    "limit",
-                    "totalPages",
-                    "facets",
-                    "stats",
+                    "data",
                   ],
                   "type": "object",
                 },
@@ -26497,12 +26506,21 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "success": {
-                      "type": "boolean",
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "success": {
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "success",
+                      ],
+                      "type": "object",
                     },
                   },
                   "required": [
-                    "success",
+                    "data",
                   ],
                   "type": "object",
                 },
@@ -33042,6 +33060,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "name": {
                             "type": "string",
                           },
+                          "packageCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
                           "region": {
                             "type": "string",
                           },
@@ -33067,6 +33090,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "activitiesLabel",
                           "isFeatured",
                           "displayOrder",
+                          "packageCount",
                         ],
                         "type": "object",
                       },
@@ -37841,6 +37865,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "name": {
                             "type": "string",
                           },
+                          "packageCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
                           "photoUrl": {
                             "type": [
                               "string",
@@ -37858,6 +37887,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "photoUrl",
                           "linkUrl",
                           "displayOrder",
+                          "packageCount",
                         ],
                         "type": "object",
                       },

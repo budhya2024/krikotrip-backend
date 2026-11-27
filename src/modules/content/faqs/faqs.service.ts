@@ -61,7 +61,10 @@ export const listAdminFaqs = async (
 
   if (search && search.trim().length > 0) {
     const term = `%${search.trim()}%`
-    conditions.push(or(ilike(faqs.question, term), ilike(faqs.answer, term))!)
+    const searchFilter = or(ilike(faqs.question, term), ilike(faqs.answer, term))
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   if (scope) {

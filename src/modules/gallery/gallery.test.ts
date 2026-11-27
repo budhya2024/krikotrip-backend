@@ -204,7 +204,7 @@ describe('Gallery module (M7)', () => {
       .orderBy(desc(revalidationOutbox.createdAt))
       .limit(1)
     expect(outboxRow).toBeDefined()
-    expect(outboxRow!.tags).toContain('gallery')
+    expect(outboxRow?.tags).toContain('gallery')
 
     const getDetailRes = await request
       .get(`/api/v1/admin/gallery/${item.id}`)

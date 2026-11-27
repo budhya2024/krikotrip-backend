@@ -9,7 +9,7 @@ export interface SendEmailOptions {
 
 export interface SendEmailResult {
   success: boolean
-  messageId?: string
+  messageId?: string | undefined
   error?: string
 }
 

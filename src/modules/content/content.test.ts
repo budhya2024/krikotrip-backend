@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { eq, isNull } from 'drizzle-orm'
+import { desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   faqs,
@@ -154,10 +154,10 @@ describe('Home CMS & Revalidation module (M6)', () => {
       .select()
       .from(revalidationOutbox)
       .where(eq(revalidationOutbox.status, 'pending'))
-      .orderBy(revalidationOutbox.createdAt)
+      .orderBy(desc(revalidationOutbox.createdAt))
       .limit(1)
     expect(outboxRow).toBeDefined()
-    expect(outboxRow!.tags).toContain('offers')
+    expect(outboxRow?.tags).toContain('offers')
 
     const updateRes = await request
       .put(`/api/v1/admin/offers/${offer.id}`)

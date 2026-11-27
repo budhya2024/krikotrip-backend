@@ -268,9 +268,11 @@ describe('Reviews & Testimonials Module (M14-B1 to M14-B3)', () => {
 
     const testimonials = await request.get('/api/v1/testimonials')
     expect(testimonials.status).toBe(200)
-    const matched = testimonials.body.data.find((t: any) => t.id === adminCreatedReviewId)
+    const matched = testimonials.body.data.find(
+      (t: { id: string; packageTitle: string }) => t.id === adminCreatedReviewId,
+    )
     expect(matched).toBeDefined()
-    expect(matched.packageTitle).toBe('Review Test Kashmir Tour')
+    expect(matched?.packageTitle).toBe('Review Test Kashmir Tour')
   })
 
   it('allows super admin to list reviews with status facets and filters', async () => {
@@ -292,11 +294,7 @@ describe('Reviews & Testimonials Module (M14-B1 to M14-B3)', () => {
     const res = await request
       .patch(`/api/v1/admin/reviews/${customerReviewId}/status`)
       .set(adminAuth)
-      .send({
-        status: 'approved',
-        showOnPackage: true,
-        showOnHome: false,
-      })
+      .send({ status: 'approved' })
 
     expect(res.status).toBe(200)
     expect(res.body.data.status).toBe('approved')
@@ -327,8 +325,10 @@ describe('Reviews & Testimonials Module (M14-B1 to M14-B3)', () => {
 
     const publicList = await request.get(`/api/v1/packages/${testPackageSlug}/reviews`)
     expect(publicList.status).toBe(200)
-    const customerRev = publicList.body.data.find((r: any) => r.id === customerReviewId)
-    expect(customerRev.adminReply).toContain('Thank you for choosing KrikoTrip')
+    const customerRev = publicList.body.data.find(
+      (r: { id: string; adminReply: string | null }) => r.id === customerReviewId,
+    )
+    expect(customerRev?.adminReply).toContain('Thank you for choosing KrikoTrip')
   })
 
   it('allows super admin to soft delete a review and recomputes package aggregates', async () => {

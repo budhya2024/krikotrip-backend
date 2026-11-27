@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express'
-import { requireAuth, requireSuperAdmin } from '@/middleware/authenticate'
+import { getPrincipal, requireAuth, requireSuperAdmin } from '@/middleware/authenticate'
 import { sendData } from '@/shared/http'
 import {
   customerUserIdParamSchema,
@@ -27,7 +27,7 @@ customerLoyaltyRouter.use(requireAuth)
 customerLoyaltyRouter.get('/transactions', async (req, res, next) => {
   try {
     const query = listLoyaltyTransactionsQuerySchema.parse(req.query)
-    const userId = req.principal!.userId
+    const userId = getPrincipal(req).userId
     const result = await getCustomerTransactions(userId, {
       page: query.page,
       limit: query.limit,
@@ -71,7 +71,7 @@ adminCustomersRouter.post('/:userId/loyalty-adjustments', async (req, res, next)
   try {
     const { userId } = customerUserIdParamSchema.parse(req.params)
     const body = loyaltyAdjustmentSchema.parse(req.body)
-    const adminUserId = req.principal!.userId
+    const adminUserId = getPrincipal(req).userId
     const result = await adjustCustomerLoyalty(
       userId,
       body,

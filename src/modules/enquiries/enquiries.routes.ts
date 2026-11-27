@@ -1,5 +1,5 @@
-import { Router } from 'express'
-import { authenticate } from '@/middleware/authenticate'
+import { Router, type Request } from 'express'
+import { authenticate, getPrincipal } from '@/middleware/authenticate'
 import { requireSuperAdmin, requireVerifiedCustomer } from '@/middleware/guards'
 import {
   createCallbackRequestBodySchema,
@@ -34,7 +34,7 @@ import {
   updateAdminEnquiryTripDetails,
 } from './enquiries.service'
 
-const buildAuditContext = (req: import('express').Request) => ({
+const buildAuditContext = (req: Request) => ({
   ip: req.ip || req.socket.remoteAddress || undefined,
   userAgent: req.headers['user-agent'] || undefined,
   requestId: (req.headers['x-request-id'] as string) || undefined,
@@ -87,7 +87,7 @@ customerBookingsRouter.get('/', async (req, res, next) => {
   try {
     const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
     const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
-    const result = await listCustomerBookings(req.principal!.userId, { page, limit })
+    const result = await listCustomerBookings(getPrincipal(req).userId, { page, limit })
     res.json(result)
   } catch (err) {
     next(err)
@@ -96,7 +96,7 @@ customerBookingsRouter.get('/', async (req, res, next) => {
 
 customerBookingsRouter.get('/:reference', async (req, res, next) => {
   try {
-    const result = await getCustomerBookingDetail(req.params.reference, req.principal!.userId)
+    const result = await getCustomerBookingDetail(req.params.reference, getPrincipal(req).userId)
     res.json({ data: result })
   } catch (err) {
     next(err)
@@ -164,7 +164,7 @@ adminEnquiriesRouter.patch('/:id/status', async (req, res, next) => {
     const result = await updateAdminEnquiryStatus(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -179,7 +179,7 @@ adminEnquiriesRouter.put('/:id/pricing', async (req, res, next) => {
     const result = await updateAdminEnquiryPricing(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -194,7 +194,7 @@ adminEnquiriesRouter.patch('/:id/trip-details', async (req, res, next) => {
     const result = await updateAdminEnquiryTripDetails(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -209,7 +209,7 @@ adminEnquiriesRouter.patch('/:id/payment', async (req, res, next) => {
     const result = await updateAdminEnquiryPayment(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -224,7 +224,7 @@ adminEnquiriesRouter.put('/:id/vendor-assignment', async (req, res, next) => {
     const result = await assignVendorLead(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -239,7 +239,7 @@ adminEnquiriesRouter.put('/:id/vendor-response', async (req, res, next) => {
     const result = await recordVendorLeadResponse(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -254,7 +254,7 @@ adminEnquiriesRouter.put('/:id/vendor-feedback', async (req, res, next) => {
     const result = await recordVendorTourFeedback(
       req.params.id,
       input,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -267,7 +267,7 @@ adminEnquiriesRouter.delete('/:id', async (req, res, next) => {
   try {
     const result = await deleteAdminEnquiry(
       req.params.id,
-      req.principal!.userId,
+      getPrincipal(req).userId,
       buildAuditContext(req),
     )
     res.json({ data: result })

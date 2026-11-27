@@ -125,9 +125,9 @@ describe('Contact module (M10-B1 & M10-B3)', () => {
       .limit(1)
 
     expect(message).toBeDefined()
-    expect(message.name).toBe('Aarav Sharma')
-    expect(message.status).toBe('unread')
-    expect(message.ipHash).toBeDefined()
+    expect(message?.name).toBe('Aarav Sharma')
+    expect(message?.status).toBe('unread')
+    expect(message?.ipHash).toBeDefined()
 
     const notifications = await db
       .select()
@@ -138,8 +138,8 @@ describe('Contact module (M10-B1 & M10-B3)', () => {
     for (const notif of notifications) {
       createdNotificationIds.push(notif.id)
     }
-    expect(notifications[0].type).toBe('contact')
-    expect(notifications[0].targetTab).toBe('contact')
+    expect(notifications[0]?.type).toBe('contact')
+    expect(notifications[0]?.targetTab).toBe('contact')
   }, 30000)
 
   it('lists contact messages for superadmin with unread count and filters', async () => {

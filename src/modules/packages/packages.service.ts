@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, not, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, not, or, sql, type SQL } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import {
   destinations,
@@ -16,7 +17,11 @@ import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
+import { requireRow } from '@/shared/rows'
 import { slugify } from '@/shared/slug'
+import { buildAdminPackageFacets, type AdminPackageFacets } from './packages.policy'
+
+const equalsIgnoreCase = (column: AnyPgColumn, value: string): SQL => sql`lower(${column}) = lower(${value})`
 import type {
   AdminPackageDetail,
   AdminPackageItem,
@@ -80,28 +85,29 @@ export const listPublicPackages = async (
 
   if (query.q) {
     const trimmed = query.q.trim()
-    conditions.push(
-      or(
-        ilike(tourPackages.title, `%${trimmed}%`),
-        ilike(tourPackages.locationLabel, `%${trimmed}%`),
-        sql`${tourPackages.searchVector} @@ websearch_to_tsquery('english', ${trimmed})`,
-      )!,
+    const searchFilter = or(
+      ilike(tourPackages.title, `%${trimmed}%`),
+      ilike(tourPackages.locationLabel, `%${trimmed}%`),
+      sql`${tourPackages.searchVector} @@ websearch_to_tsquery('english', ${trimmed})`,
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   if (query.destination) {
     const dest = query.destination.trim()
-    const matchingDest = await db
+    const [matchingDest] = await db
       .select({ id: destinations.id })
       .from(destinations)
       .where(
         isUuid(dest)
-          ? or(eq(destinations.slug, dest), eq(destinations.id, dest))
-          : eq(destinations.slug, dest),
+          ? eq(destinations.id, dest)
+          : or(equalsIgnoreCase(destinations.slug, dest), equalsIgnoreCase(destinations.name, dest)),
       )
       .limit(1)
-    if (matchingDest.length > 0) {
-      conditions.push(eq(tourPackages.destinationId, matchingDest[0]!.id))
+    if (matchingDest) {
+      conditions.push(eq(tourPackages.destinationId, matchingDest.id))
     } else {
       conditions.push(sql`1=0`)
     }
@@ -109,17 +115,17 @@ export const listPublicPackages = async (
 
   if (query.theme) {
     const thm = query.theme.trim()
-    const matchingThemes = await db
+    const [matchingTheme] = await db
       .select({ id: travelThemes.id })
       .from(travelThemes)
       .where(
         isUuid(thm)
-          ? or(eq(travelThemes.slug, thm), eq(travelThemes.id, thm))
-          : eq(travelThemes.slug, thm),
+          ? eq(travelThemes.id, thm)
+          : or(equalsIgnoreCase(travelThemes.slug, thm), equalsIgnoreCase(travelThemes.name, thm)),
       )
       .limit(1)
-    if (matchingThemes.length > 0) {
-      const themeId = matchingThemes[0]!.id
+    if (matchingTheme) {
+      const themeId = matchingTheme.id
       conditions.push(
         sql`${tourPackages.id} IN (SELECT ${packageThemes.packageId} FROM ${packageThemes} WHERE ${packageThemes.themeId} = ${themeId})`,
       )
@@ -516,7 +522,7 @@ export const getRelatedPackages = async (
   slug: string,
   limit = 8,
 ): Promise<PublicPackageItem[]> => {
-  const current = await db
+  const [current] = await db
     .select({
       id: tourPackages.id,
       destinationId: tourPackages.destinationId,
@@ -525,12 +531,12 @@ export const getRelatedPackages = async (
     .where(and(eq(tourPackages.slug, slug), isNull(tourPackages.deletedAt)))
     .limit(1)
 
-  if (current.length === 0) {
+  if (!current) {
     return []
   }
 
-  const pkgId = current[0]!.id
-  const destId = current[0]!.destinationId
+  const pkgId = current.id
+  const destId = current.destinationId
 
   const themeIdsResult = await db
     .select({ themeId: packageThemes.themeId })
@@ -724,27 +730,20 @@ export const listAdminPackages = async (
 ): Promise<{
   data: AdminPackageItem[]
   total: number
-  facets: Record<string, Record<string, number>>
+  facets: AdminPackageFacets
 }> => {
   const baseConditions = [isNull(tourPackages.deletedAt)]
 
   if (query.q) {
     const trimmed = query.q.trim()
-    baseConditions.push(
-      or(
-        ilike(tourPackages.title, `%${trimmed}%`),
-        ilike(tourPackages.slug, `%${trimmed}%`),
-        ilike(tourPackages.locationLabel, `%${trimmed}%`),
-      )!,
+    const searchFilter = or(
+      ilike(tourPackages.title, `%${trimmed}%`),
+      ilike(tourPackages.slug, `%${trimmed}%`),
+      ilike(tourPackages.locationLabel, `%${trimmed}%`),
     )
-  }
-
-  if (query.destinationId) {
-    baseConditions.push(eq(tourPackages.destinationId, query.destinationId))
-  }
-
-  if (query.category) {
-    baseConditions.push(eq(tourPackages.category, query.category))
+    if (searchFilter) {
+      baseConditions.push(searchFilter)
+    }
   }
 
   if (query.travelType) {
@@ -760,30 +759,19 @@ export const listAdminPackages = async (
     .from(tourPackages)
     .where(and(...baseConditions))
 
-  const facets: Record<string, Record<string, number>> = {
-    status: {
-      all: facetRows.length,
-      published: 0,
-      draft: 0,
-      archived: 0,
-    },
-    destination: {},
-    category: {},
-  }
-
-  for (const fr of facetRows) {
-    if (facets.status && fr.status) {
-      facets.status[fr.status] = (facets.status[fr.status] ?? 0) + 1
-    }
-    if (facets.destination && fr.destinationId) {
-      facets.destination[fr.destinationId] = (facets.destination[fr.destinationId] ?? 0) + 1
-    }
-    if (facets.category && fr.category) {
-      facets.category[fr.category] = (facets.category[fr.category] ?? 0) + 1
-    }
-  }
+  const facets = buildAdminPackageFacets(facetRows, {
+    status: query.status,
+    destinationId: query.destinationId,
+    category: query.category,
+  })
 
   const queryConditions = [...baseConditions]
+  if (query.destinationId) {
+    queryConditions.push(eq(tourPackages.destinationId, query.destinationId))
+  }
+  if (query.category) {
+    queryConditions.push(eq(tourPackages.category, query.category))
+  }
   if (query.status && query.status !== 'all') {
     queryConditions.push(eq(tourPackages.status, query.status))
   }
@@ -1178,7 +1166,7 @@ export const createPackage = async (
       })
       .returning({ id: tourPackages.id })
 
-    const packageId = newPkg!.id
+    const packageId = requireRow(newPkg, 'Failed to create package').id
 
     if (input.themeIds.length > 0) {
       await tx.insert(packageThemes).values(
@@ -1213,11 +1201,12 @@ export const createPackage = async (
           activities: day.activities,
         })
         .returning({ id: itineraryDays.id })
+      const itineraryDayId = requireRow(newDay, 'Failed to create itinerary day').id
 
       if (day.mediaIds && day.mediaIds.length > 0) {
         await tx.insert(itineraryDayMedia).values(
           day.mediaIds.map((mediaId, idx) => ({
-            itineraryDayId: newDay!.id,
+            itineraryDayId,
             mediaId,
             sortOrder: idx,
           })),
@@ -1255,7 +1244,7 @@ export const createPackage = async (
     },
   })
 
-  contentChanged(['packages', `package:${uniqueSlug}`])
+  contentChanged(['packages', 'destinations', 'themes', `package:${uniqueSlug}`])
 
   return getAdminPackageById(createdId)
 }
@@ -1265,7 +1254,7 @@ export const updatePackage = async (
   input: UpdatePackageInput,
   auditContext: PackageAuditContext,
 ): Promise<AdminPackageDetail> => {
-  const existing = await db
+  const [currentPkg] = await db
     .select({
       id: tourPackages.id,
       slug: tourPackages.slug,
@@ -1276,11 +1265,9 @@ export const updatePackage = async (
     .where(and(eq(tourPackages.id, id), isNull(tourPackages.deletedAt)))
     .limit(1)
 
-  if (existing.length === 0) {
+  if (!currentPkg) {
     throw new AppError('NOT_FOUND', 'Package not found')
   }
-
-  const currentPkg = existing[0]!
 
   let targetSlug = currentPkg.slug
   if (input.slug && input.slug !== currentPkg.slug) {
@@ -1372,11 +1359,12 @@ export const updatePackage = async (
           activities: day.activities,
         })
         .returning({ id: itineraryDays.id })
+      const itineraryDayId = requireRow(newDay, 'Failed to create itinerary day').id
 
       if (day.mediaIds && day.mediaIds.length > 0) {
         await tx.insert(itineraryDayMedia).values(
           day.mediaIds.map((mediaId, idx) => ({
-            itineraryDayId: newDay!.id,
+            itineraryDayId,
             mediaId,
             sortOrder: idx,
           })),
@@ -1413,7 +1401,7 @@ export const updatePackage = async (
     },
   })
 
-  contentChanged(['packages', `package:${targetSlug}`, `package:${currentPkg.slug}`])
+  contentChanged(['packages', 'destinations', 'themes', `package:${targetSlug}`, `package:${currentPkg.slug}`])
 
   return getAdminPackageById(id)
 }
@@ -1423,7 +1411,7 @@ export const patchPackageStatus = async (
   status: 'draft' | 'published' | 'archived',
   auditContext: PackageAuditContext,
 ): Promise<AdminPackageDetail> => {
-  const existing = await db
+  const [currentPkg] = await db
     .select({
       id: tourPackages.id,
       slug: tourPackages.slug,
@@ -1434,11 +1422,9 @@ export const patchPackageStatus = async (
     .where(and(eq(tourPackages.id, id), isNull(tourPackages.deletedAt)))
     .limit(1)
 
-  if (existing.length === 0) {
+  if (!currentPkg) {
     throw new AppError('NOT_FOUND', 'Package not found')
   }
-
-  const currentPkg = existing[0]!
   let publishedAt = currentPkg.publishedAt
   if (status === 'published' && !publishedAt) {
     publishedAt = new Date()
@@ -1468,7 +1454,7 @@ export const patchPackageStatus = async (
     },
   })
 
-  contentChanged(['packages', `package:${currentPkg.slug}`])
+  contentChanged(['packages', 'destinations', 'themes', `package:${currentPkg.slug}`])
 
   return getAdminPackageById(id)
 }
@@ -1525,7 +1511,7 @@ export const duplicatePackage = async (
       })
       .returning({ id: tourPackages.id })
 
-    const packageId = newPkg!.id
+    const packageId = requireRow(newPkg, 'Failed to create package').id
 
     if (original.themeIds.length > 0) {
       await tx.insert(packageThemes).values(
@@ -1560,11 +1546,12 @@ export const duplicatePackage = async (
           activities: day.activities,
         })
         .returning({ id: itineraryDays.id })
+      const itineraryDayId = requireRow(newDay, 'Failed to create itinerary day').id
 
       if (day.media && day.media.length > 0) {
         await tx.insert(itineraryDayMedia).values(
           day.media.map((m, idx) => ({
-            itineraryDayId: newDay!.id,
+            itineraryDayId,
             mediaId: m.id,
             sortOrder: idx,
           })),
@@ -1602,7 +1589,7 @@ export const duplicatePackage = async (
     },
   })
 
-  contentChanged(['packages', `package:${uniqueSlug}`])
+  contentChanged(['packages', 'destinations', 'themes', `package:${uniqueSlug}`])
 
   return getAdminPackageById(createdId)
 }
@@ -1611,7 +1598,7 @@ export const softDeletePackage = async (
   id: string,
   auditContext: PackageAuditContext,
 ): Promise<void> => {
-  const existing = await db
+  const [pkg] = await db
     .select({
       id: tourPackages.id,
       slug: tourPackages.slug,
@@ -1620,11 +1607,9 @@ export const softDeletePackage = async (
     .where(and(eq(tourPackages.id, id), isNull(tourPackages.deletedAt)))
     .limit(1)
 
-  if (existing.length === 0) {
+  if (!pkg) {
     throw new AppError('NOT_FOUND', 'Package not found')
   }
-
-  const pkg = existing[0]!
 
   await db
     .update(tourPackages)
@@ -1648,5 +1633,5 @@ export const softDeletePackage = async (
     },
   })
 
-  contentChanged(['packages', `package:${pkg.slug}`])
+  contentChanged(['packages', 'destinations', 'themes', `package:${pkg.slug}`])
 }

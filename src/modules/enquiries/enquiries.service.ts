@@ -22,6 +22,7 @@ import {
   enquiryStatusHistory,
   systemSettings,
   tourPackages,
+  type EnquirySource,
   type EnquiryStatus,
   type InsertEnquiry,
 } from '@/db/schema'
@@ -648,7 +649,7 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
   }
 
   if (options.source && options.source !== 'all') {
-    conditions.push(eq(enquiries.source, options.source as any))
+    conditions.push(eq(enquiries.source, options.source as EnquirySource))
   }
 
   if (options.destinationId) {
@@ -675,15 +676,16 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
 
   if (options.q && options.q.trim().length > 0) {
     const term = `%${options.q.trim()}%`
-    conditions.push(
-      or(
-        ilike(enquiries.reference, term),
-        ilike(enquiries.customerName, term),
-        ilike(enquiries.customerEmail, term),
-        ilike(enquiries.phone, term),
-        ilike(enquiries.packageTitleSnapshot, term),
-      )!,
+    const searchFilter = or(
+      ilike(enquiries.reference, term),
+      ilike(enquiries.customerName, term),
+      ilike(enquiries.customerEmail, term),
+      ilike(enquiries.phone, term),
+      ilike(enquiries.packageTitleSnapshot, term),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)

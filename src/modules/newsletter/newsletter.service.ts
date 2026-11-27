@@ -8,13 +8,13 @@ import {
 
 export interface SubscribeInput {
   email: string
-  source?: string
-  honeypot?: string
+  source?: string | undefined
+  honeypot?: string | undefined
 }
 
 export interface UnsubscribeInput {
-  token?: string
-  email?: string
+  token?: string | undefined
+  email?: string | undefined
 }
 
 export const subscribeNewsletter = async (
@@ -104,10 +104,10 @@ export const unsubscribeNewsletter = async (
 }
 
 export interface ListNewsletterSubscribersOptions {
-  q?: string
-  status?: string
-  page?: number
-  limit?: number
+  q?: string | undefined
+  status?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
 export const listNewsletterSubscribers = async (

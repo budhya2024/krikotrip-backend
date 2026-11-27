@@ -4,7 +4,6 @@ import {
   calculateEarnPoints,
   calculatePointsDiscount,
   calculateTier,
-  defaultLoyaltyConfig,
   resolveLoyaltyConfig,
 } from './loyalty.policy'
 

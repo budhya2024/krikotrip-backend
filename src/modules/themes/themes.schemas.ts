@@ -9,6 +9,7 @@ export const publicThemeSchema = z.object({
   photoUrl: z.string().nullable(),
   linkUrl: z.string(),
   displayOrder: z.number().int(),
+  packageCount: z.number().int(),
 })
 
 export const publicThemesResponseSchema = z.object({
