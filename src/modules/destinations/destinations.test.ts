@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { inArray } from 'drizzle-orm'
+import { and, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { destinations } from '@/db/schema'
+import { destinations, tourPackages } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
 import {
   asAdmin,
@@ -187,5 +187,28 @@ describe('destinations module (M3-B1)', () => {
       .set(await asAdmin())
 
     expect(getRes.status).toBe(404)
+  })
+
+  it('refuses to delete a destination that still has tour packages', async () => {
+    const [packageWithDestination] = await db
+      .select({ destinationId: tourPackages.destinationId })
+      .from(tourPackages)
+      .where(isNull(tourPackages.deletedAt))
+      .limit(1)
+    expect(packageWithDestination).toBeDefined()
+    const destinationId = packageWithDestination?.destinationId ?? ''
+
+    const res = await request
+      .delete(`/api/v1/admin/destinations/${destinationId}`)
+      .set(await asAdmin())
+
+    expect(res.status).toBe(409)
+    expect(res.body.error.message).toContain('tour package')
+
+    const [stillThere] = await db
+      .select({ id: destinations.id })
+      .from(destinations)
+      .where(and(inArray(destinations.id, [destinationId]), isNull(destinations.deletedAt)))
+    expect(stillThere).toBeDefined()
   })
 })
