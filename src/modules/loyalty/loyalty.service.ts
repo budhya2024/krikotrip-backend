@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   authUsers,
@@ -6,10 +6,6 @@ import {
   loyaltyLedger,
   mediaAssets,
   systemSettings,
-  type CustomerProfile,
-  type LoyaltyEntryType,
-  type LoyaltyLedgerEntry,
-  type LoyaltyTier,
 } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
@@ -17,7 +13,8 @@ import { AppError } from '@/shared/errors'
 import {
   applyLedgerEffect,
   resolveLoyaltyConfig,
-  type LoyaltyConfig,
+  type LoyaltyEntryType,
+  type LoyaltyTier,
 } from './loyalty.policy'
 
 export interface AuditContext {
@@ -197,14 +194,15 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
 
   if (options.q && options.q.trim().length > 0) {
     const pattern = `%${options.q.trim()}%`
-    conditions.push(
-      or(
-        ilike(authUsers.name, pattern),
-        ilike(authUsers.email, pattern),
-        ilike(customerProfiles.fullName, pattern),
-        ilike(customerProfiles.phone, pattern),
-      )!,
+    const searchFilter = or(
+      ilike(authUsers.name, pattern),
+      ilike(authUsers.email, pattern),
+      ilike(customerProfiles.fullName, pattern),
+      ilike(customerProfiles.phone, pattern),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)

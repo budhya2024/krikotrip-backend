@@ -1,5 +1,6 @@
-import { Router } from 'express'
+import { Router, type Request } from 'express'
 import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
+import { sendData } from '@/shared/http'
 import {
   createAdminVendorBodySchema,
   createVendorPayoutBodySchema,
@@ -28,7 +29,7 @@ import {
   updateVendorPayout,
 } from './vendors.service'
 
-const buildAuditContext = (req: import('express').Request) => ({
+const buildAuditContext = (req: Request) => ({
   ip: req.ip || req.socket.remoteAddress || undefined,
   userAgent:
     typeof req.headers['user-agent'] === 'string'
@@ -44,7 +45,7 @@ adminVendorsRouter.get('/', async (req, res, next) => {
   try {
     const query = listAdminVendorsQuerySchema.parse(req.query)
     const result = await listAdminVendors(query)
-    res.json(result)
+    sendData(res, result)
   } catch (error) {
     next(error)
   }
@@ -146,7 +147,7 @@ adminVendorsRouter.delete('/:id', async (req, res, next) => {
       principal.userId,
       buildAuditContext(req),
     )
-    res.json(result)
+    sendData(res, result)
   } catch (error) {
     next(error)
   }

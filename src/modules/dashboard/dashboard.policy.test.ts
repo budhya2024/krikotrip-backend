@@ -6,6 +6,13 @@ import {
   getPeriodDateRanges,
 } from './dashboard.policy'
 
+const timeOf = (value: Date | null): number => {
+  if (!value) {
+    throw new Error('Expected a date')
+  }
+  return value.getTime()
+}
+
 describe('dashboard.policy', () => {
   const fixedNow = new Date('2026-11-24T12:00:00.000Z')
 
@@ -23,9 +30,7 @@ describe('dashboard.policy', () => {
     expect(ranges.currentEnd).toEqual(fixedNow)
     expect(ranges.previousStart).toBeInstanceOf(Date)
     expect(ranges.previousEnd).toBeInstanceOf(Date)
-    expect(ranges.previousStart!.getTime()).toBeLessThan(
-      ranges.currentStart!.getTime(),
-    )
+    expect(timeOf(ranges.previousStart)).toBeLessThan(timeOf(ranges.currentStart))
   })
 
   it('calculates period date ranges for week', () => {
@@ -34,9 +39,7 @@ describe('dashboard.policy', () => {
     expect(ranges.currentEnd).toEqual(fixedNow)
     expect(ranges.previousStart).toBeInstanceOf(Date)
     expect(ranges.previousEnd).toBeInstanceOf(Date)
-    expect(ranges.previousStart!.getTime()).toBeLessThan(
-      ranges.currentStart!.getTime(),
-    )
+    expect(timeOf(ranges.previousStart)).toBeLessThan(timeOf(ranges.currentStart))
   })
 
   it('calculates period date ranges for month', () => {
@@ -45,9 +48,7 @@ describe('dashboard.policy', () => {
     expect(ranges.currentEnd).toEqual(fixedNow)
     expect(ranges.previousStart).toBeInstanceOf(Date)
     expect(ranges.previousEnd).toBeInstanceOf(Date)
-    expect(ranges.previousEnd!.getTime()).toBeLessThan(
-      ranges.currentStart!.getTime(),
-    )
+    expect(timeOf(ranges.previousEnd)).toBeLessThan(timeOf(ranges.currentStart))
   })
 
   it('calculates period date ranges for year', () => {
@@ -56,9 +57,7 @@ describe('dashboard.policy', () => {
     expect(ranges.currentEnd).toEqual(fixedNow)
     expect(ranges.previousStart).toBeInstanceOf(Date)
     expect(ranges.previousEnd).toBeInstanceOf(Date)
-    expect(ranges.previousEnd!.getTime()).toBeLessThan(
-      ranges.currentStart!.getTime(),
-    )
+    expect(timeOf(ranges.previousEnd)).toBeLessThan(timeOf(ranges.currentStart))
   })
 
   it('computes percentage changes accurately', () => {
@@ -81,10 +80,10 @@ describe('dashboard.policy', () => {
     expect(junBucket).toBeDefined()
     expect(junBucket?.month).toBe('Jun')
     expect(junBucket?.year).toBe(2026)
-    for (let i = 0; i < buckets.length - 1; i++) {
-      expect(buckets[i]!.start.getTime()).toBeLessThan(
-        buckets[i + 1]!.start.getTime(),
-      )
+    let previousStartTime = Number.NEGATIVE_INFINITY
+    for (const bucket of buckets) {
+      expect(bucket.start.getTime()).toBeGreaterThan(previousStartTime)
+      previousStartTime = bucket.start.getTime()
     }
   })
 

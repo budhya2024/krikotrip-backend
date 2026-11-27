@@ -10,18 +10,19 @@ import {
 import { notify } from '@/modules/notifications/notifications.service'
 import { enqueueEmail } from '@/modules/notifications/email-outbox.service'
 import { AppError } from '@/shared/errors'
+import { requireRow } from '@/shared/rows'
 
 export interface CreateContactMessageInput {
   name: string
   email: string
-  phoneCountryCode?: string
+  phoneCountryCode?: string | undefined
   phone: string
   subject: string
   message: string
   consent: boolean
-  honeypot?: string
-  ip?: string
-  userAgent?: string
+  honeypot?: string | undefined
+  ip?: string | undefined
+  userAgent?: string | undefined
 }
 
 export const hashIp = (ip?: string): string | null => {
@@ -39,7 +40,7 @@ export const createContactMessage = async (
   const ipHash = hashIp(input.ip)
 
   return await db.transaction(async (tx) => {
-    const [created] = await tx
+    const [inserted] = await tx
       .insert(contactMessages)
       .values({
         name: input.name.trim(),
@@ -54,6 +55,7 @@ export const createContactMessage = async (
         userAgent: input.userAgent ?? null,
       })
       .returning()
+    const created = requireRow(inserted, 'Failed to create contact message')
 
     await notify(tx, {
       type: 'contact',
@@ -69,10 +71,10 @@ export const createContactMessage = async (
 }
 
 export interface ListContactMessagesOptions {
-  q?: string
-  status?: string
-  page?: number
-  limit?: number
+  q?: string | undefined
+  status?: string | undefined
+  page?: number | undefined
+  limit?: number | undefined
 }
 
 export const listContactMessages = async (options: ListContactMessagesOptions = {}) => {
@@ -88,14 +90,15 @@ export const listContactMessages = async (options: ListContactMessagesOptions = 
 
   if (options.q && options.q.trim().length > 0) {
     const searchPattern = `%${options.q.trim()}%`
-    conditions.push(
-      or(
-        ilike(contactMessages.name, searchPattern),
-        ilike(contactMessages.email, searchPattern),
-        ilike(contactMessages.subject, searchPattern),
-        ilike(contactMessages.phone, searchPattern),
-      )!,
+    const searchFilter = or(
+      ilike(contactMessages.name, searchPattern),
+      ilike(contactMessages.email, searchPattern),
+      ilike(contactMessages.subject, searchPattern),
+      ilike(contactMessages.phone, searchPattern),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)
@@ -207,7 +210,7 @@ export const updateContactMessageStatus = async (
   }
 
   const now = new Date()
-  const [updated] = await db
+  const [updatedRow] = await db
     .update(contactMessages)
     .set({
       status,
@@ -216,6 +219,7 @@ export const updateContactMessageStatus = async (
     })
     .where(eq(contactMessages.id, id))
     .returning()
+  const updated = requireRow(updatedRow, 'Failed to update contact message')
 
   return {
     ...updated,
@@ -297,6 +301,6 @@ export const replyToContactMessage = async (
       })
       .where(eq(contactMessages.id, message.id))
 
-    return reply
+    return requireRow(reply, 'Failed to create contact reply')
   })
 }

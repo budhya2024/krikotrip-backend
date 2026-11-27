@@ -12,6 +12,7 @@ import {
 } from '@/db/schema'
 import { seedDefaultSettings } from '@/modules/settings/settings.service'
 import { logger } from '@/shared/logger'
+import { requireRow } from '@/shared/rows'
 
 interface SeedDestination {
   slug: string
@@ -1627,7 +1628,7 @@ const seed = async () => {
       .map((slug) => themeMap.get(slug))
       .filter((id): id is string => Boolean(id))
 
-    const existingPkg = await db
+    const [existingPkg] = await db
       .select({ id: tourPackages.id })
       .from(tourPackages)
       .where(eq(tourPackages.slug, pkg.slug))
@@ -1635,8 +1636,8 @@ const seed = async () => {
 
     let packageId: string
 
-    if (existingPkg.length > 0) {
-      packageId = existingPkg[0]!.id
+    if (existingPkg) {
+      packageId = existingPkg.id
       await db
         .update(tourPackages)
         .set({
@@ -1721,7 +1722,7 @@ const seed = async () => {
         })
         .returning({ id: tourPackages.id })
 
-      packageId = newPkg!.id
+      packageId = requireRow(newPkg, `Failed to seed package ${pkg.slug}`).id
     }
 
     if (matchingThemes.length > 0) {

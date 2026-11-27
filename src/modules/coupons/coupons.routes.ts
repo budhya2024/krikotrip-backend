@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express'
-import { requireSuperAdmin } from '@/middleware/authenticate'
+import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
 import { couponValidateRateLimiter } from '@/middleware/rate-limit'
 import { sendData } from '@/shared/http'
 import {
@@ -65,7 +65,7 @@ adminCouponsRouter.get('/', async (req, res, next) => {
 adminCouponsRouter.post('/', async (req, res, next) => {
   try {
     const input = createCouponSchema.parse(req.body)
-    const userId = req.principal!.userId
+    const userId = getPrincipal(req).userId
     const result = await createAdminCoupon(input, userId, getAuditContext(req))
     sendData(res, result, 201)
   } catch (error) {
@@ -87,7 +87,7 @@ adminCouponsRouter.put('/:id', async (req, res, next) => {
   try {
     const { id } = couponIdParamSchema.parse(req.params)
     const input = updateCouponSchema.parse(req.body)
-    const userId = req.principal!.userId
+    const userId = getPrincipal(req).userId
     const result = await updateAdminCoupon(id, input, userId, getAuditContext(req))
     sendData(res, result)
   } catch (error) {
@@ -99,7 +99,7 @@ adminCouponsRouter.patch('/:id/active', async (req, res, next) => {
   try {
     const { id } = couponIdParamSchema.parse(req.params)
     const body = toggleCouponActiveSchema.parse(req.body)
-    const userId = req.principal!.userId
+    const userId = getPrincipal(req).userId
     const result = await toggleAdminCouponActive(id, body.isActive, userId, getAuditContext(req))
     sendData(res, result)
   } catch (error) {
@@ -110,7 +110,7 @@ adminCouponsRouter.patch('/:id/active', async (req, res, next) => {
 adminCouponsRouter.delete('/:id', async (req, res, next) => {
   try {
     const { id } = couponIdParamSchema.parse(req.params)
-    const userId = req.principal!.userId
+    const userId = getPrincipal(req).userId
     const result = await deleteAdminCoupon(id, userId, getAuditContext(req))
     sendData(res, result)
   } catch (error) {

@@ -353,13 +353,14 @@ export const listPublicBlogs = async (
 
   if (query.search) {
     const searchPattern = `%${query.search}%`
-    conditions.push(
-      or(
-        ilike(blogPosts.title, searchPattern),
-        ilike(blogPosts.excerpt, searchPattern),
-        ilike(blogPosts.locationLabel, searchPattern),
-      )!,
+    const searchFilter = or(
+      ilike(blogPosts.title, searchPattern),
+      ilike(blogPosts.excerpt, searchPattern),
+      ilike(blogPosts.locationLabel, searchPattern),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const [countResult] = await db
@@ -716,13 +717,14 @@ export const listAdminBlogs = async (
 
   if (query.q) {
     const searchPattern = `%${query.q}%`
-    conditions.push(
-      or(
-        ilike(blogPosts.title, searchPattern),
-        ilike(blogPosts.slug, searchPattern),
-        ilike(blogPosts.authorName, searchPattern),
-      )!,
+    const searchFilter = or(
+      ilike(blogPosts.title, searchPattern),
+      ilike(blogPosts.slug, searchPattern),
+      ilike(blogPosts.authorName, searchPattern),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const [countResult] = await db

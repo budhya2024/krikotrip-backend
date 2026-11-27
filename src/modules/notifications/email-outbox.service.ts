@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, lt, lte } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { emailOutbox } from '@/db/schema'
 import { getMailer, renderEmailTemplate } from '@/integrations/mailer'
-import { logger } from '@/shared/logger'
+import { requireRow } from '@/shared/rows'
 
 const maxAttempts = 8
 
@@ -25,7 +25,7 @@ export const enqueueEmail = async (
       status: 'pending',
     })
     .returning()
-  return created
+  return requireRow(created, 'Failed to enqueue email')
 }
 
 export const processEmailOutbox = async (): Promise<number> => {

@@ -92,7 +92,7 @@ export const evaluateCouponDiscount = (
   }
 
   const numericValue = Number(coupon.discountValue)
-  let rawDiscountPaise = 0
+  let rawDiscountPaise: number
 
   if (coupon.discountType === 'percent') {
     rawDiscountPaise = Math.round((context.estimatePaise * numericValue) / 100)

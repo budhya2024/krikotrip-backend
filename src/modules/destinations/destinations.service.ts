@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, ilike, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { destinations, mediaAssets } from '@/db/schema'
+import { destinations, mediaAssets, tourPackages } from '@/db/schema'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
@@ -55,6 +55,7 @@ export const listPublicDestinations = async (
       activitiesLabel: destinations.activitiesLabel,
       isFeatured: destinations.isFeatured,
       displayOrder: destinations.displayOrder,
+      packageCount: sql<number>`(select count(*)::int from ${tourPackages} where ${tourPackages.destinationId} = ${destinations.id} and ${tourPackages.status} = 'published' and ${tourPackages.deletedAt} is null)`,
       heroObjectKey: mediaAssets.objectKey,
       heroExternalUrl: mediaAssets.externalUrl,
     })
@@ -75,6 +76,7 @@ export const listPublicDestinations = async (
     activitiesLabel: row.activitiesLabel,
     isFeatured: row.isFeatured,
     displayOrder: row.displayOrder,
+    packageCount: Number(row.packageCount),
   }))
 }
 

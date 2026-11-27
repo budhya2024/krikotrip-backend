@@ -115,9 +115,10 @@ export const listAdminCoupons = async (options: ListCouponsOptions = {}) => {
 
   if (options.q && options.q.trim().length > 0) {
     const searchPattern = `%${options.q.trim()}%`
-    conditions.push(
-      or(ilike(coupons.code, searchPattern), ilike(coupons.description, searchPattern))!,
-    )
+    const searchFilter = or(ilike(coupons.code, searchPattern), ilike(coupons.description, searchPattern))
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)
@@ -139,7 +140,7 @@ export const listAdminCoupons = async (options: ListCouponsOptions = {}) => {
     .offset(offset)
 
   const couponIds = items.map((c) => c.id)
-  let packagesByCoupon: Record<string, string[]> = {}
+  const packagesByCoupon: Record<string, string[]> = {}
 
   if (couponIds.length > 0) {
     const links = await db

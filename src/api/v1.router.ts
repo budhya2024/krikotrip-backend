@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { env } from '@/config/env'
 import { authenticate } from '@/middleware/authenticate'
+import { adminApiRateLimiter } from '@/middleware/rate-limit'
 import { sessionRouter } from '@/modules/session/session.routes'
 import { meRouter } from '@/modules/customer/customer.routes'
 import { adminRouter } from '@/modules/admin/admin.routes'
@@ -56,4 +57,4 @@ v1Router.use('/callback-requests', publicCallbackRouter)
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)
 v1Router.use('/me', meRouter)
-v1Router.use('/admin', adminRouter)
+v1Router.use('/admin', adminApiRateLimiter, adminRouter)

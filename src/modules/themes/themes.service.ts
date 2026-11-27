@@ -1,6 +1,6 @@
-import { asc, desc, eq } from 'drizzle-orm'
+import { asc, desc, eq, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { mediaAssets, travelThemes } from '@/db/schema'
+import { mediaAssets, packageThemes, tourPackages, travelThemes } from '@/db/schema'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
@@ -47,6 +47,7 @@ export const listPublicThemes = async (): Promise<PublicTheme[]> => {
       name: travelThemes.name,
       linkUrl: travelThemes.linkUrl,
       displayOrder: travelThemes.displayOrder,
+      packageCount: sql<number>`(select count(*)::int from ${packageThemes} join ${tourPackages} on ${tourPackages.id} = ${packageThemes.packageId} where ${packageThemes.themeId} = ${travelThemes.id} and ${tourPackages.status} = 'published' and ${tourPackages.deletedAt} is null)`,
       photoObjectKey: mediaAssets.objectKey,
       photoExternalUrl: mediaAssets.externalUrl,
     })
@@ -62,6 +63,7 @@ export const listPublicThemes = async (): Promise<PublicTheme[]> => {
     photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: computeEffectiveLinkUrl(row.slug, row.linkUrl),
     displayOrder: row.displayOrder,
+    packageCount: Number(row.packageCount),
   }))
 }
 

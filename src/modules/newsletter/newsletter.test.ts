@@ -84,9 +84,9 @@ describe('Newsletter module (M10-B2)', () => {
       .limit(1)
 
     expect(subscriber).toBeDefined()
-    expect(subscriber.status).toBe('subscribed')
-    expect(subscriber.source).toBe('blog_sidebar')
-    expect(subscriber.unsubscribeToken).toBeDefined()
+    expect(subscriber?.status).toBe('subscribed')
+    expect(subscriber?.source).toBe('blog_sidebar')
+    expect(subscriber?.unsubscribeToken).toBeDefined()
   }, 30000)
 
   it('handles re-subscription gracefully and idempotently', async () => {
@@ -108,6 +108,8 @@ describe('Newsletter module (M10-B2)', () => {
       .from(newsletterSubscribers)
       .where(eq(newsletterSubscribers.email, 'newsletter1@example.com'))
       .limit(1)
+    expect(subscriber).toBeDefined()
+    if (!subscriber) return
 
     const res = await request
       .post('/api/v1/newsletter/unsubscribe')
@@ -125,8 +127,8 @@ describe('Newsletter module (M10-B2)', () => {
       .where(eq(newsletterSubscribers.id, subscriber.id))
       .limit(1)
 
-    expect(updated.status).toBe('unsubscribed')
-    expect(updated.unsubscribedAt).toBeDefined()
+    expect(updated?.status).toBe('unsubscribed')
+    expect(updated?.unsubscribedAt).toBeDefined()
   }, 30000)
 
   it('lists newsletter subscribers for admin with pagination', async () => {

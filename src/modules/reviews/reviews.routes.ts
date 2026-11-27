@@ -19,6 +19,7 @@ import {
   updateAdminReviewStatus,
   type AuditContext,
 } from './reviews.service'
+import type { ReviewStatus } from './reviews.policy'
 import './reviews.schemas'
 
 const buildAuditContext = (req: Request): AuditContext => {
@@ -100,7 +101,7 @@ adminReviewsRouter.get('/', async (req, res, next) => {
     const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
     const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
     const rating = req.query.rating ? parseInt(String(req.query.rating), 10) : undefined
-    const status = req.query.status as import('./reviews.policy').ReviewStatus | undefined
+    const status = req.query.status as ReviewStatus | undefined
 
     const result = await listAdminReviews({
       q: req.query.q as string | undefined,

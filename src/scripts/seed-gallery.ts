@@ -329,7 +329,7 @@ if (import.meta.main) {
   seedGallery()
     .then(() => process.exit(0))
     .catch((err) => {
-      console.error(err)
+      logger.error(err, 'Gallery seed failed')
       process.exit(1)
     })
 }

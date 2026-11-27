@@ -2,6 +2,7 @@ import { count, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { adminNotifications } from '@/db/schema'
 import { AppError } from '@/shared/errors'
+import { requireRow } from '@/shared/rows'
 
 export interface CreateNotificationInput {
   type: 'booking' | 'review' | 'vendor' | 'contact'
@@ -27,7 +28,7 @@ export const notify = async (
       targetTab: input.targetTab ?? null,
     })
     .returning()
-  return created
+  return requireRow(created, 'Failed to create notification')
 }
 
 export interface ListNotificationsOptions {

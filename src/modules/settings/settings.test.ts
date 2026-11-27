@@ -111,7 +111,7 @@ describe('settings module (M5-B1)', () => {
       .limit(1)
 
     expect(audit).toBeDefined()
-    expect(audit!.action).toBe('update')
+    expect(audit?.action).toBe('update')
 
     const publicRes = await request
       .get('/api/v1/site/settings')

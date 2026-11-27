@@ -349,8 +349,8 @@ export const toggleReviewHelpful = async (reviewId: string, voterUserId: string)
     )
     .limit(1)
 
-  let helpful = false
-  let newHelpfulCount = review.helpfulCount
+  let helpful: boolean
+  let newHelpfulCount: number
 
   if (existingVote) {
     await db
@@ -462,14 +462,15 @@ export const listAdminReviews = async (options: ListAdminReviewsOptions = {}) =>
 
   if (options.q && options.q.trim()) {
     const search = `%${options.q.trim()}%`
-    conditions.push(
-      or(
-        ilike(reviews.authorName, search),
-        ilike(reviews.comment, search),
-        ilike(reviews.title, search),
-        ilike(tourPackages.title, search),
-      )!,
+    const searchFilter = or(
+      ilike(reviews.authorName, search),
+      ilike(reviews.comment, search),
+      ilike(reviews.title, search),
+      ilike(tourPackages.title, search),
     )
+    if (searchFilter) {
+      conditions.push(searchFilter)
+    }
   }
 
   const whereClause = and(...conditions)
@@ -722,7 +723,8 @@ export const updateAdminReviewStatus = async (
   }
 
   const newStatus = input.status
-  let showOnPackage = input.showOnPackage !== undefined ? input.showOnPackage : existing.showOnPackage
+  const isNewlyApproved = newStatus === 'approved' && existing.status !== 'approved'
+  let showOnPackage = input.showOnPackage ?? (isNewlyApproved || existing.showOnPackage)
   let showOnHome = input.showOnHome !== undefined ? input.showOnHome : existing.showOnHome
 
   if (newStatus !== 'approved') {
