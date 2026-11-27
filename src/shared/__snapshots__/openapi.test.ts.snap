@@ -16063,7 +16063,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "type": "boolean",
                   },
                   "linkUrl": {
-                    "maxLength": 500,
                     "minLength": 1,
                     "type": "string",
                   },
@@ -16609,7 +16608,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "type": "boolean",
                   },
                   "linkUrl": {
-                    "maxLength": 500,
                     "minLength": 1,
                     "type": "string",
                   },
@@ -30443,8 +30441,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "thumbnailUrl": {
                     "anyOf": [
                       {
+                        "format": "uri",
                         "maxLength": 1000,
-                        "minLength": 1,
                         "type": "string",
                       },
                       {
@@ -30472,8 +30470,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "videoUrl": {
                     "anyOf": [
                       {
+                        "format": "uri",
                         "maxLength": 1000,
-                        "minLength": 1,
                         "type": "string",
                       },
                       {
@@ -31153,8 +31151,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "thumbnailUrl": {
                     "anyOf": [
                       {
+                        "format": "uri",
                         "maxLength": 1000,
-                        "minLength": 1,
                         "type": "string",
                       },
                       {
@@ -31182,8 +31180,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "videoUrl": {
                     "anyOf": [
                       {
+                        "format": "uri",
                         "maxLength": 1000,
-                        "minLength": 1,
                         "type": "string",
                       },
                       {

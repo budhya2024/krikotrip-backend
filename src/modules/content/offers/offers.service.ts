@@ -218,6 +218,12 @@ export const updateOffer = async (
 ): Promise<AdminOffer> => {
   const existing = await getOfferById(id)
 
+  const effectiveFrom = input.validFrom !== undefined ? input.validFrom : existing.validFrom
+  const effectiveUntil = input.validUntil !== undefined ? input.validUntil : existing.validUntil
+  if (effectiveFrom && effectiveUntil && effectiveUntil < effectiveFrom) {
+    throw new AppError('BAD_REQUEST', 'Valid until must be on or after valid from')
+  }
+
   if (input.photoMediaId && input.photoMediaId !== existing.photoMediaId) {
     const [media] = await db
       .select({ id: mediaAssets.id })

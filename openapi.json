@@ -10746,8 +10746,7 @@
                   },
                   "linkUrl": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
+                    "minLength": 1
                   },
                   "validFrom": {
                     "anyOf": [
@@ -11128,8 +11127,7 @@
                   },
                   "linkUrl": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
+                    "minLength": 1
                   },
                   "validFrom": {
                     "anyOf": [
@@ -11942,8 +11940,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1000
+                        "maxLength": 1000,
+                        "format": "uri"
                       },
                       {
                         "type": "null"
@@ -11966,8 +11964,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1000
+                        "maxLength": 1000,
+                        "format": "uri"
                       },
                       {
                         "type": "null"
@@ -12446,8 +12444,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1000
+                        "maxLength": 1000,
+                        "format": "uri"
                       },
                       {
                         "type": "null"
@@ -12470,8 +12468,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1000
+                        "maxLength": 1000,
+                        "format": "uri"
                       },
                       {
                         "type": "null"
