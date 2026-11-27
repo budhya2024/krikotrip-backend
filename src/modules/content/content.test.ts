@@ -218,4 +218,36 @@ describe('Home CMS & Revalidation module (M6)', () => {
       .set(adminAuth)
     expect(deleteRes.status).toBe(204)
   }, 30000)
+
+  it('rejects unsafe offer links, reversed offer dates and non-https video URLs', async () => {
+    const adminAuth = await asAdmin()
+    const offerBase = { title: `Rule Offer ${Date.now()}`, photoMediaId: testMediaId, linkUrl: '/tour-packages' }
+
+    const unsafe = await request.post('/api/v1/admin/offers').set(adminAuth).send({ ...offerBase, linkUrl: 'javascript:alert(1)' })
+    expect(unsafe.status).toBe(400)
+
+    const reversed = await request
+      .post('/api/v1/admin/offers')
+      .set(adminAuth)
+      .send({ ...offerBase, validFrom: '2026-12-31', validUntil: '2026-01-01' })
+    expect(reversed.status).toBe(400)
+
+    const created = await request
+      .post('/api/v1/admin/offers')
+      .set(adminAuth)
+      .send({ ...offerBase, validFrom: '2026-06-01', validUntil: '2026-06-30' })
+    expect(created.status).toBe(201)
+    createdOfferIds.push(created.body.data.id)
+    const partial = await request
+      .put(`/api/v1/admin/offers/${created.body.data.id}`)
+      .set(adminAuth)
+      .send({ validUntil: '2026-05-01' })
+    expect(partial.status).toBe(400)
+
+    const video = await request
+      .post('/api/v1/admin/videos')
+      .set(adminAuth)
+      .send({ title: `Rule Video ${Date.now()}`, videoUrl: 'http://example.com/video.mp4' })
+    expect(video.status).toBe(400)
+  })
 })

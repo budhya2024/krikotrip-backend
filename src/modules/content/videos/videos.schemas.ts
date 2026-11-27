@@ -42,13 +42,20 @@ export const adminVideoDetailResponseSchema = z.object({
   data: adminVideoSchema,
 })
 
+const httpsMediaUrlSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .url()
+  .refine((value) => value.startsWith('https://'), 'Must be an https:// URL')
+
 export const createVideoBodySchema = z.object({
   title: z.string().trim().min(1).max(200),
   destinationId: z.string().uuid().nullable().optional(),
   videoMediaId: z.string().uuid().nullable().optional(),
-  videoUrl: z.string().trim().min(1).max(1000).nullable().optional(),
+  videoUrl: httpsMediaUrlSchema.nullable().optional(),
   thumbnailMediaId: z.string().uuid().nullable().optional(),
-  thumbnailUrl: z.string().trim().min(1).max(1000).nullable().optional(),
+  thumbnailUrl: httpsMediaUrlSchema.nullable().optional(),
   durationSeconds: z.number().int().positive().nullable().optional(),
   viewsLabel: z.string().trim().max(100).nullable().optional(),
   displayOrder: z.number().int().default(0),
@@ -59,9 +66,9 @@ export const updateVideoBodySchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   destinationId: z.string().uuid().nullable().optional(),
   videoMediaId: z.string().uuid().nullable().optional(),
-  videoUrl: z.string().trim().min(1).max(1000).nullable().optional(),
+  videoUrl: httpsMediaUrlSchema.nullable().optional(),
   thumbnailMediaId: z.string().uuid().nullable().optional(),
-  thumbnailUrl: z.string().trim().min(1).max(1000).nullable().optional(),
+  thumbnailUrl: httpsMediaUrlSchema.nullable().optional(),
   durationSeconds: z.number().int().positive().nullable().optional(),
   viewsLabel: z.string().trim().max(100).nullable().optional(),
   displayOrder: z.number().int().optional(),
