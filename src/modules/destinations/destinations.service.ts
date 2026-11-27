@@ -342,6 +342,18 @@ export const deleteDestination = async (
 ): Promise<void> => {
   const existing = await getDestinationById(id)
 
+  const [usage] = await db
+    .select({ packageCount: sql<number>`count(*)::int` })
+    .from(tourPackages)
+    .where(and(eq(tourPackages.destinationId, id), isNull(tourPackages.deletedAt)))
+  const packageCount = Number(usage?.packageCount ?? 0)
+  if (packageCount > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `This destination still has ${packageCount} tour package${packageCount === 1 ? '' : 's'}. Move or delete them before deleting the destination.`,
+    )
+  }
+
   await db
     .update(destinations)
     .set({
