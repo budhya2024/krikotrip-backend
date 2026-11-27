@@ -24635,7 +24635,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "linkUrl": {
                     "anyOf": [
                       {
-                        "maxLength": 500,
+                        "minLength": 1,
                         "type": "string",
                       },
                       {
@@ -25158,7 +25158,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "linkUrl": {
                     "anyOf": [
                       {
-                        "maxLength": 500,
+                        "minLength": 1,
                         "type": "string",
                       },
                       {

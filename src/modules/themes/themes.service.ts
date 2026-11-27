@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { mediaAssets, packageThemes, tourPackages, travelThemes } from '@/db/schema'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
@@ -276,6 +276,19 @@ export const deleteTheme = async (
   auditContext: ThemeAuditContext,
 ): Promise<void> => {
   const existing = await getThemeById(id)
+
+  const [usage] = await db
+    .select({ packageCount: sql<number>`count(*)::int` })
+    .from(packageThemes)
+    .innerJoin(tourPackages, eq(tourPackages.id, packageThemes.packageId))
+    .where(and(eq(packageThemes.themeId, id), isNull(tourPackages.deletedAt)))
+  const packageCount = Number(usage?.packageCount ?? 0)
+  if (packageCount > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `This theme is assigned to ${packageCount} tour package${packageCount === 1 ? '' : 's'}. Remove it from those packages before deleting it.`,
+    )
+  }
 
   await db.delete(travelThemes).where(eq(travelThemes.id, id))
 

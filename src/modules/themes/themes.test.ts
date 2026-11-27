@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { inArray } from 'drizzle-orm'
+import { eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { travelThemes } from '@/db/schema'
+import { packageThemes, tourPackages, travelThemes } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
 import {
   asAdmin,
@@ -153,5 +153,33 @@ describe('travel themes module (M3-B1)', () => {
       .set(await asAdmin())
 
     expect(getRes.status).toBe(404)
+  })
+
+  it('rejects unsafe theme links', async () => {
+    const adminAuth = await asAdmin()
+    for (const linkUrl of ['javascript:alert(1)', 'https://evil.example.com/x', '//evil.example.com']) {
+      const res = await request
+        .post('/api/v1/admin/themes')
+        .set(adminAuth)
+        .send({ name: `Unsafe Link ${Date.now()}`, linkUrl })
+      expect(res.status).toBe(400)
+    }
+  })
+
+  it('refuses to delete a theme that is assigned to tour packages', async () => {
+    const [assignment] = await db
+      .select({ themeId: packageThemes.themeId })
+      .from(packageThemes)
+      .innerJoin(tourPackages, eq(tourPackages.id, packageThemes.packageId))
+      .where(isNull(tourPackages.deletedAt))
+      .limit(1)
+    expect(assignment).toBeDefined()
+
+    const res = await request
+      .delete(`/api/v1/admin/themes/${assignment?.themeId ?? ''}`)
+      .set(await asAdmin())
+
+    expect(res.status).toBe(409)
+    expect(res.body.error.message).toContain('tour package')
   })
 })

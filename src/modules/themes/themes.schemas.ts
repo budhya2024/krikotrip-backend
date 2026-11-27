@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 import { slugSchema } from '@/shared/slug'
+import { env } from '@/config/env'
+import { safeLinkUrlSchema } from '@/shared/link-url'
 
 export const publicThemeSchema = z.object({
   id: z.string().uuid(),
@@ -38,11 +40,13 @@ export const adminThemeDetailResponseSchema = z.object({
   data: adminThemeSchema,
 })
 
+const themeLinkUrlSchema = safeLinkUrlSchema(new Set(env.SAFE_LINK_HOSTS))
+
 export const createThemeBodySchema = z.object({
   name: z.string().trim().min(1).max(100),
   slug: slugSchema.optional(),
   photoMediaId: z.string().uuid().nullable().optional(),
-  linkUrl: z.string().trim().max(500).nullable().optional(),
+  linkUrl: themeLinkUrlSchema.nullable().optional(),
   displayOrder: z.number().int().default(0),
   isActive: z.boolean().default(true),
 })
@@ -51,7 +55,7 @@ export const updateThemeBodySchema = z.object({
   name: z.string().trim().min(1).max(100),
   slug: slugSchema.optional(),
   photoMediaId: z.string().uuid().nullable().optional(),
-  linkUrl: z.string().trim().max(500).nullable().optional(),
+  linkUrl: themeLinkUrlSchema.nullable().optional(),
   displayOrder: z.number().int().default(0),
   isActive: z.boolean().default(true),
 })
