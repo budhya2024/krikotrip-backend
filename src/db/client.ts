@@ -16,6 +16,12 @@ pool.on('error', (error) => {
   logger.error({ err: error }, 'Idle database client error')
 })
 
+pool.on('connect', (client) => {
+  client.on('error', (error) => {
+    logger.warn({ err: error }, 'Database connection dropped; the affected query will fail and the pool will reconnect')
+  })
+})
+
 export const db = drizzle({ client: pool, schema, casing: 'snake_case' })
 
 export type Database = typeof db

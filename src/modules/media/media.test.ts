@@ -139,6 +139,21 @@ describe('media uploads module (M2)', () => {
       expect(res.body.data.height).toBe(32)
     })
 
+    it('accepts admin avatar uploads', async () => {
+      const adminAuth = await asAdmin({
+        userId: '01a20000-0000-7000-8000-000000000002',
+      })
+      const res = await request
+        .post('/api/v1/admin/media/images')
+        .set(adminAuth)
+        .attach('file', validPngBuffer, 'avatar.png')
+        .field('purpose', 'avatar')
+
+      expect(res.status).toBe(201)
+      expect(res.body.data.purpose).toBe('avatar')
+      expect(res.body.data.url).toContain('avatar/')
+    })
+
     it('rejects svg file upload with 400', async () => {
       const adminAuth = await asAdmin({
         userId: '01a20000-0000-7000-8000-000000000002',

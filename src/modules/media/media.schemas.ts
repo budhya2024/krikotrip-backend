@@ -12,6 +12,7 @@ export const adminImagePurposeSchema = z.enum([
   'destination',
   'video_thumbnail',
   'review',
+  'avatar',
 ])
 
 export const uploadAdminImageBodySchema = z.object({
