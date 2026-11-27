@@ -64,22 +64,67 @@ export const adminSettingsResponseSchema = z.object({
   data: adminSettingsSchema,
 })
 
+const displayPhoneSchema = z
+  .string()
+  .trim()
+  .regex(/^\+?[0-9][0-9\s-]{5,19}$/, 'Use digits, spaces or hyphens, optionally starting with +')
+
+const httpsUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((value) => value.startsWith('https://'), 'Must be an https:// URL')
+
+const socialLinksSchema = z
+  .record(z.string().trim().min(1).max(30), z.string().trim())
+  .refine(
+    (links) => Object.values(links).every((link) => link === '' || httpsUrlSchema.safeParse(link).success),
+    'Social links must be https:// URLs',
+  )
+
+const homeStatInputSchema = z.object({
+  id: z.string().max(50).optional(),
+  label: z.string().trim().min(1, 'Stat label is required').max(40),
+  value: z.string().trim().min(1, 'Stat value is required').max(20),
+  number: z.string().max(20).optional(),
+  icon: z.string().max(50).optional(),
+})
+
+const loyaltyTierConfigSchema = z.object({
+  tier: z.enum(['silver_explorer', 'gold_explorer', 'platinum_elite']),
+  minLifetimePoints: z.number().int().min(0),
+})
+
+export const loyaltyConfigInputSchema = z.object({
+  pointValuePaise: z.number().int().min(1).max(100_000),
+  earnPercent: z.number().min(0).max(100),
+  redeemMaxPercentOfOrder: z.number().min(0).max(100),
+  tiers: z
+    .array(loyaltyTierConfigSchema)
+    .length(3)
+    .refine(
+      (tiers) => tiers.every((tier, index) => index === 0 || tier.minLifetimePoints > (tiers[index - 1]?.minLifetimePoints ?? -1)),
+      'Tier thresholds must increase from Silver to Platinum',
+    ),
+  signupBonusPoints: z.number().int().min(0).max(100_000),
+})
+
 export const updateAdminSettingsBodySchema = z.object({
-  agencyName: z.string().min(2).max(100).optional(),
-  tagline: z.string().max(200).nullable().optional(),
-  contactEmail: z.string().email().optional(),
-  supportPhone: z.string().min(5).max(30).optional(),
-  whatsappNumber: z.string().max(30).nullable().optional(),
-  address: z.string().max(500).nullable().optional(),
-  mapEmbedUrl: z.string().url().nullable().optional(),
+  agencyName: z.string().trim().min(2).max(100).optional(),
+  tagline: z.string().trim().max(200).nullable().optional(),
+  contactEmail: z.string().trim().email().optional(),
+  supportPhone: displayPhoneSchema.optional(),
+  whatsappNumber: displayPhoneSchema.nullable().optional(),
+  address: z.string().trim().max(500).nullable().optional(),
+  mapEmbedUrl: httpsUrlSchema.nullable().optional(),
   currency: z.string().min(1).max(20).optional(),
   timezone: z.string().min(1).max(50).optional(),
   bookingAutoConfirm: z.boolean().optional(),
   emailNotifications: z.boolean().optional(),
   smsAlerts: z.boolean().optional(),
-  socialLinks: z.record(z.string(), z.string()).optional(),
-  homeStats: z.array(homeStatItemSchema).optional(),
-  loyaltyConfig: z.record(z.string(), z.unknown()).optional(),
+  socialLinks: socialLinksSchema.optional(),
+  homeStats: z.array(homeStatInputSchema).max(4).optional(),
+  loyaltyConfig: loyaltyConfigInputSchema.optional(),
   reviewConfig: z.object({
     autoApproveVerified: z.boolean(),
   }).optional(),

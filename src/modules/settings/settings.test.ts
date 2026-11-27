@@ -14,27 +14,26 @@ import {
 describe('settings module (M5-B1)', () => {
   const { request } = createTestApp()
   const testSuffix = Date.now().toString(36)
-  let originalPhone: string
+  let original: Pick<typeof systemSettings.$inferSelect, 'supportPhone' | 'agencyName' | 'address' | 'loyaltyConfig'> | undefined
 
   beforeAll(async () => {
     await installTestJwks()
     const [existing] = await db
-      .select({ supportPhone: systemSettings.supportPhone })
+      .select({
+        supportPhone: systemSettings.supportPhone,
+        agencyName: systemSettings.agencyName,
+        address: systemSettings.address,
+        loyaltyConfig: systemSettings.loyaltyConfig,
+      })
       .from(systemSettings)
       .where(eq(systemSettings.id, 1))
       .limit(1)
-
-    if (existing) {
-      originalPhone = existing.supportPhone
-    }
+    original = existing
   })
 
   afterAll(async () => {
-    if (originalPhone) {
-      await db
-        .update(systemSettings)
-        .set({ supportPhone: originalPhone })
-        .where(eq(systemSettings.id, 1))
+    if (original) {
+      await db.update(systemSettings).set(original).where(eq(systemSettings.id, 1))
     }
     await restoreDefaultJwks()
   })
@@ -86,7 +85,7 @@ describe('settings module (M5-B1)', () => {
   })
 
   it('allows superadmin to update settings, writes audit log, and updates public endpoint', async () => {
-    const newPhone = `+91 99999 ${testSuffix.slice(-5)}`
+    const newPhone = `+91 99999 ${Date.now().toString().slice(-5)}`
     const newAgencyName = `KrikoTrip Test ${testSuffix}`
 
     const updateRes = await request
@@ -120,5 +119,75 @@ describe('settings module (M5-B1)', () => {
     expect(publicRes.status).toBe(200)
     expect(publicRes.body.data.agencyName).toBe(newAgencyName)
     expect(publicRes.body.data.supportPhone).toBe(newPhone)
+  })
+
+  it('rejects invalid social links, phone characters and loyalty values', async () => {
+    const adminAuth = await asAdmin()
+    const invalidBodies = [
+      { socialLinks: { instagram: 'javascript:alert(1)' } },
+      { socialLinks: { facebook: 'http://facebook.com/krikotrip' } },
+      { whatsappNumber: 'call us maybe' },
+      { mapEmbedUrl: 'http://maps.example.com/embed' },
+      { homeStats: [{ label: '', value: '10+' }] },
+      {
+        loyaltyConfig: {
+          pointValuePaise: 100,
+          earnPercent: -5,
+          redeemMaxPercentOfOrder: 100,
+          signupBonusPoints: 0,
+          tiers: [
+            { tier: 'silver_explorer', minLifetimePoints: 0 },
+            { tier: 'gold_explorer', minLifetimePoints: 1000 },
+            { tier: 'platinum_elite', minLifetimePoints: 5000 },
+          ],
+        },
+      },
+      {
+        loyaltyConfig: {
+          pointValuePaise: 100,
+          earnPercent: 1,
+          redeemMaxPercentOfOrder: 100,
+          signupBonusPoints: 0,
+          tiers: [
+            { tier: 'silver_explorer', minLifetimePoints: 0 },
+            { tier: 'gold_explorer', minLifetimePoints: 6000 },
+            { tier: 'platinum_elite', minLifetimePoints: 5000 },
+          ],
+        },
+      },
+    ]
+
+    for (const body of invalidBodies) {
+      const res = await request.put('/api/v1/admin/settings').set(adminAuth).send(body)
+      expect(res.status).toBe(400)
+    }
+  })
+
+  it('saves a valid loyalty configuration and drops empty social links', async () => {
+    const adminAuth = await asAdmin()
+    const res = await request
+      .put('/api/v1/admin/settings')
+      .set(adminAuth)
+      .send({
+        socialLinks: { instagram: 'https://instagram.com/krikotrip', pinterest: '' },
+        loyaltyConfig: {
+          pointValuePaise: 100,
+          earnPercent: 2,
+          redeemMaxPercentOfOrder: 50,
+          signupBonusPoints: 100,
+          tiers: [
+            { tier: 'silver_explorer', minLifetimePoints: 0 },
+            { tier: 'gold_explorer', minLifetimePoints: 1500 },
+            { tier: 'platinum_elite', minLifetimePoints: 6000 },
+          ],
+        },
+      })
+
+    expect(res.status).toBe(200)
+    expect(res.body.data.socialLinks).toEqual({ instagram: 'https://instagram.com/krikotrip' })
+    expect(res.body.data.loyaltyConfig.earnPercent).toBe(2)
+
+    const publicRes = await request.get('/api/v1/site/settings')
+    expect(publicRes.body.data.loyaltyDisplay.earnPercent).toBe(2)
   })
 })

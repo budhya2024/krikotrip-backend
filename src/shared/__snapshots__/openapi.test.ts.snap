@@ -23961,19 +23961,24 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "additionalProperties": false,
                       "properties": {
                         "icon": {
+                          "maxLength": 50,
                           "type": "string",
                         },
                         "id": {
+                          "maxLength": 50,
                           "type": "string",
                         },
                         "label": {
+                          "maxLength": 40,
                           "minLength": 1,
                           "type": "string",
                         },
                         "number": {
+                          "maxLength": 20,
                           "type": "string",
                         },
                         "value": {
+                          "maxLength": 20,
                           "minLength": 1,
                           "type": "string",
                         },
@@ -23984,13 +23989,68 @@ exports[`openapi matches openapi snapshot 1`] = `
                       ],
                       "type": "object",
                     },
+                    "maxItems": 4,
                     "type": "array",
                   },
                   "loyaltyConfig": {
-                    "additionalProperties": {},
-                    "propertyNames": {
-                      "type": "string",
+                    "additionalProperties": false,
+                    "properties": {
+                      "earnPercent": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "pointValuePaise": {
+                        "maximum": 100000,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                      "redeemMaxPercentOfOrder": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      "signupBonusPoints": {
+                        "maximum": 100000,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "tiers": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "minLifetimePoints": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            "tier": {
+                              "enum": [
+                                "silver_explorer",
+                                "gold_explorer",
+                                "platinum_elite",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "tier",
+                            "minLifetimePoints",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 3,
+                        "minItems": 3,
+                        "type": "array",
+                      },
                     },
+                    "required": [
+                      "pointValuePaise",
+                      "earnPercent",
+                      "redeemMaxPercentOfOrder",
+                      "tiers",
+                      "signupBonusPoints",
+                    ],
                     "type": "object",
                   },
                   "mapEmbedUrl": {
@@ -24024,13 +24084,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "type": "string",
                     },
                     "propertyNames": {
+                      "maxLength": 30,
+                      "minLength": 1,
                       "type": "string",
                     },
                     "type": "object",
                   },
                   "supportPhone": {
-                    "maxLength": 30,
-                    "minLength": 5,
+                    "pattern": "^\\+?[0-9][0-9\\s-]{5,19}$",
                     "type": "string",
                   },
                   "tagline": {
@@ -24052,7 +24113,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "whatsappNumber": {
                     "anyOf": [
                       {
-                        "maxLength": 30,
+                        "pattern": "^\\+?[0-9][0-9\\s-]{5,19}$",
                         "type": "string",
                       },
                       {
