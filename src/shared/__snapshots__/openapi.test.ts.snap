@@ -37250,7 +37250,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   },
                   "comment": {
                     "maxLength": 4000,
-                    "minLength": 5,
+                    "minLength": 10,
                     "type": "string",
                   },
                   "rating": {

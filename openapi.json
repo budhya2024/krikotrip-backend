@@ -29625,7 +29625,7 @@
                   },
                   "comment": {
                     "type": "string",
-                    "minLength": 5,
+                    "minLength": 10,
                     "maxLength": 4000
                   },
                   "title": {
