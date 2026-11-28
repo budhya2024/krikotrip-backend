@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { destinations, mediaAssets, tourPackages } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -19,16 +19,6 @@ export interface DestinationAuditContext {
   ip?: string | null
   userAgent?: string | null
   requestId?: string | null
-}
-
-const resolveHeroUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string | null => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? null
 }
 
 export const listPublicDestinations = async (
@@ -72,7 +62,7 @@ export const listPublicDestinations = async (
     country: row.country,
     continent: row.continent,
     summary: row.summary,
-    heroImageUrl: resolveHeroUrl(row.heroObjectKey, row.heroExternalUrl),
+    heroImageUrl: resolveMediaUrl(row.heroObjectKey, row.heroExternalUrl),
     activitiesLabel: row.activitiesLabel,
     isFeatured: row.isFeatured,
     displayOrder: row.displayOrder,
@@ -132,7 +122,7 @@ export const listAdminDestinations = async (
     continent: row.continent,
     summary: row.summary,
     heroMediaId: row.heroMediaId,
-    heroImageUrl: resolveHeroUrl(row.heroObjectKey, row.heroExternalUrl),
+    heroImageUrl: resolveMediaUrl(row.heroObjectKey, row.heroExternalUrl),
     activitiesLabel: row.activitiesLabel,
     isFeatured: row.isFeatured,
     isVendorTerritory: row.isVendorTerritory,
@@ -182,7 +172,7 @@ export const getDestinationById = async (id: string): Promise<AdminDestination> 
     continent: row.continent,
     summary: row.summary,
     heroMediaId: row.heroMediaId,
-    heroImageUrl: resolveHeroUrl(row.heroObjectKey, row.heroExternalUrl),
+    heroImageUrl: resolveMediaUrl(row.heroObjectKey, row.heroExternalUrl),
     activitiesLabel: row.activitiesLabel,
     isFeatured: row.isFeatured,
     isVendorTerritory: row.isVendorTerritory,

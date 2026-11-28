@@ -10,7 +10,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type DbTransaction } from '@/db/client'
 import {
   destinations,
   enquiries,
@@ -1061,22 +1061,31 @@ export const listVendorCompletedTours = async (vendorId: string) => {
   })
 }
 
+const closedEnquiryStatuses = new Set<string>(['completed', 'cancelled'])
+
+const lockOpenEnquiry = async (tx: DbTransaction, enquiryId: string) => {
+  const [enquiry] = await tx
+    .select()
+    .from(enquiries)
+    .where(and(eq(enquiries.id, enquiryId), isNull(enquiries.deletedAt)))
+    .limit(1)
+    .for('update')
+
+  if (!enquiry) {
+    throw new AppError('NOT_FOUND', 'Enquiry not found')
+  }
+  if (closedEnquiryStatuses.has(enquiry.status)) {
+    throw new AppError('BAD_REQUEST', `Vendor changes are not allowed on a ${enquiry.status} enquiry`)
+  }
+  return enquiry
+}
+
 export const assignVendorLead = async (
   enquiryId: string,
   input: AssignVendorLeadInput,
   actorUserId: string,
   auditContext?: AuditContext,
 ) => {
-  const [enquiry] = await db
-    .select()
-    .from(enquiries)
-    .where(and(eq(enquiries.id, enquiryId), isNull(enquiries.deletedAt)))
-    .limit(1)
-
-  if (!enquiry) {
-    throw new AppError('NOT_FOUND', 'Enquiry not found')
-  }
-
   if (input.vendorId) {
     const [vendor] = await db
       .select()
@@ -1092,6 +1101,7 @@ export const assignVendorLead = async (
   const assignment = resolveVendorLeadAssignment(input.vendorId)
 
   return db.transaction(async (tx) => {
+    const enquiry = await lockOpenEnquiry(tx, enquiryId)
     const [updated] = await tx
       .update(enquiries)
       .set({
@@ -1160,24 +1170,15 @@ export const recordVendorLeadResponse = async (
   actorUserId: string,
   auditContext?: AuditContext,
 ) => {
-  const [enquiry] = await db
-    .select()
-    .from(enquiries)
-    .where(and(eq(enquiries.id, enquiryId), isNull(enquiries.deletedAt)))
-    .limit(1)
-
-  if (!enquiry) {
-    throw new AppError('NOT_FOUND', 'Enquiry not found')
-  }
-
-  const result = resolveVendorLeadResponse({
-    currentEnquiryStatus: enquiry.status,
-    currentVendorLeadStatus: enquiry.vendorLeadStatus,
-    decision: input.decision,
-    assignedVendorId: enquiry.assignedVendorId,
-  })
-
   return db.transaction(async (tx) => {
+    const enquiry = await lockOpenEnquiry(tx, enquiryId)
+    const result = resolveVendorLeadResponse({
+      currentEnquiryStatus: enquiry.status,
+      currentVendorLeadStatus: enquiry.vendorLeadStatus,
+      decision: input.decision,
+      assignedVendorId: enquiry.assignedVendorId,
+    })
+
     const updates: Partial<typeof enquiries.$inferInsert> = {
       vendorLeadStatus: result.nextVendorLeadStatus,
       vendorRespondedAt: new Date(),

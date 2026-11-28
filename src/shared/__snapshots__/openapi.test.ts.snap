@@ -32595,9 +32595,22 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "customerEmail": {
+                    "anyOf": [
+                      {
+                        "format": "email",
+                        "maxLength": 255,
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "customerName": {
-                    "maxLength": 150,
-                    "minLength": 1,
+                    "maxLength": 100,
+                    "minLength": 2,
                     "type": "string",
                   },
                   "message": {
@@ -32612,24 +32625,35 @@ exports[`openapi matches openapi snapshot 1`] = `
                     ],
                   },
                   "packageSlug": {
-                    "type": [
-                      "string",
-                      "null",
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
                     ],
                   },
                   "pagePath": {
-                    "type": [
-                      "string",
-                      "null",
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "pattern": "^\\/[^\\s]*$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
                     ],
                   },
                   "phone": {
-                    "maxLength": 30,
-                    "minLength": 5,
+                    "pattern": "^\\d{6,15}$",
                     "type": "string",
                   },
                   "phoneCountryCode": {
                     "default": "+91",
+                    "pattern": "^\\+\\d{1,4}$",
                     "type": "string",
                   },
                 },
@@ -33192,15 +33216,21 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "additionalProperties": false,
                 "properties": {
                   "couponCode": {
-                    "type": [
-                      "string",
-                      "null",
+                    "anyOf": [
+                      {
+                        "maxLength": 50,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
                     ],
                   },
                   "customerEmail": {
                     "anyOf": [
                       {
                         "format": "email",
+                        "maxLength": 255,
                         "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
                         "type": "string",
                       },
@@ -33210,8 +33240,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     ],
                   },
                   "customerName": {
-                    "maxLength": 150,
-                    "minLength": 1,
+                    "maxLength": 100,
+                    "minLength": 2,
                     "type": "string",
                   },
                   "message": {
@@ -33226,22 +33256,29 @@ exports[`openapi matches openapi snapshot 1`] = `
                     ],
                   },
                   "packageSlug": {
+                    "maxLength": 200,
                     "minLength": 1,
                     "type": "string",
                   },
                   "pagePath": {
-                    "type": [
-                      "string",
-                      "null",
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "pattern": "^\\/[^\\s]*$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
                     ],
                   },
                   "phone": {
-                    "maxLength": 30,
-                    "minLength": 5,
+                    "pattern": "^\\d{6,15}$",
                     "type": "string",
                   },
                   "phoneCountryCode": {
                     "default": "+91",
+                    "pattern": "^\\+\\d{1,4}$",
                     "type": "string",
                   },
                   "redeemLoyaltyPoints": {
@@ -37649,10 +37686,16 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "minimum": 0,
                               "type": "integer",
                             },
+                            "redeemMaxPercentOfOrder": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 100,
+                              "type": "number",
+                            },
                           },
                           "required": [
                             "pointValuePaise",
                             "earnPercent",
+                            "redeemMaxPercentOfOrder",
                           ],
                           "type": "object",
                         },

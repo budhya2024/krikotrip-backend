@@ -1,5 +1,5 @@
 import { and, count, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type DbTransaction } from '@/db/client'
 import {
   authUsers,
   customerProfiles,
@@ -67,7 +67,7 @@ const resolveAvatarUrl = async (
 }
 
 export const recordLoyaltyTransaction = async (
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: DbTransaction,
   input: RecordLoyaltyInput,
 ) => {
   let [profile] = await tx

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
 import { idempotent } from '@/middleware/idempotency'
-import { publicFormRateLimiter } from '@/middleware/rate-limit'
+import { createPublicFormRateLimiter } from '@/middleware/rate-limit'
 import { sendData } from '@/shared/http'
 import {
   contactMessageIdParamSchema,
@@ -19,11 +19,13 @@ import {
   updateContactMessageStatus,
 } from './contact.service'
 
+const contactFormRateLimiter = createPublicFormRateLimiter()
+
 export const publicContactRouter = Router()
 
 publicContactRouter.post(
   '/',
-  publicFormRateLimiter,
+  contactFormRateLimiter,
   idempotent('contact-message'),
   async (req, res, next) => {
     try {

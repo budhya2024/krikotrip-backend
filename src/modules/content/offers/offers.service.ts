@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, lte, gte, or } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { homeOffers, mediaAssets } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -18,16 +18,6 @@ export interface OfferAuditContext {
   ip?: string | null
   userAgent?: string | null
   requestId?: string | null
-}
-
-const resolvePhotoUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string | null => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? null
 }
 
 const getTodayDateString = (): string => {
@@ -70,7 +60,7 @@ export const listPublicOffers = async (): Promise<PublicOffer[]> => {
     id: row.id,
     title: row.title,
     badgeLabel: row.badgeLabel,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     photoMediaId: row.photoMediaId,
     linkUrl: row.linkUrl,
     validFrom: row.validFrom,
@@ -106,7 +96,7 @@ export const listAdminOffers = async (): Promise<AdminOffer[]> => {
     title: row.title,
     badgeLabel: row.badgeLabel,
     photoMediaId: row.photoMediaId,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: row.linkUrl,
     validFrom: row.validFrom,
     validUntil: row.validUntil,
@@ -148,7 +138,7 @@ export const getOfferById = async (id: string): Promise<AdminOffer> => {
     title: row.title,
     badgeLabel: row.badgeLabel,
     photoMediaId: row.photoMediaId,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: row.linkUrl,
     validFrom: row.validFrom,
     validUntil: row.validUntil,

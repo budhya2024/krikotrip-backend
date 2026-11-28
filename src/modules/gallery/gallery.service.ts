@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, exists, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { galleryCategories, galleryItems, mediaAssets } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -26,16 +26,6 @@ export interface GalleryAuditContext {
   ip?: string | null
   userAgent?: string | null
   requestId?: string | null
-}
-
-const resolveImageUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? ''
 }
 
 export const listPublicGalleryCategories = async (): Promise<PublicGalleryCategory[]> => {
@@ -363,7 +353,7 @@ export const listPublicGallery = async (
         name: row.categoryName,
       },
       imageMediaId: row.imageMediaId,
-      imageUrl: resolveImageUrl(row.imageObjectKey, row.imageExternalUrl),
+      imageUrl: (resolveMediaUrl(row.imageObjectKey, row.imageExternalUrl) ?? ''),
       aspect: row.aspect,
       displayOrder: row.displayOrder,
     })),
@@ -454,7 +444,7 @@ export const listAdminGallery = async (
         name: row.categoryName,
       },
       imageMediaId: row.imageMediaId,
-      imageUrl: resolveImageUrl(row.imageObjectKey, row.imageExternalUrl),
+      imageUrl: (resolveMediaUrl(row.imageObjectKey, row.imageExternalUrl) ?? ''),
       aspect: row.aspect,
       displayOrder: row.displayOrder,
       isActive: row.isActive,
@@ -509,7 +499,7 @@ export const getGalleryItemById = async (id: string): Promise<AdminGalleryItem> 
       name: row.categoryName,
     },
     imageMediaId: row.imageMediaId,
-    imageUrl: resolveImageUrl(row.imageObjectKey, row.imageExternalUrl),
+    imageUrl: (resolveMediaUrl(row.imageObjectKey, row.imageExternalUrl) ?? ''),
     aspect: row.aspect,
     displayOrder: row.displayOrder,
     isActive: row.isActive,

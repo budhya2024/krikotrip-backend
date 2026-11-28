@@ -1,5 +1,40 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import {
+  indianMobileIssue,
+  isValidPhoneForCountry,
+  personNameSchema,
+  phoneCountryCodeSchema,
+  phoneNumberSchema,
+} from '@/shared/validation'
+import { isTodayOrLater, isValidIsoDate } from './enquiry.policy'
+
+const isoDateSchema = z
+  .string()
+  .trim()
+  .refine(isValidIsoDate, 'Use a real date in YYYY-MM-DD format')
+
+const upcomingDateSchema = isoDateSchema.refine(
+  (value) => isTodayOrLater(value, new Date()),
+  'Travel date cannot be in the past',
+)
+
+const optionalEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email('Enter a valid email address')
+  .max(255)
+  .optional()
+  .nullable()
+
+const pagePathSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^\/[^\s]*$/, 'Page path must start with /')
+  .optional()
+  .nullable()
 
 export const enquirySourceSchema = z.enum([
   'package_booking',
@@ -25,28 +60,33 @@ export const enquiryPaymentStatusSchema = z.enum([
   'refunded',
 ])
 
-export const createEnquiryBodySchema = z.object({
-  packageSlug: z.string().min(1),
-  travellers: z.coerce.number().int().min(1).max(50).default(1),
-  travelDate: z.string().optional().nullable(),
-  customerName: z.string().min(1).max(150),
-  customerEmail: z.string().email().optional().nullable(),
-  phoneCountryCode: z.string().default('+91'),
-  phone: z.string().min(5).max(30),
-  message: z.string().max(2000).optional().nullable(),
-  pagePath: z.string().optional().nullable(),
-  couponCode: z.string().optional().nullable(),
-  redeemLoyaltyPoints: z.boolean().optional().default(false),
-})
+export const createEnquiryBodySchema = z
+  .object({
+    packageSlug: z.string().trim().min(1).max(200),
+    travellers: z.coerce.number().int().min(1).max(50).default(1),
+    travelDate: upcomingDateSchema.optional().nullable(),
+    customerName: personNameSchema,
+    customerEmail: optionalEmailSchema,
+    phoneCountryCode: phoneCountryCodeSchema.default('+91'),
+    phone: phoneNumberSchema,
+    message: z.string().trim().max(2000).optional().nullable(),
+    pagePath: pagePathSchema,
+    couponCode: z.string().trim().max(50).optional().nullable(),
+    redeemLoyaltyPoints: z.boolean().optional().default(false),
+  })
+  .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
-export const createCallbackRequestBodySchema = z.object({
-  customerName: z.string().min(1).max(150),
-  phoneCountryCode: z.string().default('+91'),
-  phone: z.string().min(5).max(30),
-  pagePath: z.string().optional().nullable(),
-  packageSlug: z.string().optional().nullable(),
-  message: z.string().max(1000).optional().nullable(),
-})
+export const createCallbackRequestBodySchema = z
+  .object({
+    customerName: personNameSchema,
+    customerEmail: optionalEmailSchema,
+    phoneCountryCode: phoneCountryCodeSchema.default('+91'),
+    phone: phoneNumberSchema,
+    pagePath: pagePathSchema,
+    packageSlug: z.string().trim().max(200).optional().nullable(),
+    message: z.string().trim().max(1000).optional().nullable(),
+  })
+  .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
 export const updateEnquiryStatusBodySchema = z.object({
   status: enquiryStatusSchema,
@@ -65,16 +105,37 @@ export const updateEnquiryTripDetailsBodySchema = z.object({
   hotelCategory: z.string().max(100).optional().nullable(),
   mealPlan: z.string().max(100).optional().nullable(),
   pickupPoint: z.string().max(200).optional().nullable(),
-  travelDate: z.string().max(50).optional().nullable(),
+  travelDate: isoDateSchema.optional().nullable(),
   travellers: z.number().int().min(1).max(50).optional(),
-  assignedVendorId: z.string().uuid().optional().nullable(),
   adminNotes: z.string().max(5000).optional().nullable(),
 })
 
 export const updateEnquiryPaymentBodySchema = z.object({
   paymentStatus: enquiryPaymentStatusSchema,
   amountPaidPaise: z.number().int().min(0),
-  paymentMode: z.string().max(100).optional().nullable(),
+  paymentMode: z.string().trim().max(100).optional().nullable(),
+})
+
+export const adminEnquiriesFilterSchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  status: z.union([enquiryStatusSchema, z.literal('all')]).optional(),
+  source: z.union([enquirySourceSchema, z.literal('all')]).optional(),
+  destinationId: z.string().uuid().optional(),
+  vendorId: z.string().uuid().optional(),
+  from: isoDateSchema.optional(),
+  to: isoDateSchema.optional(),
+})
+
+export const listAdminEnquiriesQuerySchema = adminEnquiriesFilterSchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+export type AdminEnquiriesFilter = z.infer<typeof adminEnquiriesFilterSchema>
+
+export const customerBookingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 })
 
 export const enquiryCreatedResponseSchema = z.object({

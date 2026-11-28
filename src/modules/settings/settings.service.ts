@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { systemSettings, type SystemSettings } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
+import { resolveLoyaltyConfig } from '@/modules/loyalty/loyalty.policy'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { getActivePublicCoupons } from '@/modules/coupons/coupons.service'
 import type {
@@ -111,15 +112,7 @@ export const getOrCreateSettingsRow = async (): Promise<SystemSettings> => {
 
 export const getPublicSettings = async (): Promise<PublicSettings> => {
   const row = await getOrCreateSettingsRow()
-  const loyaltyConfig = (row.loyaltyConfig as Record<string, unknown>) ?? {}
-  const pointValuePaise =
-    typeof loyaltyConfig.pointValuePaise === 'number'
-      ? loyaltyConfig.pointValuePaise
-      : 100
-  const earnPercent =
-    typeof loyaltyConfig.earnPercent === 'number'
-      ? loyaltyConfig.earnPercent
-      : 1
+  const loyaltyConfig = resolveLoyaltyConfig(row.loyaltyConfig)
 
   return {
     agencyName: row.agencyName,
@@ -135,8 +128,9 @@ export const getPublicSettings = async (): Promise<PublicSettings> => {
     homeStats: (row.homeStats as PublicSettings['homeStats']) ?? [],
     publicCoupons: await getActivePublicCoupons(),
     loyaltyDisplay: {
-      pointValuePaise,
-      earnPercent,
+      pointValuePaise: loyaltyConfig.pointValuePaise,
+      earnPercent: loyaltyConfig.earnPercent,
+      redeemMaxPercentOfOrder: loyaltyConfig.redeemMaxPercentOfOrder,
     },
   }
 }

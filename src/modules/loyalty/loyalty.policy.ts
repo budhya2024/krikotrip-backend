@@ -111,36 +111,6 @@ export const calculateEarnPoints = (
   return Math.max(0, rawPoints)
 }
 
-export const calculatePointsDiscount = (
-  availablePoints: number,
-  estimatePaise: number,
-  couponDiscountPaise: number = 0,
-  config: LoyaltyConfig = defaultLoyaltyConfig,
-): { discountPaise: number; pointsUsed: number } => {
-  if (availablePoints <= 0 || estimatePaise <= 0) {
-    return { discountPaise: 0, pointsUsed: 0 }
-  }
-
-  const remainingEstimate = Math.max(0, estimatePaise - couponDiscountPaise)
-  if (remainingEstimate <= 0) {
-    return { discountPaise: 0, pointsUsed: 0 }
-  }
-
-  const maxAllowedDiscount = Math.floor(
-    (estimatePaise * config.redeemMaxPercentOfOrder) / 100,
-  )
-  const discountCapPaise = Math.min(remainingEstimate, maxAllowedDiscount)
-  const pointsValueTotalPaise = availablePoints * config.pointValuePaise
-
-  const actualDiscountPaise = Math.min(pointsValueTotalPaise, discountCapPaise)
-  const pointsUsed = Math.ceil(actualDiscountPaise / config.pointValuePaise)
-
-  return {
-    discountPaise: actualDiscountPaise,
-    pointsUsed,
-  }
-}
-
 export const applyLedgerEffect = (
   currentBalance: number,
   currentLifetime: number,

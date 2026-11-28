@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test'
 import {
   applyLedgerEffect,
   calculateEarnPoints,
-  calculatePointsDiscount,
   calculateTier,
   resolveLoyaltyConfig,
 } from './loyalty.policy'
@@ -36,26 +35,6 @@ describe('Loyalty Policy (M12-B1)', () => {
 
     const zeroPoints = calculateEarnPoints(0)
     expect(zeroPoints).toBe(0)
-  })
-
-  it('calculates points discount correctly with remaining estimate cap', () => {
-    const availablePoints = 500
-    const estimatePaise = 200000
-    const couponDiscountPaise = 50000
-
-    const result = calculatePointsDiscount(availablePoints, estimatePaise, couponDiscountPaise)
-    expect(result.discountPaise).toBe(50000)
-    expect(result.pointsUsed).toBe(500)
-  })
-
-  it('caps points discount at remaining estimate when points exceed remaining', () => {
-    const availablePoints = 2000
-    const estimatePaise = 100000
-    const couponDiscountPaise = 50000
-
-    const result = calculatePointsDiscount(availablePoints, estimatePaise, couponDiscountPaise)
-    expect(result.discountPaise).toBe(50000)
-    expect(result.pointsUsed).toBe(500)
   })
 
   it('applies reserve effect reducing balance, throwing when insufficient balance', () => {

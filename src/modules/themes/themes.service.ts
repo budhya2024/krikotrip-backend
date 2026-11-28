@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { mediaAssets, packageThemes, tourPackages, travelThemes } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -19,16 +19,6 @@ export interface ThemeAuditContext {
   ip?: string | null
   userAgent?: string | null
   requestId?: string | null
-}
-
-const resolvePhotoUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string | null => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? null
 }
 
 const computeEffectiveLinkUrl = (slug: string, linkUrl?: string | null): string => {
@@ -60,7 +50,7 @@ export const listPublicThemes = async (): Promise<PublicTheme[]> => {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: computeEffectiveLinkUrl(row.slug, row.linkUrl),
     displayOrder: row.displayOrder,
     packageCount: Number(row.packageCount),
@@ -91,7 +81,7 @@ export const listAdminThemes = async (): Promise<AdminTheme[]> => {
     slug: row.slug,
     name: row.name,
     photoMediaId: row.photoMediaId,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: row.linkUrl,
     effectiveLinkUrl: computeEffectiveLinkUrl(row.slug, row.linkUrl),
     displayOrder: row.displayOrder,
@@ -130,7 +120,7 @@ export const getThemeById = async (id: string): Promise<AdminTheme> => {
     slug: row.slug,
     name: row.name,
     photoMediaId: row.photoMediaId,
-    photoUrl: resolvePhotoUrl(row.photoObjectKey, row.photoExternalUrl),
+    photoUrl: resolveMediaUrl(row.photoObjectKey, row.photoExternalUrl),
     linkUrl: row.linkUrl,
     effectiveLinkUrl: computeEffectiveLinkUrl(row.slug, row.linkUrl),
     displayOrder: row.displayOrder,

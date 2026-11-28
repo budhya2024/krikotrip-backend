@@ -10,6 +10,7 @@ import {
 import { notify } from '@/modules/notifications/notifications.service'
 import { enqueueEmail } from '@/modules/notifications/email-outbox.service'
 import { AppError } from '@/shared/errors'
+import { hashIp } from '@/shared/ip'
 import { requireRow } from '@/shared/rows'
 
 export interface CreateContactMessageInput {
@@ -23,11 +24,6 @@ export interface CreateContactMessageInput {
   honeypot?: string | undefined
   ip?: string | undefined
   userAgent?: string | undefined
-}
-
-export const hashIp = (ip?: string): string | null => {
-  if (!ip) return null
-  return crypto.createHash('sha256').update(ip).digest('hex')
 }
 
 export const createContactMessage = async (

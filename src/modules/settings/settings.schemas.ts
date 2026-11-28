@@ -13,6 +13,7 @@ export const homeStatItemSchema = z.object({
 export const loyaltyDisplaySchema = z.object({
   pointValuePaise: z.number().int().nonnegative(),
   earnPercent: z.number().nonnegative(),
+  redeemMaxPercentOfOrder: z.number().positive().max(100),
 })
 
 export const publicSettingsSchema = z.object({
