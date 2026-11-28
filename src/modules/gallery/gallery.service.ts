@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { galleryCategories, galleryItems, mediaAssets } from '@/db/schema'
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
@@ -47,6 +47,20 @@ export const listPublicGalleryCategories = async (): Promise<PublicGalleryCatego
       displayOrder: galleryCategories.displayOrder,
     })
     .from(galleryCategories)
+    .where(
+      exists(
+        db
+          .select({ id: galleryItems.id })
+          .from(galleryItems)
+          .where(
+            and(
+              eq(galleryItems.categoryId, galleryCategories.id),
+              eq(galleryItems.isActive, true),
+              isNull(galleryItems.deletedAt),
+            ),
+          ),
+      ),
+    )
     .orderBy(asc(galleryCategories.displayOrder), asc(galleryCategories.name))
 
   return rows
@@ -224,11 +238,18 @@ export const deleteGalleryCategory = async (
     .from(galleryItems)
     .where(and(eq(galleryItems.categoryId, id), isNull(galleryItems.deletedAt)))
 
-  if ((itemUsage?.count ?? 0) > 0) {
-    throw new AppError('BAD_REQUEST', 'Cannot delete category with associated gallery items')
+  const photoCount = itemUsage?.count ?? 0
+  if (photoCount > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `This category still has ${photoCount} photo${photoCount === 1 ? '' : 's'}. Move or delete them before deleting the category.`,
+    )
   }
 
   await db.transaction(async (tx) => {
+    await tx
+      .delete(galleryItems)
+      .where(and(eq(galleryItems.categoryId, id), isNotNull(galleryItems.deletedAt)))
     await tx.delete(galleryCategories).where(eq(galleryCategories.id, id))
 
     await auditLog(tx, {

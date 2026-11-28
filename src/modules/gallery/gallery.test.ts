@@ -234,12 +234,19 @@ describe('Gallery module (M7)', () => {
     expect(updateRes.body.data.title).toBe('Breathtaking Sunrise at Tiger Hill Updated')
     expect(updateRes.body.data.aspect).toBe('wide')
 
+    const publicCategoryIds = async (): Promise<string[]> => {
+      const res = await request.get('/api/v1/gallery/categories').set(asGuest())
+      return res.body.data.map((category: { id: string }) => category.id)
+    }
+    expect(await publicCategoryIds()).toContain(testCategoryId)
+
     const toggleRes = await request
       .patch(`/api/v1/admin/gallery/${item.id}/status`)
       .set(adminAuth)
       .send({ isActive: false })
     expect(toggleRes.status).toBe(200)
     expect(toggleRes.body.data.isActive).toBe(false)
+    expect(await publicCategoryIds()).not.toContain(testCategoryId)
 
     const reorderRes = await request
       .put('/api/v1/admin/gallery/reorder')
@@ -253,7 +260,8 @@ describe('Gallery module (M7)', () => {
     const cannotDeleteCategoryRes = await request
       .delete(`/api/v1/admin/gallery/categories/${testCategoryId}`)
       .set(adminAuth)
-    expect(cannotDeleteCategoryRes.status).toBe(400)
+    expect(cannotDeleteCategoryRes.status).toBe(409)
+    expect(cannotDeleteCategoryRes.body.error.message).toContain('still has 1 photo')
 
     const deleteItemRes = await request
       .delete(`/api/v1/admin/gallery/${item.id}`)
@@ -264,5 +272,10 @@ describe('Gallery module (M7)', () => {
       .get(`/api/v1/admin/gallery/${item.id}`)
       .set(adminAuth)
     expect(getDeletedRes.status).toBe(404)
+
+    const deleteEmptiedCategoryRes = await request
+      .delete(`/api/v1/admin/gallery/categories/${testCategoryId}`)
+      .set(adminAuth)
+    expect(deleteEmptiedCategoryRes.status).toBe(204)
   }, 30000)
 })
