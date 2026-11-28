@@ -1,5 +1,5 @@
 import { count, desc, eq, isNull } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type DbTransaction } from '@/db/client'
 import { adminNotifications } from '@/db/schema'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
@@ -14,7 +14,7 @@ export interface CreateNotificationInput {
 }
 
 export const notify = async (
-  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0],
+  executor: typeof db | DbTransaction,
   input: CreateNotificationInput,
 ) => {
   const [created] = await executor

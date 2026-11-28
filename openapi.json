@@ -9480,11 +9480,17 @@
                             "earnPercent": {
                               "type": "number",
                               "minimum": 0
+                            },
+                            "redeemMaxPercentOfOrder": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 100
                             }
                           },
                           "required": [
                             "pointValuePaise",
-                            "earnPercent"
+                            "earnPercent",
+                            "redeemMaxPercentOfOrder"
                           ],
                           "additionalProperties": false
                         }
@@ -26104,7 +26110,8 @@
                 "properties": {
                   "packageSlug": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "travellers": {
                     "default": 1,
@@ -26120,13 +26127,14 @@
                   },
                   "customerName": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 150
+                    "minLength": 2,
+                    "maxLength": 100
                   },
                   "customerEmail": {
                     "anyOf": [
                       {
                         "type": "string",
+                        "maxLength": 255,
                         "format": "email",
                         "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                       },
@@ -26137,12 +26145,12 @@
                   },
                   "phoneCountryCode": {
                     "default": "+91",
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^\\+\\d{1,4}$"
                   },
                   "phone": {
                     "type": "string",
-                    "minLength": 5,
-                    "maxLength": 30
+                    "pattern": "^\\d{6,15}$"
                   },
                   "message": {
                     "anyOf": [
@@ -26156,15 +26164,26 @@
                     ]
                   },
                   "pagePath": {
-                    "type": [
-                      "string",
-                      "null"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "pattern": "^\\/[^\\s]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "couponCode": {
-                    "type": [
-                      "string",
-                      "null"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "redeemLoyaltyPoints": {
@@ -26242,28 +26261,52 @@
                 "properties": {
                   "customerName": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 150
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "customerEmail": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 255,
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "phoneCountryCode": {
                     "default": "+91",
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^\\+\\d{1,4}$"
                   },
                   "phone": {
                     "type": "string",
-                    "minLength": 5,
-                    "maxLength": 30
+                    "pattern": "^\\d{6,15}$"
                   },
                   "pagePath": {
-                    "type": [
-                      "string",
-                      "null"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500,
+                        "pattern": "^\\/[^\\s]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "packageSlug": {
-                    "type": [
-                      "string",
-                      "null"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "message": {

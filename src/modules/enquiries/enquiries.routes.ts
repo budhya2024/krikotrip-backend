@@ -1,9 +1,15 @@
 import { Router, type Request } from 'express'
 import { authenticate, getPrincipal } from '@/middleware/authenticate'
 import { requireSuperAdmin, requireVerifiedCustomer } from '@/middleware/guards'
+import { idempotent } from '@/middleware/idempotency'
+import { createPublicFormRateLimiter } from '@/middleware/rate-limit'
+import { hashIp } from '@/shared/ip'
 import {
+  adminEnquiriesFilterSchema,
   createCallbackRequestBodySchema,
   createEnquiryBodySchema,
+  customerBookingsQuerySchema,
+  listAdminEnquiriesQuerySchema,
   updateEnquiryPaymentBodySchema,
   updateEnquiryPricingBodySchema,
   updateEnquiryStatusBodySchema,
@@ -40,17 +46,21 @@ const buildAuditContext = (req: Request) => ({
   requestId: (req.headers['x-request-id'] as string) || undefined,
 })
 
+const enquiryRateLimiter = createPublicFormRateLimiter()
+const callbackRateLimiter = createPublicFormRateLimiter()
+
 export const publicEnquiriesRouter = Router()
 publicEnquiriesRouter.use(authenticate)
 
-publicEnquiriesRouter.post('/', async (req, res, next) => {
+publicEnquiriesRouter.post('/', enquiryRateLimiter, idempotent('enquiry'), async (req, res, next) => {
   try {
     const input = createEnquiryBodySchema.parse(req.body)
     const result = await createPublicEnquiry(
       {
         ...input,
         customerUserId: req.principal?.userId ?? null,
-        ipHash: req.ip || null,
+        customerEmailVerified: req.account?.emailVerified ?? false,
+        ipHash: hashIp(req.ip),
       },
       buildAuditContext(req),
     )
@@ -63,14 +73,14 @@ publicEnquiriesRouter.post('/', async (req, res, next) => {
 export const publicCallbackRouter = Router()
 publicCallbackRouter.use(authenticate)
 
-publicCallbackRouter.post('/', async (req, res, next) => {
+publicCallbackRouter.post('/', callbackRateLimiter, idempotent('callback-request'), async (req, res, next) => {
   try {
     const input = createCallbackRequestBodySchema.parse(req.body)
     const result = await createCallbackRequest(
       {
         ...input,
         customerUserId: req.principal?.userId ?? null,
-        ipHash: req.ip || null,
+        ipHash: hashIp(req.ip),
       },
       buildAuditContext(req),
     )
@@ -85,9 +95,8 @@ customerBookingsRouter.use(requireVerifiedCustomer)
 
 customerBookingsRouter.get('/', async (req, res, next) => {
   try {
-    const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
-    const result = await listCustomerBookings(getPrincipal(req).userId, { page, limit })
+    const query = customerBookingsQuerySchema.parse(req.query)
+    const result = await listCustomerBookings(getPrincipal(req).userId, req.account?.email ?? null, query)
     res.json(result)
   } catch (err) {
     next(err)
@@ -96,7 +105,11 @@ customerBookingsRouter.get('/', async (req, res, next) => {
 
 customerBookingsRouter.get('/:reference', async (req, res, next) => {
   try {
-    const result = await getCustomerBookingDetail(req.params.reference, getPrincipal(req).userId)
+    const result = await getCustomerBookingDetail(
+      req.params.reference,
+      getPrincipal(req).userId,
+      req.account?.email ?? null,
+    )
     res.json({ data: result })
   } catch (err) {
     next(err)
@@ -108,19 +121,7 @@ adminEnquiriesRouter.use(requireSuperAdmin)
 
 adminEnquiriesRouter.get('/', async (req, res, next) => {
   try {
-    const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
-    const result = await listAdminEnquiries({
-      q: req.query.q as string | undefined,
-      status: req.query.status as string | undefined,
-      source: req.query.source as string | undefined,
-      destinationId: req.query.destinationId as string | undefined,
-      vendorId: req.query.vendorId as string | undefined,
-      from: req.query.from as string | undefined,
-      to: req.query.to as string | undefined,
-      page,
-      limit,
-    })
+    const result = await listAdminEnquiries(listAdminEnquiriesQuerySchema.parse(req.query))
     res.json(result)
   } catch (err) {
     next(err)
@@ -129,15 +130,7 @@ adminEnquiriesRouter.get('/', async (req, res, next) => {
 
 adminEnquiriesRouter.get('/export', async (req, res, next) => {
   try {
-    const csv = await exportAdminEnquiriesCsv({
-      q: req.query.q as string | undefined,
-      status: req.query.status as string | undefined,
-      source: req.query.source as string | undefined,
-      destinationId: req.query.destinationId as string | undefined,
-      vendorId: req.query.vendorId as string | undefined,
-      from: req.query.from as string | undefined,
-      to: req.query.to as string | undefined,
-    })
+    const csv = await exportAdminEnquiriesCsv(adminEnquiriesFilterSchema.parse(req.query))
     res.setHeader('Content-Type', 'text/csv; charset=utf-8')
     res.setHeader(
       'Content-Disposition',

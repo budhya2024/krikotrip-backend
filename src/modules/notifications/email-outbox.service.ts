@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, lt, lte } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type DbTransaction } from '@/db/client'
 import { emailOutbox } from '@/db/schema'
 import { getMailer, renderEmailTemplate } from '@/integrations/mailer'
 import { requireRow } from '@/shared/rows'
@@ -13,7 +13,7 @@ export interface EnqueueEmailInput {
 }
 
 export const enqueueEmail = async (
-  executor: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0],
+  executor: typeof db | DbTransaction,
   input: EnqueueEmailInput,
 ) => {
   const [created] = await executor

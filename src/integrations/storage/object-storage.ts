@@ -28,6 +28,11 @@ export const bucketFor = (visibility: StorageVisibility) => bucketByVisibility[v
 
 export const publicObjectUrl = (key: string) => `${publicBaseUrl}/${key}`
 
+export const resolveMediaUrl = (
+  objectKey: string | null | undefined,
+  externalUrl: string | null | undefined,
+): string | null => (objectKey ? publicObjectUrl(objectKey) : (externalUrl ?? null))
+
 export const buildStorageObjectKey = (
   purpose: string,
   extension: string,

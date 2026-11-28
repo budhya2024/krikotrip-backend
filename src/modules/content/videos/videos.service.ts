@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import { destinations, mediaAssets, trendingVideos } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -28,15 +28,7 @@ const resolveAssetUrl = (
   directUrl: string | null | undefined,
   objectKey: string | null | undefined,
   externalUrl: string | null | undefined,
-): string | null => {
-  if (directUrl && directUrl.trim().length > 0) {
-    return directUrl.trim()
-  }
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? null
-}
+): string | null => directUrl?.trim() || resolveMediaUrl(objectKey, externalUrl)
 
 export const listPublicVideos = async (): Promise<PublicVideo[]> => {
   const rows = await db

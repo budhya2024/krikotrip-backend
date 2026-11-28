@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   adminNotifications,
@@ -19,6 +19,12 @@ import {
   installTestJwks,
   restoreDefaultJwks,
 } from '@/testing/tokens'
+
+let phoneSequence = 0
+const uniquePhone = (): string => `9${String(Date.now() % 100000000).padStart(8, '0')}${phoneSequence++ % 10}`
+
+const daysFromToday = (days: number): string =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
 describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
   const { request } = createTestApp()
@@ -90,7 +96,7 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .values({
         userId: testCustomerUserId,
         fullName: 'Enquiry Test Customer',
-        phone: '9876543210',
+        phone: uniquePhone(),
         phoneCountryCode: '+91',
         loyaltyPointsBalance: 2000,
         loyaltyPointsLifetime: 2000,
@@ -139,7 +145,7 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
         packageSlug: 'non-existent-package-slug-xyz',
         travellers: 2,
         customerName: 'Test Traveler',
-        phone: '9876543210',
+        phone: uniquePhone(),
       })
 
     expect(res.status).toBe(404)
@@ -152,11 +158,11 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .send({
         packageSlug: testPackageSlug,
         travellers: 2,
-        travelDate: '2026-12-15',
+        travelDate: daysFromToday(30),
         customerName: 'Guest Traveler',
         customerEmail: 'guest.traveler@example.com',
         phoneCountryCode: '+91',
-        phone: '9876543210',
+        phone: uniquePhone(),
         message: 'Need sea facing room if possible',
       })
 
@@ -181,11 +187,11 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .send({
         packageSlug: testPackageSlug,
         travellers: 1,
-        travelDate: '2026-12-20',
+        travelDate: daysFromToday(35),
         customerName: 'Enquiry Test Customer',
         customerEmail: 'customer.test@example.com',
         phoneCountryCode: '+91',
-        phone: '9876543210',
+        phone: uniquePhone(),
         couponCode: testCouponCode,
         redeemLoyaltyPoints: true,
       })
@@ -280,16 +286,16 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .put(`/api/v1/admin/enquiries/${enquiryId}/pricing`)
       .set(adminAuth)
       .send({
-        baseCostPaise: 1200000,
-        markupPercent: 25,
+        baseCostPaise: 1500000,
+        markupPercent: 40,
         taxPercent: 5,
-        discountPaise: 100000,
+        discountPaise: 400000,
       })
 
     expect(pricingRes.status).toBe(200)
-    expect(pricingRes.body.data.baseCostPaise).toBe(1200000)
-    expect(pricingRes.body.data.finalPricePaise).toBe(1475000)
-    expect(pricingRes.body.data.vendorPayoutPaise).toBe(1200000)
+    expect(pricingRes.body.data.baseCostPaise).toBe(1500000)
+    expect(pricingRes.body.data.finalPricePaise).toBe(1805000)
+    expect(pricingRes.body.data.vendorPayoutPaise).toBe(1500000)
     expect(pricingRes.body.data.agencyMarginPaise).toBe(200000)
 
     const tripRes = await request
@@ -311,13 +317,13 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .set(adminAuth)
       .send({
         paymentStatus: 'paid',
-        amountPaidPaise: 1475000,
+        amountPaidPaise: 1805000,
         paymentMode: 'Net Banking / UPI',
       })
 
     expect(paymentRes.status).toBe(200)
     expect(paymentRes.body.data.paymentStatus).toBe('paid')
-    expect(paymentRes.body.data.amountPaidPaise).toBe(1475000)
+    expect(paymentRes.body.data.amountPaidPaise).toBe(1805000)
 
     const inProgressRes = await request
       .patch(`/api/v1/admin/enquiries/${enquiryId}/status`)
@@ -404,5 +410,195 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
       .set(adminAuth)
 
     expect(checkRes.status).toBe(404)
+  }, 30000)
+
+  it('rejects past or malformed travel dates, invalid phones and unknown coupons', async () => {
+    const base = {
+      packageSlug: testPackageSlug,
+      travellers: 1,
+      customerName: 'Rule Checker',
+      phoneCountryCode: '+91',
+    }
+    const send = (body: Record<string, unknown>) =>
+      request.post('/api/v1/enquiries').set(asGuest()).send({ ...base, phone: uniquePhone(), ...body })
+
+    expect((await send({ travelDate: daysFromToday(-3) })).status).toBe(400)
+    expect((await send({ travelDate: 'next summer' })).status).toBe(400)
+    expect((await send({ travelDate: '2027-02-30' })).status).toBe(400)
+    expect((await send({ phone: '12345 67890' })).status).toBe(400)
+    const unknownCouponRes = await send({ couponCode: 'NO-SUCH-CODE' })
+    expect(unknownCouponRes.status).toBe(400)
+    expect(unknownCouponRes.body.error.message).toContain('Invalid or expired coupon')
+
+    const callbackRes = await request
+      .post('/api/v1/callback-requests')
+      .set(asGuest())
+      .send({ customerName: 'C', phoneCountryCode: '+91', phone: '123' })
+    expect(callbackRes.status).toBe(400)
+  }, 30000)
+
+  it('refuses loyalty redemption for an unverified email', async () => {
+    const unverifiedAuth = await asCustomer({ userId: testCustomerUserId, emailVerified: false })
+    const res = await request
+      .post('/api/v1/enquiries')
+      .set(unverifiedAuth)
+      .send({
+        packageSlug: testPackageSlug,
+        travellers: 1,
+        customerName: 'Enquiry Test Customer',
+        phoneCountryCode: '+91',
+        phone: uniquePhone(),
+        redeemLoyaltyPoints: true,
+      })
+    expect(res.status).toBe(403)
+  }, 30000)
+
+  it('counts coupon uses on reserve and releases them with points when an open enquiry is deleted', async () => {
+    const adminAuth = await asAdmin()
+    const customerAuth = await asCustomer({ userId: testCustomerUserId })
+    const usedCount = async () =>
+      (await db.select({ usedCount: coupons.usedCount }).from(coupons).where(eq(coupons.id, testCouponId)))[0]?.usedCount
+    const balance = async () =>
+      (
+        await db
+          .select({ balance: customerProfiles.loyaltyPointsBalance })
+          .from(customerProfiles)
+          .where(eq(customerProfiles.userId, testCustomerUserId))
+      )[0]?.balance
+
+    await db.update(customerProfiles).set({ loyaltyPointsBalance: 500 }).where(eq(customerProfiles.userId, testCustomerUserId))
+    const usedBefore = await usedCount()
+
+    const createRes = await request
+      .post('/api/v1/enquiries')
+      .set(customerAuth)
+      .set('Idempotency-Key', `enquiry-hold-${Date.now()}`)
+      .send({
+        packageSlug: testPackageSlug,
+        travellers: 1,
+        customerName: 'Enquiry Test Customer',
+        phoneCountryCode: '+91',
+        phone: uniquePhone(),
+        couponCode: testCouponCode,
+        redeemLoyaltyPoints: true,
+      })
+    expect(createRes.status).toBe(201)
+    createdEnquiryIds.push(createRes.body.data.id)
+    expect(createRes.body.data.loyaltyPointsReserved).toBe(500)
+    expect(await usedCount()).toBe((usedBefore ?? 0) + 1)
+    expect(await balance()).toBe(0)
+
+    const deleteRes = await request.delete(`/api/v1/admin/enquiries/${createRes.body.data.id}`).set(adminAuth)
+    expect(deleteRes.status).toBe(200)
+    expect(await usedCount()).toBe(usedBefore)
+    expect(await balance()).toBe(500)
+    const [redemption] = await db
+      .select({ status: couponRedemptions.status })
+      .from(couponRedemptions)
+      .where(eq(couponRedemptions.enquiryId, createRes.body.data.id))
+    expect(redemption?.status).toBe('released')
+  }, 60000)
+
+  it('enforces pricing and payment consistency', async () => {
+    const adminAuth = await asAdmin()
+    const customerAuth = await asCustomer({ userId: testCustomerUserId })
+    const createRes = await request
+      .post('/api/v1/enquiries')
+      .set(customerAuth)
+      .send({
+        packageSlug: testPackageSlug,
+        travellers: 1,
+        customerName: 'Enquiry Test Customer',
+        phoneCountryCode: '+91',
+        phone: uniquePhone(),
+        couponCode: testCouponCode,
+      })
+    expect(createRes.status).toBe(201)
+    const enquiryId = createRes.body.data.id
+    createdEnquiryIds.push(enquiryId)
+    const couponSavings = createRes.body.data.couponDiscountPaise
+
+    const lowDiscountRes = await request
+      .put(`/api/v1/admin/enquiries/${enquiryId}/pricing`)
+      .set(adminAuth)
+      .send({ baseCostPaise: 1500000, markupPercent: 30, taxPercent: 5, discountPaise: couponSavings - 1 })
+    expect(lowDiscountRes.status).toBe(400)
+    expect(lowDiscountRes.body.error.message).toContain('coupon and loyalty savings')
+
+    const payment = (body: Record<string, unknown>) =>
+      request.patch(`/api/v1/admin/enquiries/${enquiryId}/payment`).set(adminAuth).send(body)
+    const finalPrice = createRes.body.data.finalPricePaise
+    expect((await payment({ paymentStatus: 'unpaid', amountPaidPaise: 1000 })).status).toBe(400)
+    expect((await payment({ paymentStatus: 'paid', amountPaidPaise: 0 })).status).toBe(400)
+    expect((await payment({ paymentStatus: 'partially_paid', amountPaidPaise: finalPrice + 1 })).status).toBe(400)
+    expect((await payment({ paymentStatus: 'partially_paid', amountPaidPaise: 100000 })).status).toBe(200)
+
+    const cancelRes = await request
+      .patch(`/api/v1/admin/enquiries/${enquiryId}/status`)
+      .set(adminAuth)
+      .send({ status: 'cancelled', cancelReason: 'Customer changed plans' })
+    expect(cancelRes.status).toBe(200)
+    expect((await payment({ paymentStatus: 'paid', amountPaidPaise: finalPrice })).status).toBe(400)
+    expect((await payment({ paymentStatus: 'refunded', amountPaidPaise: 100000 })).status).toBe(200)
+
+    const repriceRes = await request
+      .put(`/api/v1/admin/enquiries/${enquiryId}/pricing`)
+      .set(adminAuth)
+      .send({ baseCostPaise: 1500000, markupPercent: 30, taxPercent: 5, discountPaise: couponSavings })
+    expect(repriceRes.status).toBe(400)
+
+    const vendorRes = await request
+      .put(`/api/v1/admin/enquiries/${enquiryId}/vendor-assignment`)
+      .set(adminAuth)
+      .send({ vendorId: null })
+    expect(vendorRes.status).toBe(400)
+  }, 60000)
+
+  it('shows the real coupon code and earned points in customer bookings', async () => {
+    const customerAuth = await asCustomer({ userId: testCustomerUserId })
+    const completedId = createdEnquiryIds[1] ?? ''
+    const [earned] = await db
+      .select({ points: loyaltyLedger.points })
+      .from(loyaltyLedger)
+      .where(and(eq(loyaltyLedger.enquiryId, completedId), eq(loyaltyLedger.entryType, 'earn')))
+
+    const listRes = await request.get('/api/v1/me/bookings?limit=50').set(customerAuth)
+    expect(listRes.status).toBe(200)
+    const completed = listRes.body.data.find((booking: { id: string }) => booking.id === completedId)
+    expect(completed.appliedCoupon.code).toBe(testCouponCode)
+    expect(completed.pointsEarned).toBe(earned?.points ?? 0)
+    expect(completed.pointsEarned).toBeGreaterThan(0)
+
+    const badPageRes = await request.get('/api/v1/me/bookings?page=abc').set(customerAuth)
+    expect(badPageRes.status).toBe(400)
+  }, 30000)
+
+  it('links guest enquiries to a verified customer with the same email', async () => {
+    const guestEmail = `linked.guest.${Date.now()}@example.com`
+    const linkedUserId = '01a1ff00-0000-7000-8000-000000000199'
+    const guestRes = await request
+      .post('/api/v1/enquiries')
+      .set(asGuest())
+      .send({
+        packageSlug: testPackageSlug,
+        travellers: 1,
+        customerName: 'Linked Guest',
+        customerEmail: guestEmail.toUpperCase(),
+        phoneCountryCode: '+91',
+        phone: uniquePhone(),
+      })
+    expect(guestRes.status).toBe(201)
+    createdEnquiryIds.push(guestRes.body.data.id)
+
+    const otherUserRes = await request
+      .get('/api/v1/me/bookings')
+      .set(await asCustomer({ userId: '01a1ff00-0000-7000-8000-000000000198', email: 'someone.else@example.com' }))
+    expect(otherUserRes.body.data.some((booking: { id: string }) => booking.id === guestRes.body.data.id)).toBe(false)
+
+    const linkedRes = await request
+      .get('/api/v1/me/bookings')
+      .set(await asCustomer({ userId: linkedUserId, email: guestEmail }))
+    expect(linkedRes.status).toBe(200)
+    expect(linkedRes.body.data.some((booking: { id: string }) => booking.id === guestRes.body.data.id)).toBe(true)
   }, 30000)
 })

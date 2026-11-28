@@ -6,6 +6,11 @@ import {
   canTransition,
   getAllowedTransitions,
   resolveStatusSideEffects,
+  assertPricingAllowed,
+  assertValidPayment,
+  isTodayOrLater,
+  isValidIsoDate,
+  recalculateEstimateForTravellers,
 } from './enquiry.policy'
 
 describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
@@ -177,5 +182,53 @@ describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
     expect(result.finalPricePaise).toBe(0)
     expect(result.vendorPayoutPaise).toBe(100000)
     expect(result.agencyMarginPaise).toBe(-105500)
+  })
+})
+
+describe('enquiry payment, pricing and date rules', () => {
+  const payment = (overrides: Partial<Parameters<typeof assertValidPayment>[0]>) => () =>
+    assertValidPayment({
+      enquiryStatus: 'confirmed',
+      paymentStatus: 'paid',
+      amountPaidPaise: 100000,
+      finalPricePaise: 100000,
+      ...overrides,
+    })
+
+  it('accepts consistent payments', () => {
+    expect(payment({})).not.toThrow()
+    expect(payment({ paymentStatus: 'partially_paid', amountPaidPaise: 40000 })).not.toThrow()
+    expect(payment({ paymentStatus: 'unpaid', amountPaidPaise: 0, finalPricePaise: null })).not.toThrow()
+    expect(payment({ enquiryStatus: 'cancelled', paymentStatus: 'refunded', amountPaidPaise: 40000 })).not.toThrow()
+  })
+
+  it('rejects inconsistent payments', () => {
+    expect(payment({ paymentStatus: 'unpaid', amountPaidPaise: 1 })).toThrow('no amount paid')
+    expect(payment({ amountPaidPaise: 99999 })).toThrow('fully paid')
+    expect(payment({ amountPaidPaise: 100001 })).toThrow('cannot exceed')
+    expect(payment({ paymentStatus: 'partially_paid', amountPaidPaise: 100000 })).toThrow('partial payment')
+    expect(payment({ finalPricePaise: null })).toThrow('final price')
+    expect(payment({ enquiryStatus: 'cancelled' })).toThrow('cancelled')
+  })
+
+  it('guards repricing', () => {
+    expect(() => assertPricingAllowed('completed', 0, 0)).toThrow('completed')
+    expect(() => assertPricingAllowed('pending', 4999, 5000)).toThrow('coupon and loyalty savings')
+    expect(() => assertPricingAllowed('pending', 5000, 5000)).not.toThrow()
+  })
+
+  it('validates calendar dates', () => {
+    expect(isValidIsoDate('2027-02-28')).toBe(true)
+    expect(isValidIsoDate('2027-02-30')).toBe(false)
+    expect(isValidIsoDate('next week')).toBe(false)
+    const now = new Date('2026-11-28T10:00:00.000Z')
+    expect(isTodayOrLater('2026-11-28', now)).toBe(true)
+    expect(isTodayOrLater('2026-11-27', now)).toBe(false)
+  })
+
+  it('recalculates the estimate for new traveller counts only before an admin quote', () => {
+    const snapshot = { unitPricePaise: 100000, baseCostPaise: null, couponDiscountPaise: 10000, loyaltyDiscountPaise: 5000 }
+    expect(recalculateEstimateForTravellers(snapshot, 3)).toEqual({ travellers: 3, estimatePaise: 300000, finalPricePaise: 285000 })
+    expect(recalculateEstimateForTravellers({ ...snapshot, baseCostPaise: 200000 }, 3)).toEqual({ travellers: 3 })
   })
 })

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 const normalizeIp = (ip: string): string => {
   const trimmed = ip.trim().toLowerCase()
   if (trimmed.startsWith('::ffff:')) {
@@ -68,4 +70,9 @@ export const isIpAllowed = (clientIp: string, allowlist: string[]): boolean => {
   }
 
   return false
+}
+
+export const hashIp = (ip?: string | null): string | null => {
+  if (!ip) return null
+  return createHash('sha256').update(normalizeIp(ip)).digest('hex')
 }

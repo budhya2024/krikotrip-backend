@@ -184,3 +184,90 @@ export const calculateAdminQuote = (input: AdminQuoteInput): AdminQuoteResult =>
     agencyMarginPaise: margin,
   }
 }
+
+export type EnquiryPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
+
+export const isClosedEnquiryStatus = (status: EnquiryStatus): boolean =>
+  status === 'completed' || status === 'cancelled'
+
+const formatRupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN')}`
+
+export const assertPricingAllowed = (
+  status: EnquiryStatus,
+  discountPaise: number,
+  customerSavingsPaise: number,
+): void => {
+  if (isClosedEnquiryStatus(status)) {
+    throw new AppError('BAD_REQUEST', `Pricing cannot be changed on a ${status} enquiry`)
+  }
+  if (discountPaise < customerSavingsPaise) {
+    throw new AppError(
+      'BAD_REQUEST',
+      `Discount must include the customer's coupon and loyalty savings of ${formatRupees(customerSavingsPaise)}`,
+    )
+  }
+}
+
+export const assertValidPayment = (input: {
+  enquiryStatus: EnquiryStatus
+  paymentStatus: EnquiryPaymentStatus
+  amountPaidPaise: number
+  finalPricePaise: number | null
+}): void => {
+  const { enquiryStatus, paymentStatus, amountPaidPaise, finalPricePaise } = input
+
+  if (enquiryStatus === 'cancelled' && (paymentStatus === 'paid' || paymentStatus === 'partially_paid')) {
+    throw new AppError('BAD_REQUEST', 'A cancelled enquiry can only be unpaid or refunded')
+  }
+  if (paymentStatus === 'unpaid') {
+    if (amountPaidPaise !== 0) {
+      throw new AppError('BAD_REQUEST', 'An unpaid enquiry must have no amount paid')
+    }
+    return
+  }
+  if (finalPricePaise === null || finalPricePaise <= 0) {
+    throw new AppError('BAD_REQUEST', 'Set the final price before recording a payment')
+  }
+  if (amountPaidPaise > finalPricePaise) {
+    throw new AppError('BAD_REQUEST', `Amount paid cannot exceed the final price of ${formatRupees(finalPricePaise)}`)
+  }
+  if (paymentStatus === 'paid' && amountPaidPaise !== finalPricePaise) {
+    throw new AppError('BAD_REQUEST', `A fully paid enquiry must have ${formatRupees(finalPricePaise)} paid`)
+  }
+  if (paymentStatus === 'partially_paid' && (amountPaidPaise <= 0 || amountPaidPaise >= finalPricePaise)) {
+    throw new AppError('BAD_REQUEST', 'A partial payment must be more than zero and less than the final price')
+  }
+}
+
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/
+
+export const isValidIsoDate = (value: string): boolean => {
+  if (!isoDatePattern.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+export const isTodayOrLater = (value: string, now: Date): boolean =>
+  value >= now.toISOString().slice(0, 10)
+
+export interface EstimateSnapshot {
+  unitPricePaise: number | null
+  baseCostPaise: number | null
+  couponDiscountPaise: number
+  loyaltyDiscountPaise: number
+}
+
+export const recalculateEstimateForTravellers = (
+  snapshot: EstimateSnapshot,
+  travellers: number,
+): { travellers: number; estimatePaise?: number; finalPricePaise?: number } => {
+  if (snapshot.baseCostPaise !== null || snapshot.unitPricePaise === null) {
+    return { travellers }
+  }
+  const estimatePaise = snapshot.unitPricePaise * travellers
+  return {
+    travellers,
+    estimatePaise,
+    finalPricePaise: Math.max(0, estimatePaise - snapshot.couponDiscountPaise - snapshot.loyaltyDiscountPaise),
+  }
+}

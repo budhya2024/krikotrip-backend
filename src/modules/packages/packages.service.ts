@@ -13,7 +13,7 @@ import {
   travelThemes,
   type TripFacts,
 } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
@@ -42,16 +42,6 @@ export interface PackageAuditContext {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isUuid = (val: string): boolean => UUID_REGEX.test(val)
-
-const resolveMediaUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string | null => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? null
-}
 
 const ensureUniqueSlug = async (baseSlug: string, currentId?: string): Promise<string> => {
   let candidate = baseSlug

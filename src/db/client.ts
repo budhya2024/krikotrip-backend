@@ -29,3 +29,5 @@ export type Database = typeof db
 export const pingDatabase = async () => {
   await pool.query('select 1')
 }
+
+export type DbTransaction = Parameters<Parameters<Database['transaction']>[0]>[0]

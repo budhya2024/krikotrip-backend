@@ -48,20 +48,19 @@ export const customerAvatarRateLimiter = createRateLimiter({
   keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
 })
 
-export const publicFormRateLimiter = createRateLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 5,
-  keyGenerator: (req) => {
-    const rawTarget =
-      typeof req.body === 'object' && req.body !== null
-        ? ((req.body as Record<string, unknown>).email ??
-          (req.body as Record<string, unknown>).phone ??
-          '')
-        : ''
-    const normalized = String(rawTarget).trim().toLowerCase()
-    return `${req.ip ?? 'unknown'}:${normalized}`
-  },
-})
+const publicFormTarget = (body: unknown): string => {
+  if (typeof body !== 'object' || body === null) return ''
+  const fields = body as Record<string, unknown>
+  const target = fields.customerEmail ?? fields.email ?? fields.phone ?? ''
+  return String(target).trim().toLowerCase()
+}
+
+export const createPublicFormRateLimiter = () =>
+  createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    keyGenerator: (req) => `${req.ip ?? 'unknown'}:${publicFormTarget(req.body)}`,
+  })
 
 export const couponValidateRateLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,

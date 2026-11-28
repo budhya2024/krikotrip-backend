@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { requireSuperAdmin } from '@/middleware/authenticate'
-import { publicFormRateLimiter } from '@/middleware/rate-limit'
+import { createPublicFormRateLimiter } from '@/middleware/rate-limit'
 import { sendData } from '@/shared/http'
 import {
   exportNewsletterCsvQuerySchema,
@@ -15,9 +15,12 @@ import {
   unsubscribeNewsletter,
 } from './newsletter.service'
 
+const subscribeRateLimiter = createPublicFormRateLimiter()
+const unsubscribeRateLimiter = createPublicFormRateLimiter()
+
 export const publicNewsletterRouter = Router()
 
-publicNewsletterRouter.post('/subscriptions', publicFormRateLimiter, async (req, res, next) => {
+publicNewsletterRouter.post('/subscriptions', subscribeRateLimiter, async (req, res, next) => {
   try {
     const input = subscribeNewsletterSchema.parse(req.body)
     const result = await subscribeNewsletter(input)
@@ -27,7 +30,7 @@ publicNewsletterRouter.post('/subscriptions', publicFormRateLimiter, async (req,
   }
 })
 
-publicNewsletterRouter.post('/unsubscribe', publicFormRateLimiter, async (req, res, next) => {
+publicNewsletterRouter.post('/unsubscribe', unsubscribeRateLimiter, async (req, res, next) => {
   try {
     const input = unsubscribeNewsletterSchema.parse(req.body)
     const result = await unsubscribeNewsletter(input)

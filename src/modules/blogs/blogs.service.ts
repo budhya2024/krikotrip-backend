@@ -19,7 +19,7 @@ import {
   destinations,
   mediaAssets,
 } from '@/db/schema'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { goesLiveLater, normalizeBlogTerms, resolveBlogPublishedAt, scheduledWithoutDate } from './blogs.policy'
@@ -56,16 +56,6 @@ const authorAvatarMedia = aliasedTable(mediaAssets, 'author_avatar_media')
 export const calculateReadTime = (content: string): number => {
   const wordCount = content.trim().split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.ceil(wordCount / 200))
-}
-
-const resolveMediaUrl = (
-  objectKey: string | null | undefined,
-  externalUrl: string | null | undefined,
-): string => {
-  if (objectKey) {
-    return publicObjectUrl(objectKey)
-  }
-  return externalUrl ?? ''
 }
 
 const announceBlogChange = async (tags: string[], status: BlogStatus, publishedAt: Date | null) => {
@@ -437,7 +427,7 @@ export const listPublicBlogs = async (
       slug: row.slug,
       title: row.title,
       excerpt: row.excerpt,
-      coverUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
+      coverUrl: (resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl) ?? ''),
       coverAlt: row.coverAlt ?? null,
       category: {
         id: row.categoryId,
@@ -457,7 +447,7 @@ export const listPublicBlogs = async (
       author: {
         name: row.authorName,
         role: row.authorRole,
-        avatarUrl: resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) || null,
+        avatarUrl: (resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) ?? '') || null,
       },
       readTimeMinutes: row.readTimeMinutes,
       publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
@@ -537,7 +527,7 @@ export const getPublicBlogBySlug = async (
     title: row.title,
     excerpt: row.excerpt,
     contentMarkdown: row.contentMarkdown,
-    coverUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
+    coverUrl: (resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl) ?? ''),
     coverAlt: row.coverAlt ?? null,
     category: {
       id: row.categoryId,
@@ -557,7 +547,7 @@ export const getPublicBlogBySlug = async (
     author: {
       name: row.authorName,
       role: row.authorRole,
-      avatarUrl: resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) || null,
+      avatarUrl: (resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) ?? '') || null,
     },
     readTimeMinutes: row.readTimeMinutes,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
@@ -658,7 +648,7 @@ export const getPublicBlogBySlug = async (
     slug: r.slug,
     title: r.title,
     excerpt: r.excerpt,
-    coverUrl: resolveMediaUrl(r.coverObjectKey, r.coverExternalUrl),
+    coverUrl: (resolveMediaUrl(r.coverObjectKey, r.coverExternalUrl) ?? ''),
     coverAlt: r.coverAlt ?? null,
     category: {
       id: r.categoryId,
@@ -678,7 +668,7 @@ export const getPublicBlogBySlug = async (
     author: {
       name: r.authorName,
       role: r.authorRole,
-      avatarUrl: resolveMediaUrl(r.authorAvatarObjectKey, r.authorAvatarExternalUrl) || null,
+      avatarUrl: (resolveMediaUrl(r.authorAvatarObjectKey, r.authorAvatarExternalUrl) ?? '') || null,
     },
     readTimeMinutes: r.readTimeMinutes,
     publishedAt: r.publishedAt ? r.publishedAt.toISOString() : null,
@@ -814,7 +804,7 @@ export const listAdminBlogs = async (
       slug: row.slug,
       title: row.title,
       excerpt: row.excerpt,
-      coverUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
+      coverUrl: (resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl) ?? ''),
       coverAlt: row.coverAlt ?? null,
       coverMediaId: row.coverMediaId,
       categoryId: row.categoryId,
@@ -837,7 +827,7 @@ export const listAdminBlogs = async (
       author: {
         name: row.authorName,
         role: row.authorRole,
-        avatarUrl: resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) || null,
+        avatarUrl: (resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) ?? '') || null,
       },
       authorAvatarMediaId: row.authorAvatarMediaId ?? null,
       readTimeMinutes: row.readTimeMinutes,
@@ -911,7 +901,7 @@ export const getAdminBlogById = async (id: string): Promise<AdminBlogDetail> => 
     title: row.title,
     excerpt: row.excerpt,
     contentMarkdown: row.contentMarkdown,
-    coverUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
+    coverUrl: (resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl) ?? ''),
     coverAlt: row.coverAlt ?? null,
     coverMediaId: row.coverMediaId,
     categoryId: row.categoryId,
@@ -934,7 +924,7 @@ export const getAdminBlogById = async (id: string): Promise<AdminBlogDetail> => 
     author: {
       name: row.authorName,
       role: row.authorRole,
-      avatarUrl: resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) || null,
+      avatarUrl: (resolveMediaUrl(row.authorAvatarObjectKey, row.authorAvatarExternalUrl) ?? '') || null,
     },
     authorAvatarMediaId: row.authorAvatarMediaId ?? null,
     readTimeMinutes: row.readTimeMinutes,
