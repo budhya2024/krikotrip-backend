@@ -1,14 +1,15 @@
-import { and, count, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm'
+import { aliasedTable, and, count, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { db, type DbTransaction } from '@/db/client'
 import {
   authUsers,
   customerProfiles,
+  enquiries,
   loyaltyLedger,
   mediaAssets,
   systemSettings,
 } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
-import { publicObjectUrl } from '@/integrations/storage/object-storage'
+import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { AppError } from '@/shared/errors'
 import {
   applyLedgerEffect,
@@ -34,7 +35,7 @@ export interface RecordLoyaltyInput {
 
 export interface ListCustomersOptions {
   q?: string | undefined
-  tier?: string | undefined
+  tier?: LoyaltyTier | 'all' | undefined
   page?: number | undefined
   limit?: number | undefined
 }
@@ -44,27 +45,90 @@ export interface ListLoyaltyTransactionsOptions {
   limit?: number | undefined
 }
 
-const resolveAvatarUrl = async (
-  avatarMediaId: string | null | undefined,
-  fallbackImage: string | null,
-): Promise<string | null> => {
-  if (!avatarMediaId) {
-    return fallbackImage
-  }
-  const [asset] = await db
-    .select({ objectKey: mediaAssets.objectKey, externalUrl: mediaAssets.externalUrl })
-    .from(mediaAssets)
-    .where(eq(mediaAssets.id, avatarMediaId))
-    .limit(1)
+const customerAvatarMedia = aliasedTable(mediaAssets, 'customer_avatar_media')
 
-  if (!asset) {
-    return fallbackImage
-  }
-  if (asset.objectKey) {
-    return publicObjectUrl(asset.objectKey)
-  }
-  return asset.externalUrl ?? fallbackImage
+const totalBookingsSql = sql<number>`(
+  select count(*) from ${enquiries}
+  where ${enquiries.customerUserId} = ${customerProfiles.userId} and ${enquiries.deletedAt} is null
+)::int`
+
+const customerSummaryColumns = {
+  id: customerProfiles.userId,
+  fullName: customerProfiles.fullName,
+  userName: authUsers.name,
+  email: authUsers.email,
+  phoneCountryCode: customerProfiles.phoneCountryCode,
+  phone: customerProfiles.phone,
+  location: customerProfiles.location,
+  avatarObjectKey: customerAvatarMedia.objectKey,
+  avatarExternalUrl: customerAvatarMedia.externalUrl,
+  userImage: authUsers.image,
+  pointsBalance: customerProfiles.loyaltyPointsBalance,
+  pointsLifetime: customerProfiles.loyaltyPointsLifetime,
+  tier: customerProfiles.tier,
+  totalBookings: totalBookingsSql,
+  createdAt: customerProfiles.createdAt,
 }
+
+const customerDetailColumns = {
+  ...customerSummaryColumns,
+  bio: customerProfiles.bio,
+  marketingOptIn: customerProfiles.marketingOptIn,
+  updatedAt: customerProfiles.updatedAt,
+}
+
+const customerDetailQuery = () =>
+  db
+    .select(customerDetailColumns)
+    .from(customerProfiles)
+    .leftJoin(authUsers, eq(customerProfiles.userId, authUsers.id))
+    .leftJoin(customerAvatarMedia, eq(customerProfiles.avatarMediaId, customerAvatarMedia.id))
+
+interface CustomerSummaryRow {
+  id: string
+  fullName: string | null
+  userName: string | null
+  email: string | null
+  phoneCountryCode: string | null
+  phone: string | null
+  location: string | null
+  avatarObjectKey: string | null
+  avatarExternalUrl: string | null
+  userImage: string | null
+  pointsBalance: number
+  pointsLifetime: number
+  tier: LoyaltyTier
+  totalBookings: number
+  createdAt: Date
+}
+
+const toCustomerSummary = (row: CustomerSummaryRow) => ({
+  id: row.id,
+  name: row.fullName?.trim() || row.userName?.trim() || 'Customer',
+  email: row.email,
+  phone: row.phone ? `${row.phoneCountryCode ?? ''} ${row.phone}`.trim() : null,
+  location: row.location,
+  avatarUrl: resolveMediaUrl(row.avatarObjectKey, row.avatarExternalUrl) ?? row.userImage,
+  pointsBalance: row.pointsBalance,
+  pointsLifetime: row.pointsLifetime,
+  tier: row.tier,
+  totalBookings: row.totalBookings,
+  createdAt: row.createdAt.toISOString(),
+})
+
+const ledgerColumns = {
+  entry: loyaltyLedger,
+  enquiryReference: enquiries.reference,
+}
+
+const ledgerQuery = () =>
+  db.select(ledgerColumns).from(loyaltyLedger).leftJoin(enquiries, eq(loyaltyLedger.enquiryId, enquiries.id))
+
+const toLedgerItem = (row: { entry: typeof loyaltyLedger.$inferSelect; enquiryReference: string | null }) => ({
+  ...row.entry,
+  enquiryReference: row.enquiryReference,
+  createdAt: row.entry.createdAt.toISOString(),
+})
 
 export const recordLoyaltyTransaction = async (
   tx: DbTransaction,
@@ -159,19 +223,14 @@ export const getCustomerTransactions = async (
   const total = Number(totalRes?.total ?? 0)
   const totalPages = Math.ceil(total / limit) || 1
 
-  const items = await db
-    .select()
-    .from(loyaltyLedger)
+  const items = await ledgerQuery()
     .where(eq(loyaltyLedger.customerUserId, customerUserId))
     .orderBy(desc(loyaltyLedger.createdAt))
     .limit(limit)
     .offset(offset)
 
   return {
-    data: items.map((i) => ({
-      ...i,
-      createdAt: i.createdAt.toISOString(),
-    })),
+    data: items.map(toLedgerItem),
     meta: {
       page,
       limit,
@@ -189,7 +248,7 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
   const conditions: SQL[] = [isNull(customerProfiles.deletedAt)]
 
   if (options.tier && options.tier !== 'all') {
-    conditions.push(eq(customerProfiles.tier, options.tier as LoyaltyTier))
+    conditions.push(eq(customerProfiles.tier, options.tier))
   }
 
   if (options.q && options.q.trim().length > 0) {
@@ -216,46 +275,13 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
   const total = Number(totalRes?.total ?? 0)
   const totalPages = Math.ceil(total / limit) || 1
 
-  const rows = await db
-    .select({
-      id: customerProfiles.userId,
-      fullName: customerProfiles.fullName,
-      userName: authUsers.name,
-      email: authUsers.email,
-      phone: customerProfiles.phone,
-      location: customerProfiles.location,
-      avatarMediaId: customerProfiles.avatarMediaId,
-      userImage: authUsers.image,
-      pointsBalance: customerProfiles.loyaltyPointsBalance,
-      pointsLifetime: customerProfiles.loyaltyPointsLifetime,
-      tier: customerProfiles.tier,
-      createdAt: customerProfiles.createdAt,
-    })
-    .from(customerProfiles)
-    .leftJoin(authUsers, eq(customerProfiles.userId, authUsers.id))
+  const rows = await customerDetailQuery()
     .where(whereClause)
     .orderBy(desc(customerProfiles.createdAt))
     .limit(limit)
     .offset(offset)
 
-  const data = await Promise.all(
-    rows.map(async (row) => {
-      const avatarUrl = await resolveAvatarUrl(row.avatarMediaId, row.userImage)
-      return {
-        id: row.id,
-        name: row.fullName?.trim() || row.userName?.trim() || 'Customer',
-        email: row.email || `${row.id}@example.com`,
-        phone: row.phone,
-        location: row.location,
-        avatarUrl,
-        pointsBalance: row.pointsBalance,
-        pointsLifetime: row.pointsLifetime,
-        tier: row.tier,
-        totalBookings: 0,
-        createdAt: row.createdAt.toISOString(),
-      }
-    }),
-  )
+  const data = rows.map(toCustomerSummary)
 
   return {
     data,
@@ -269,26 +295,7 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
 }
 
 export const getAdminCustomerById = async (userId: string) => {
-  const [row] = await db
-    .select({
-      id: customerProfiles.userId,
-      fullName: customerProfiles.fullName,
-      userName: authUsers.name,
-      email: authUsers.email,
-      phone: customerProfiles.phone,
-      location: customerProfiles.location,
-      bio: customerProfiles.bio,
-      avatarMediaId: customerProfiles.avatarMediaId,
-      userImage: authUsers.image,
-      marketingOptIn: customerProfiles.marketingOptIn,
-      pointsBalance: customerProfiles.loyaltyPointsBalance,
-      pointsLifetime: customerProfiles.loyaltyPointsLifetime,
-      tier: customerProfiles.tier,
-      createdAt: customerProfiles.createdAt,
-      updatedAt: customerProfiles.updatedAt,
-    })
-    .from(customerProfiles)
-    .leftJoin(authUsers, eq(customerProfiles.userId, authUsers.id))
+  const [row] = await customerDetailQuery()
     .where(and(eq(customerProfiles.userId, userId), isNull(customerProfiles.deletedAt)))
     .limit(1)
 
@@ -296,33 +303,36 @@ export const getAdminCustomerById = async (userId: string) => {
     throw new AppError('NOT_FOUND', 'Customer profile not found')
   }
 
-  const avatarUrl = await resolveAvatarUrl(row.avatarMediaId, row.userImage)
-
-  const transactions = await db
-    .select()
-    .from(loyaltyLedger)
-    .where(eq(loyaltyLedger.customerUserId, userId))
-    .orderBy(desc(loyaltyLedger.createdAt))
-    .limit(20)
+  const [transactions, bookings] = await Promise.all([
+    ledgerQuery()
+      .where(eq(loyaltyLedger.customerUserId, userId))
+      .orderBy(desc(loyaltyLedger.createdAt))
+      .limit(20),
+    db
+      .select({
+        id: enquiries.id,
+        reference: enquiries.reference,
+        packageTitle: enquiries.packageTitleSnapshot,
+        status: enquiries.status,
+        finalPricePaise: enquiries.finalPricePaise,
+        estimatePaise: enquiries.estimatePaise,
+        createdAt: enquiries.createdAt,
+      })
+      .from(enquiries)
+      .where(and(eq(enquiries.customerUserId, userId), isNull(enquiries.deletedAt)))
+      .orderBy(desc(enquiries.createdAt))
+      .limit(10),
+  ])
 
   return {
-    id: row.id,
-    name: row.fullName?.trim() || row.userName?.trim() || 'Customer',
-    email: row.email || `${row.id}@example.com`,
-    phone: row.phone,
-    location: row.location,
+    ...toCustomerSummary(row),
     bio: row.bio,
-    avatarUrl,
     marketingOptIn: row.marketingOptIn,
-    pointsBalance: row.pointsBalance,
-    pointsLifetime: row.pointsLifetime,
-    tier: row.tier,
-    totalBookings: 0,
-    createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    recentTransactions: transactions.map((t) => ({
-      ...t,
-      createdAt: t.createdAt.toISOString(),
+    recentTransactions: transactions.map(toLedgerItem),
+    recentBookings: bookings.map((booking) => ({
+      ...booking,
+      createdAt: booking.createdAt.toISOString(),
     })),
   }
 }
@@ -334,6 +344,15 @@ export const adjustCustomerLoyalty = async (
   auditContext?: AuditContext,
 ) => {
   await db.transaction(async (tx) => {
+    const [profile] = await tx
+      .select({ userId: customerProfiles.userId })
+      .from(customerProfiles)
+      .where(and(eq(customerProfiles.userId, userId), isNull(customerProfiles.deletedAt)))
+      .limit(1)
+    if (!profile) {
+      throw new AppError('NOT_FOUND', 'Customer profile not found')
+    }
+
     const result = await recordLoyaltyTransaction(tx, {
       customerUserId: userId,
       entryType: 'adjust',

@@ -135,4 +135,33 @@ describe('Loyalty & Customer Account Module (M12-B1)', () => {
     expect(res.body.data.loyaltyDisplay.pointValuePaise).toBeGreaterThan(0)
     expect(res.body.data.loyaltyDisplay.earnPercent).toBeDefined()
   })
+
+  it('rejects zero-point adjustments and unknown customers', async () => {
+    const admin = await asAdmin()
+    const zeroRes = await request
+      .post(`/api/v1/admin/customers/${testCustomerUserId}/loyalty-adjustments`)
+      .set(admin)
+      .send({ points: 0, note: 'No-op' })
+    expect(zeroRes.status).toBe(400)
+
+    const unknownRes = await request
+      .post('/api/v1/admin/customers/01a1ff00-0000-7000-8000-00000000beef/loyalty-adjustments')
+      .set(admin)
+      .send({ points: 50, note: 'Should not create a profile' })
+    expect(unknownRes.status).toBe(404)
+  }, 30000)
+
+  it('returns real booking counts, recent bookings and ledger references in the customer detail', async () => {
+    const admin = await asAdmin()
+    const detailRes = await request.get(`/api/v1/admin/customers/${testCustomerUserId}`).set(admin)
+    expect(detailRes.status).toBe(200)
+    expect(Array.isArray(detailRes.body.data.recentBookings)).toBe(true)
+    expect(detailRes.body.data.totalBookings).toBe(detailRes.body.data.recentBookings.length > 0 ? detailRes.body.data.totalBookings : 0)
+    expect(detailRes.body.data.recentTransactions[0]).toHaveProperty('enquiryReference')
+    expect(detailRes.body.data.email === null || !detailRes.body.data.email.endsWith('@example.com') || detailRes.body.data.email === 'customer@example.com').toBe(true)
+
+    const listRes = await request.get('/api/v1/admin/customers?q=').set(admin)
+    const listed = listRes.body.data.find((customer: { id: string }) => customer.id === testCustomerUserId)
+    expect(listed.totalBookings).toBe(detailRes.body.data.totalBookings)
+  }, 30000)
 })

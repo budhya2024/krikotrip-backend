@@ -24,6 +24,7 @@ export const loyaltyTransactionItemSchema = z.object({
   id: z.string().uuid(),
   customerUserId: z.string().uuid(),
   enquiryId: z.string().uuid().nullable(),
+  enquiryReference: z.string().nullable(),
   entryType: loyaltyEntryTypeSchema,
   points: z.number().int(),
   balanceAfter: z.number().int(),
@@ -45,7 +46,7 @@ export const loyaltyTransactionsResponseSchema = z.object({
 export const adminCustomerItemSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  email: z.string(),
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   location: z.string().nullable(),
   avatarUrl: z.string().nullable(),
@@ -69,7 +70,7 @@ export const adminCustomersResponseSchema = z.object({
 export const adminCustomerDetailSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  email: z.string(),
+  email: z.string().nullable(),
   phone: z.string().nullable(),
   location: z.string().nullable(),
   bio: z.string().nullable(),
@@ -82,6 +83,17 @@ export const adminCustomerDetailSchema = z.object({
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   recentTransactions: z.array(loyaltyTransactionItemSchema),
+  recentBookings: z.array(
+    z.object({
+      id: z.string().uuid(),
+      reference: z.string(),
+      packageTitle: z.string().nullable(),
+      status: z.enum(['new', 'pending', 'in_progress', 'confirmed', 'completed', 'cancelled']),
+      finalPricePaise: z.number().int().nullable(),
+      estimatePaise: z.number().int().nullable(),
+      createdAt: z.string().datetime(),
+    }),
+  ),
 })
 
 export const adminCustomerDetailResponseSchema = z.object({
@@ -89,7 +101,12 @@ export const adminCustomerDetailResponseSchema = z.object({
 })
 
 export const loyaltyAdjustmentSchema = z.object({
-  points: z.coerce.number().int(),
+  points: z.coerce
+    .number()
+    .int()
+    .min(-1_000_000)
+    .max(1_000_000)
+    .refine((points) => points !== 0, 'Enter a non-zero number of points'),
   note: z.string().trim().min(1).max(500),
 })
 
