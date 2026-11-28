@@ -1,10 +1,14 @@
 import { Router, type Request } from 'express'
 import { authenticate, getPrincipal, requireAuth, requireSuperAdmin } from '@/middleware/authenticate'
+import { requireVerifiedCustomer } from '@/middleware/guards'
 import {
   adminCreateReviewBodySchema,
   createReviewBodySchema,
   replyReviewBodySchema,
   updateReviewStatusBodySchema,
+  adminReviewsQuerySchema,
+  packageReviewsQuerySchema,
+  testimonialsQuerySchema,
 } from './reviews.schemas'
 import {
   createAdminReview,
@@ -19,8 +23,6 @@ import {
   updateAdminReviewStatus,
   type AuditContext,
 } from './reviews.service'
-import type { ReviewStatus } from './reviews.policy'
-import './reviews.schemas'
 
 const buildAuditContext = (req: Request): AuditContext => {
   return {
@@ -35,7 +37,7 @@ export const publicTestimonialsRouter = Router()
 
 publicTestimonialsRouter.get('/', async (req, res, next) => {
   try {
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 10
+    const { limit } = testimonialsQuerySchema.parse(req.query)
     const data = await getTestimonials(limit)
     res.json({ data })
   } catch (err) {
@@ -61,23 +63,15 @@ packageReviewsRouter.use(authenticate)
 
 packageReviewsRouter.get('/:slug/reviews', async (req, res, next) => {
   try {
-    const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
-    const rating = req.query.rating ? parseInt(String(req.query.rating), 10) : undefined
-    const currentUserId = req.principal?.userId
-
-    const result = await getPackageReviews(
-      String(req.params.slug),
-      { page, limit, rating },
-      currentUserId,
-    )
+    const query = packageReviewsQuerySchema.parse(req.query)
+    const result = await getPackageReviews(String(req.params.slug), query, req.principal?.userId)
     res.json(result)
   } catch (err) {
     next(err)
   }
 })
 
-packageReviewsRouter.post('/:slug/reviews', requireAuth, async (req, res, next) => {
+packageReviewsRouter.post('/:slug/reviews', requireVerifiedCustomer, async (req, res, next) => {
   try {
     const principal = getPrincipal(req)
     const input = createReviewBodySchema.parse(req.body)
@@ -98,20 +92,7 @@ adminReviewsRouter.use(authenticate, requireSuperAdmin)
 
 adminReviewsRouter.get('/', async (req, res, next) => {
   try {
-    const page = req.query.page ? parseInt(String(req.query.page), 10) : 1
-    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20
-    const rating = req.query.rating ? parseInt(String(req.query.rating), 10) : undefined
-    const status = req.query.status as ReviewStatus | undefined
-
-    const result = await listAdminReviews({
-      q: req.query.q as string | undefined,
-      destinationId: req.query.destinationId as string | undefined,
-      packageId: req.query.packageId as string | undefined,
-      rating,
-      status,
-      page,
-      limit,
-    })
+    const result = await listAdminReviews(adminReviewsQuerySchema.parse(req.query))
     res.json(result)
   } catch (err) {
     next(err)

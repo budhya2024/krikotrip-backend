@@ -9,10 +9,30 @@ export const reviewCreatedBySchema = z.enum(['customer', 'admin'])
 
 export const createReviewBodySchema = z.object({
   rating: z.coerce.number().int().min(1).max(5),
-  comment: z.string().min(5).max(4000),
-  title: z.string().max(200).optional().nullable(),
+  comment: z.string().trim().min(10, 'Write at least 10 characters').max(4000),
+  title: z.string().trim().max(200).optional().nullable(),
   tripType: reviewTripTypeSchema.optional().nullable(),
-  authorLocation: z.string().max(150).optional().nullable(),
+  authorLocation: z.string().trim().max(150).optional().nullable(),
+})
+
+export const packageReviewsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+})
+
+export const testimonialsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(30).default(10),
+})
+
+export const adminReviewsQuerySchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  destinationId: z.string().uuid().optional(),
+  packageId: z.string().uuid().optional(),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+  status: reviewStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 })
 
 export const adminCreateReviewBodySchema = z.object({
@@ -87,6 +107,7 @@ export const testimonialItemSchema = z.object({
   comment: z.string(),
   title: z.string().nullable(),
   tripType: reviewTripTypeSchema.nullable(),
+  verifiedBooking: z.boolean(),
   createdAt: z.string(),
 })
 

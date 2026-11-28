@@ -29904,6 +29904,9 @@
                               }
                             ]
                           },
+                          "verifiedBooking": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string"
                           }
@@ -29921,6 +29924,7 @@
                           "comment",
                           "title",
                           "tripType",
+                          "verifiedBooking",
                           "createdAt"
                         ],
                         "additionalProperties": false
