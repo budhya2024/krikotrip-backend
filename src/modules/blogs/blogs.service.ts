@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   ilike,
+  isNotNull,
   isNull,
   lte,
   ne,
@@ -21,10 +22,12 @@ import {
 import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
+import { goesLiveLater, normalizeBlogTerms, resolveBlogPublishedAt, scheduledWithoutDate } from './blogs.policy'
 import { AppError } from '@/shared/errors'
-import { slugify } from '@/shared/slug'
+import { releasedSlug, slugify } from '@/shared/slug'
 import type {
   AdminBlogCategory,
+  BlogStatus,
   AdminBlogDetail,
   AdminBlogListItem,
   CreateBlogCategoryInput,
@@ -63,6 +66,19 @@ const resolveMediaUrl = (
     return publicObjectUrl(objectKey)
   }
   return externalUrl ?? ''
+}
+
+const announceBlogChange = async (tags: string[], status: BlogStatus, publishedAt: Date | null) => {
+  await contentChanged(tags)
+  if (goesLiveLater(status, publishedAt, new Date())) {
+    await contentChanged(tags, { notBefore: publishedAt })
+  }
+}
+
+const assertPublishable = (status: BlogStatus, publishedAt: Date | null) => {
+  if (scheduledWithoutDate(status, publishedAt)) {
+    throw new AppError('BAD_REQUEST', 'Choose a publish date for a scheduled article')
+  }
 }
 
 export const listPublicBlogCategories = async (): Promise<PublicBlogCategory[]> => {
@@ -264,11 +280,18 @@ export const deleteBlogCategory = async (
     .from(blogPosts)
     .where(and(eq(blogPosts.categoryId, id), isNull(blogPosts.deletedAt)))
 
-  if ((postUsage?.count ?? 0) > 0) {
-    throw new AppError('BAD_REQUEST', 'Cannot delete category with associated blog articles')
+  const articleCount = postUsage?.count ?? 0
+  if (articleCount > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `This category still has ${articleCount} article${articleCount === 1 ? '' : 's'}. Move or delete them before deleting the category.`,
+    )
   }
 
   await db.transaction(async (tx) => {
+    await tx
+      .delete(blogPosts)
+      .where(and(eq(blogPosts.categoryId, id), isNotNull(blogPosts.deletedAt)))
     await tx.delete(blogCategories).where(eq(blogCategories.id, id))
 
     await auditLog(tx, {
@@ -677,7 +700,14 @@ export const incrementBlogViews = async (
     .set({
       viewsCount: sql`${blogPosts.viewsCount} + 1`,
     })
-    .where(and(eq(blogPosts.slug, slug), isNull(blogPosts.deletedAt)))
+    .where(
+      and(
+        eq(blogPosts.slug, slug),
+        isNull(blogPosts.deletedAt),
+        or(eq(blogPosts.status, 'published'), eq(blogPosts.status, 'scheduled')),
+        lte(blogPosts.publishedAt, new Date()),
+      ),
+    )
     .returning({ viewsCount: blogPosts.viewsCount })
 
   if (!updated) {
@@ -721,6 +751,8 @@ export const listAdminBlogs = async (
       ilike(blogPosts.title, searchPattern),
       ilike(blogPosts.slug, searchPattern),
       ilike(blogPosts.authorName, searchPattern),
+      ilike(blogPosts.excerpt, searchPattern),
+      sql`array_to_string(${blogPosts.tags}, ' ') ilike ${searchPattern}`,
     )
     if (searchFilter) {
       conditions.push(searchFilter)
@@ -977,11 +1009,9 @@ export const createBlogPost = async (
   }
 
   const readTimeMinutes = calculateReadTime(input.contentMarkdown)
-  const publishedAt = input.publishedAt
-    ? new Date(input.publishedAt)
-    : input.status === 'published'
-    ? new Date()
-    : null
+  const status = input.status ?? 'draft'
+  const publishedAt = resolveBlogPublishedAt(status, input.publishedAt, null, new Date())
+  assertPublishable(status, publishedAt)
 
   const result = await db.transaction(async (tx) => {
     const [inserted] = await tx
@@ -997,17 +1027,17 @@ export const createBlogPost = async (
         destinationId: input.destinationId ?? null,
         locationLabel: input.locationLabel ?? null,
         badgeLabel: input.badgeLabel ?? null,
-        tags: input.tags ?? [],
+        tags: normalizeBlogTerms(input.tags ?? []),
         authorName: input.authorName ?? 'Admin',
         authorRole: input.authorRole ?? 'Editor',
         authorAvatarMediaId: input.authorAvatarMediaId ?? null,
         readTimeMinutes,
-        status: input.status ?? 'draft',
+        status,
         publishedAt,
         seoTitle: input.seoTitle ?? null,
         metaDescription: input.metaDescription ?? null,
         canonicalUrl: input.canonicalUrl ?? null,
-        focusKeywords: input.focusKeywords ?? [],
+        focusKeywords: normalizeBlogTerms(input.focusKeywords ?? []),
       })
       .returning()
 
@@ -1030,7 +1060,7 @@ export const createBlogPost = async (
     return inserted
   })
 
-  await contentChanged(['blogs', `blog:${result.slug}`])
+  await announceBlogChange(['blogs', `blog:${result.slug}`], status, publishedAt)
 
   return getAdminBlogById(result.id)
 }
@@ -1105,14 +1135,9 @@ export const updateBlogPost = async (
   }
 
   const readTimeMinutes = calculateReadTime(input.contentMarkdown)
-  const publishedAt =
-    input.publishedAt !== undefined
-      ? input.publishedAt
-        ? new Date(input.publishedAt)
-        : null
-      : input.status === 'published' && !existing.publishedAt
-      ? new Date()
-      : existing.publishedAt
+  const status = input.status ?? existing.status
+  const publishedAt = resolveBlogPublishedAt(status, input.publishedAt, existing.publishedAt, new Date())
+  assertPublishable(status, publishedAt)
 
   await db.transaction(async (tx) => {
     const [updated] = await tx
@@ -1128,17 +1153,17 @@ export const updateBlogPost = async (
         destinationId: input.destinationId ?? null,
         locationLabel: input.locationLabel ?? null,
         badgeLabel: input.badgeLabel ?? null,
-        tags: input.tags ?? [],
+        tags: normalizeBlogTerms(input.tags ?? []),
         authorName: input.authorName ?? 'Admin',
         authorRole: input.authorRole ?? 'Editor',
         authorAvatarMediaId: input.authorAvatarMediaId ?? null,
         readTimeMinutes,
-        status: input.status ?? existing.status,
+        status,
         publishedAt,
         seoTitle: input.seoTitle ?? null,
         metaDescription: input.metaDescription ?? null,
         canonicalUrl: input.canonicalUrl ?? null,
-        focusKeywords: input.focusKeywords ?? [],
+        focusKeywords: normalizeBlogTerms(input.focusKeywords ?? []),
         updatedAt: new Date(),
       })
       .where(eq(blogPosts.id, id))
@@ -1164,7 +1189,7 @@ export const updateBlogPost = async (
     })
   })
 
-  await contentChanged(['blogs', `blog:${existing.slug}`, `blog:${slug}`])
+  await announceBlogChange(['blogs', `blog:${existing.slug}`, `blog:${slug}`], status, publishedAt)
 
   return getAdminBlogById(id)
 }
@@ -1184,14 +1209,8 @@ export const patchBlogPostStatus = async (
     throw new AppError('NOT_FOUND', 'Blog article not found')
   }
 
-  const publishedAt =
-    input.publishedAt !== undefined
-      ? input.publishedAt
-        ? new Date(input.publishedAt)
-        : null
-      : input.status === 'published' && !existing.publishedAt
-      ? new Date()
-      : existing.publishedAt
+  const publishedAt = resolveBlogPublishedAt(input.status, input.publishedAt, existing.publishedAt, new Date())
+  assertPublishable(input.status, publishedAt)
 
   await db.transaction(async (tx) => {
     const [updated] = await tx
@@ -1224,7 +1243,7 @@ export const patchBlogPostStatus = async (
     })
   })
 
-  await contentChanged(['blogs', `blog:${existing.slug}`])
+  await announceBlogChange(['blogs', `blog:${existing.slug}`], input.status, publishedAt)
 
   return getAdminBlogById(id)
 }
@@ -1247,6 +1266,7 @@ export const deleteBlogPost = async (
     await tx
       .update(blogPosts)
       .set({
+        slug: releasedSlug(existing.slug, existing.id),
         deletedAt: new Date(),
         updatedAt: new Date(),
       })

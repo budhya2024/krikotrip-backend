@@ -18,7 +18,7 @@ import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
-import { slugify } from '@/shared/slug'
+import { releasedSlug, slugify } from '@/shared/slug'
 import { buildAdminPackageFacets, type AdminPackageFacets } from './packages.policy'
 
 const equalsIgnoreCase = (column: AnyPgColumn, value: string): SQL => sql`lower(${column}) = lower(${value})`
@@ -1618,6 +1618,7 @@ export const softDeletePackage = async (
   await db
     .update(tourPackages)
     .set({
+      slug: releasedSlug(pkg.slug, pkg.id),
       deletedAt: new Date(),
       updatedAt: new Date(),
     })

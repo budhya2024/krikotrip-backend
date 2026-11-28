@@ -16,3 +16,8 @@ export const slugify = (value: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, maxSlugLength)
     .replace(/-+$/g, '')
+
+const releasedSlugPrefixLength = 90
+
+export const releasedSlug = (slug: string, id: string) =>
+  `${slug.slice(0, releasedSlugPrefixLength).replace(/-+$/g, '')}-deleted-${id.replace(/-/g, '').slice(-12)}`

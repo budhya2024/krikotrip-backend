@@ -1444,6 +1444,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -1496,8 +1497,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "focusKeywords": {
                     "default": [],
                     "items": {
+                      "maxLength": 100,
                       "type": "string",
                     },
+                    "maxItems": 20,
                     "type": "array",
                   },
                   "locationLabel": {
@@ -1563,8 +1566,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "tags": {
                     "default": [],
                     "items": {
+                      "maxLength": 50,
                       "type": "string",
                     },
+                    "maxItems": 20,
                     "type": "array",
                   },
                   "title": {
@@ -2437,6 +2442,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -2489,8 +2495,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "focusKeywords": {
                     "default": [],
                     "items": {
+                      "maxLength": 100,
                       "type": "string",
                     },
+                    "maxItems": 20,
                     "type": "array",
                   },
                   "locationLabel": {
@@ -2556,8 +2564,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "tags": {
                     "default": [],
                     "items": {
+                      "maxLength": 50,
                       "type": "string",
                     },
+                    "maxItems": 20,
                     "type": "array",
                   },
                   "title": {
@@ -24055,6 +24065,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -30442,7 +30453,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -30471,7 +30482,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -31152,7 +31163,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {
@@ -31181,7 +31192,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "format": "uri",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "type": "string",
                       },
                       {

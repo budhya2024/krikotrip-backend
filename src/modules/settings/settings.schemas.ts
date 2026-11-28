@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import { httpsUrlSchema } from '@/shared/link-url'
 
 export const homeStatItemSchema = z.object({
   id: z.string().optional(),
@@ -68,12 +69,6 @@ const displayPhoneSchema = z
   .string()
   .trim()
   .regex(/^\+?[0-9][0-9\s-]{5,19}$/, 'Use digits, spaces or hyphens, optionally starting with +')
-
-const httpsUrlSchema = z
-  .string()
-  .trim()
-  .url()
-  .refine((value) => value.startsWith('https://'), 'Must be an https:// URL')
 
 const socialLinksSchema = z
   .record(z.string().trim().min(1).max(30), z.string().trim())

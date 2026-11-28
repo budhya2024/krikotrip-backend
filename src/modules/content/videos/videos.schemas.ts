@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import { httpsUrlSchema } from '@/shared/link-url'
 
 export const publicVideoSchema = z.object({
   id: z.string().uuid(),
@@ -42,20 +43,13 @@ export const adminVideoDetailResponseSchema = z.object({
   data: adminVideoSchema,
 })
 
-const httpsMediaUrlSchema = z
-  .string()
-  .trim()
-  .max(1000)
-  .url()
-  .refine((value) => value.startsWith('https://'), 'Must be an https:// URL')
-
 export const createVideoBodySchema = z.object({
   title: z.string().trim().min(1).max(200),
   destinationId: z.string().uuid().nullable().optional(),
   videoMediaId: z.string().uuid().nullable().optional(),
-  videoUrl: httpsMediaUrlSchema.nullable().optional(),
+  videoUrl: httpsUrlSchema.nullable().optional(),
   thumbnailMediaId: z.string().uuid().nullable().optional(),
-  thumbnailUrl: httpsMediaUrlSchema.nullable().optional(),
+  thumbnailUrl: httpsUrlSchema.nullable().optional(),
   durationSeconds: z.number().int().positive().nullable().optional(),
   viewsLabel: z.string().trim().max(100).nullable().optional(),
   displayOrder: z.number().int().default(0),
@@ -66,9 +60,9 @@ export const updateVideoBodySchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   destinationId: z.string().uuid().nullable().optional(),
   videoMediaId: z.string().uuid().nullable().optional(),
-  videoUrl: httpsMediaUrlSchema.nullable().optional(),
+  videoUrl: httpsUrlSchema.nullable().optional(),
   thumbnailMediaId: z.string().uuid().nullable().optional(),
-  thumbnailUrl: httpsMediaUrlSchema.nullable().optional(),
+  thumbnailUrl: httpsUrlSchema.nullable().optional(),
   durationSeconds: z.number().int().positive().nullable().optional(),
   viewsLabel: z.string().trim().max(100).nullable().optional(),
   displayOrder: z.number().int().optional(),

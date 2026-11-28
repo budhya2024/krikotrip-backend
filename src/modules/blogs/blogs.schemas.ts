@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import { httpsUrlSchema } from '@/shared/link-url'
 import { slugSchema } from '@/shared/slug'
 
 export const blogStatusValues = ['draft', 'scheduled', 'published'] as const
@@ -181,7 +182,7 @@ export const createBlogPostBodySchema = z.object({
   destinationId: z.string().uuid().nullable().optional(),
   locationLabel: z.string().trim().max(200).nullable().optional(),
   badgeLabel: z.string().trim().max(100).nullable().optional(),
-  tags: z.array(z.string().trim()).default([]),
+  tags: z.array(z.string().trim().max(50)).max(20).default([]),
   authorName: z.string().trim().min(1).max(100).default('Admin'),
   authorRole: z.string().trim().min(1).max(100).default('Editor'),
   authorAvatarMediaId: z.string().uuid().nullable().optional(),
@@ -189,8 +190,8 @@ export const createBlogPostBodySchema = z.object({
   publishedAt: z.string().datetime().nullable().optional(),
   seoTitle: z.string().trim().max(200).nullable().optional(),
   metaDescription: z.string().trim().max(500).nullable().optional(),
-  canonicalUrl: z.string().trim().url().nullable().optional(),
-  focusKeywords: z.array(z.string().trim()).default([]),
+  canonicalUrl: httpsUrlSchema.nullable().optional(),
+  focusKeywords: z.array(z.string().trim().max(100)).max(20).default([]),
 })
 
 export const updateBlogPostBodySchema = createBlogPostBodySchema
@@ -200,6 +201,7 @@ export const patchBlogStatusBodySchema = z.object({
   publishedAt: z.string().datetime().nullable().optional(),
 })
 
+export type BlogStatus = z.infer<typeof blogStatusSchema>
 export type PublicBlogCategory = z.infer<typeof publicBlogCategorySchema>
 export type AdminBlogCategory = z.infer<typeof adminBlogCategorySchema>
 export type CreateBlogCategoryInput = z.infer<typeof createBlogCategoryBodySchema>

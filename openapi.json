@@ -10190,6 +10190,7 @@
                     "anyOf": [
                       {
                         "type": "string",
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -11940,7 +11941,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -11964,7 +11965,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -12444,7 +12445,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -12468,7 +12469,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000,
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -18006,9 +18007,11 @@
                   },
                   "tags": {
                     "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 50
                     }
                   },
                   "authorName": {
@@ -18082,6 +18085,7 @@
                     "anyOf": [
                       {
                         "type": "string",
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -18091,9 +18095,11 @@
                   },
                   "focusKeywords": {
                     "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 100
                     }
                   }
                 },
@@ -18898,9 +18904,11 @@
                   },
                   "tags": {
                     "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 50
                     }
                   },
                   "authorName": {
@@ -18974,6 +18982,7 @@
                     "anyOf": [
                       {
                         "type": "string",
+                        "maxLength": 2048,
                         "format": "uri"
                       },
                       {
@@ -18983,9 +18992,11 @@
                   },
                   "focusKeywords": {
                     "default": [],
+                    "maxItems": 20,
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 100
                     }
                   }
                 },

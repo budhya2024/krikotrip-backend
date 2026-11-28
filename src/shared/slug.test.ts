@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { slugify, slugSchema } from '@/shared/slug'
+import { releasedSlug, slugify, slugSchema } from '@/shared/slug'
 
 describe('slug', () => {
   test('creates url-safe slugs', () => {
@@ -18,5 +18,12 @@ describe('slug', () => {
     expect(slugSchema.safeParse('andaman-short-stay').success).toBe(true)
     expect(slugSchema.safeParse('Andaman Short').success).toBe(false)
     expect(slugSchema.safeParse('double--hyphen').success).toBe(false)
+  })
+
+  test('releases a deleted record slug as a different valid slug', () => {
+    const released = releasedSlug('kashmir-houseboat-guide', '01a220dc-48ef-7e94-833c-fa93484fe395')
+    expect(released).toBe('kashmir-houseboat-guide-deleted-fa93484fe395')
+    expect(slugSchema.safeParse(released).success).toBe(true)
+    expect(slugSchema.safeParse(releasedSlug('a'.repeat(120), '01a220dc-48ef-7e94-833c-fa93484fe395')).success).toBe(true)
   })
 })
