@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express'
-import { getPrincipal, requireSuperAdmin } from '@/middleware/authenticate'
+import { getPrincipal, requireSuperAdmin, authenticate } from '@/middleware/authenticate'
 import { couponValidateRateLimiter } from '@/middleware/rate-limit'
 import { sendData } from '@/shared/http'
 import {
@@ -28,6 +28,7 @@ const getAuditContext = (req: Request): AuditContext => ({
 })
 
 export const publicCouponsRouter = Router()
+publicCouponsRouter.use(authenticate)
 
 publicCouponsRouter.post('/validate', couponValidateRateLimiter, async (req, res, next) => {
   try {

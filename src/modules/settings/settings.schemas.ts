@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import { publicCouponSchema } from '@/modules/coupons/coupons.schemas'
 import { httpsUrlSchema } from '@/shared/link-url'
 
 export const homeStatItemSchema = z.object({
@@ -28,7 +29,7 @@ export const publicSettingsSchema = z.object({
   timezone: z.string(),
   socialLinks: z.record(z.string(), z.string()),
   homeStats: z.array(homeStatItemSchema),
-  publicCoupons: z.array(z.unknown()),
+  publicCoupons: z.array(publicCouponSchema),
   loyaltyDisplay: loyaltyDisplaySchema,
 })
 

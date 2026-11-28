@@ -10,6 +10,15 @@ export const couponAppliesToSchema = z.enum(couponAppliesToValues)
 export const couponRedemptionStatusValues = ['reserved', 'committed', 'released'] as const
 export const couponRedemptionStatusSchema = z.enum(couponRedemptionStatusValues)
 
+export const publicCouponSchema = z.object({
+  code: z.string(),
+  description: z.string().nullable(),
+  discountType: couponDiscountTypeSchema,
+  discountValue: z.number(),
+  maxDiscountPaise: z.number().int().nullable(),
+  minOrderPaise: z.number().int().nullable(),
+})
+
 export const validateCouponSchema = z.object({
   code: z.string().trim().min(1).max(50),
   packageSlug: z.string().trim().min(1),
@@ -70,6 +79,8 @@ export const couponRedemptionItemSchema = z.object({
   id: z.string().uuid(),
   couponId: z.string().uuid(),
   enquiryId: z.string().uuid().nullable(),
+  enquiryReference: z.string().nullable(),
+  customerName: z.string().nullable(),
   customerUserId: z.string().nullable(),
   discountPaise: z.number().int(),
   status: couponRedemptionStatusSchema,
@@ -86,8 +97,13 @@ export const couponRedemptionsResponseSchema = z.object({
   }),
 })
 
+const couponCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{3,30}$/, 'Use 3–30 letters, digits, hyphens or underscores')
+
 export const createCouponSchema = z.object({
-  code: z.string().trim().min(1).max(50),
+  code: couponCodeSchema,
   description: z.string().trim().max(500).optional().nullable(),
   discountType: couponDiscountTypeSchema,
   discountValue: z.coerce.number().positive(),
@@ -104,7 +120,7 @@ export const createCouponSchema = z.object({
 })
 
 export const updateCouponSchema = z.object({
-  code: z.string().trim().min(1).max(50).optional(),
+  code: couponCodeSchema.optional(),
   description: z.string().trim().max(500).nullable().optional(),
   discountType: couponDiscountTypeSchema.optional(),
   discountValue: z.coerce.number().positive().optional(),

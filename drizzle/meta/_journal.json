@@ -134,6 +134,13 @@
       "when": 1795848070442,
       "tag": "0018_release_deleted_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795864121178,
+      "tag": "0019_release_deleted_coupon_codes",
+      "breakpoints": true
     }
   ]
 }

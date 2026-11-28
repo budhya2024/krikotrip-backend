@@ -1,14 +1,32 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, gte, or, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, lte, gte, ne, or, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   couponPackages,
   couponRedemptions,
   coupons,
+  enquiries,
   tourPackages,
+  type InsertCoupon,
 } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
+import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
-import { evaluateCouponDiscount } from './coupon.policy'
+import { assertValidCouponRules, evaluateCouponDiscount } from './coupon.policy'
+
+const PUBLIC_COUPON_TAGS = ['settings']
+
+const releasedCouponCode = (code: string, id: string) => `${code}__DELETED_${id.replace(/-/g, '').slice(-12).toUpperCase()}`
+
+const assertPackagesExist = async (packageIds: string[]) => {
+  if (packageIds.length === 0) return
+  const found = await db
+    .select({ id: tourPackages.id })
+    .from(tourPackages)
+    .where(and(inArray(tourPackages.id, packageIds), isNull(tourPackages.deletedAt)))
+  if (found.length !== new Set(packageIds).size) {
+    throw new AppError('BAD_REQUEST', 'One or more selected packages no longer exist')
+  }
+}
 
 export interface AuditContext {
   ip?: string | undefined
@@ -71,6 +89,7 @@ export const validateCoupon = async (input: ValidateCouponInput) => {
         and(
           eq(couponRedemptions.couponId, coupon.id),
           eq(couponRedemptions.customerUserId, input.customerUserId),
+          ne(couponRedemptions.status, 'released'),
         ),
       )
     userRedemptionsCount = Number(countRes?.total ?? 0)
@@ -238,7 +257,19 @@ export const createAdminCoupon = async (
     throw new AppError('CONFLICT', `Coupon with code "${normalizedCode}" already exists`)
   }
 
-  return await db.transaction(async (tx) => {
+  const appliesTo = input.appliesTo ?? 'all'
+  const packageIds = appliesTo === 'selected_packages' ? (input.packageIds ?? []) : []
+  assertValidCouponRules({
+    discountType: input.discountType,
+    discountValue: input.discountValue,
+    validFrom: input.validFrom ? new Date(input.validFrom) : null,
+    validUntil: input.validUntil ? new Date(input.validUntil) : null,
+    appliesTo,
+    packageCount: packageIds.length,
+  })
+  await assertPackagesExist(packageIds)
+
+  const result = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(coupons)
       .values({
@@ -254,7 +285,7 @@ export const createAdminCoupon = async (
         perUserLimit: input.perUserLimit ?? null,
         isPublic: input.isPublic ?? false,
         isActive: input.isActive ?? true,
-        appliesTo: input.appliesTo ?? 'all',
+        appliesTo,
       })
       .returning()
 
@@ -262,9 +293,9 @@ export const createAdminCoupon = async (
       throw new AppError('INTERNAL', 'Failed to create coupon')
     }
 
-    if (input.appliesTo === 'selected_packages' && input.packageIds && input.packageIds.length > 0) {
+    if (packageIds.length > 0) {
       await tx.insert(couponPackages).values(
-        input.packageIds.map((packageId) => ({
+        packageIds.map((packageId) => ({
           couponId: created.id,
           packageId,
         })),
@@ -290,9 +321,12 @@ export const createAdminCoupon = async (
       validUntil: created.validUntil ? created.validUntil.toISOString() : null,
       createdAt: created.createdAt.toISOString(),
       updatedAt: created.updatedAt.toISOString(),
-      packageIds: input.packageIds ?? [],
+      packageIds,
     }
   })
+
+  await contentChanged(PUBLIC_COUPON_TAGS)
+  return result
 }
 
 export interface UpdateCouponInput {
@@ -343,8 +377,29 @@ export const updateAdminCoupon = async (
     }
   }
 
-  return await db.transaction(async (tx) => {
-    const updateValues: Record<string, unknown> = {
+  const appliesTo = input.appliesTo ?? existing.appliesTo
+  const existingPackageLinks = await db
+    .select({ packageId: couponPackages.packageId })
+    .from(couponPackages)
+    .where(eq(couponPackages.couponId, id))
+  const nextPackageIds =
+    appliesTo === 'selected_packages'
+      ? (input.packageIds ?? existingPackageLinks.map((link) => link.packageId))
+      : []
+  const pickDate = (value: string | null | undefined, current: Date | null) =>
+    value === undefined ? current : value ? new Date(value) : null
+  assertValidCouponRules({
+    discountType: input.discountType ?? existing.discountType,
+    discountValue: input.discountValue ?? Number(existing.discountValue),
+    validFrom: pickDate(input.validFrom, existing.validFrom),
+    validUntil: pickDate(input.validUntil, existing.validUntil),
+    appliesTo,
+    packageCount: nextPackageIds.length,
+  })
+  await assertPackagesExist(nextPackageIds)
+
+  const result = await db.transaction(async (tx) => {
+    const updateValues: Partial<InsertCoupon> = {
       updatedAt: new Date(),
     }
 
@@ -374,24 +429,15 @@ export const updateAdminCoupon = async (
       throw new AppError('INTERNAL', 'Failed to update coupon')
     }
 
-    if (input.packageIds !== undefined) {
-      await tx.delete(couponPackages).where(eq(couponPackages.couponId, id))
-      if (input.packageIds.length > 0) {
-        await tx.insert(couponPackages).values(
-          input.packageIds.map((packageId) => ({
-            couponId: id,
-            packageId,
-          })),
-        )
-      }
+    await tx.delete(couponPackages).where(eq(couponPackages.couponId, id))
+    if (nextPackageIds.length > 0) {
+      await tx.insert(couponPackages).values(
+        nextPackageIds.map((packageId) => ({
+          couponId: id,
+          packageId,
+        })),
+      )
     }
-
-    const currentPackageLinks = await tx
-      .select({ packageId: couponPackages.packageId })
-      .from(couponPackages)
-      .where(eq(couponPackages.couponId, id))
-
-    const packageIds = currentPackageLinks.map((l) => l.packageId)
 
     await auditLog(tx, {
       actorUserId: userId,
@@ -412,9 +458,12 @@ export const updateAdminCoupon = async (
       validUntil: updated.validUntil ? updated.validUntil.toISOString() : null,
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),
-      packageIds,
+      packageIds: nextPackageIds,
     }
   })
+
+  await contentChanged(PUBLIC_COUPON_TAGS)
+  return result
 }
 
 export const toggleAdminCouponActive = async (
@@ -446,6 +495,8 @@ export const deleteAdminCoupon = async (
     await tx
       .update(coupons)
       .set({
+        code: releasedCouponCode(existing.code, existing.id),
+        isActive: false,
         deletedAt: now,
         updatedAt: now,
       })
@@ -464,6 +515,7 @@ export const deleteAdminCoupon = async (
     })
   })
 
+  await contentChanged(PUBLIC_COUPON_TAGS)
   return { success: true }
 }
 
@@ -484,17 +536,24 @@ export const listCouponRedemptions = async (
   const totalPages = Math.ceil(total / limit) || 1
 
   const items = await db
-    .select()
+    .select({
+      redemption: couponRedemptions,
+      enquiryReference: enquiries.reference,
+      customerName: enquiries.customerName,
+    })
     .from(couponRedemptions)
+    .leftJoin(enquiries, eq(couponRedemptions.enquiryId, enquiries.id))
     .where(eq(couponRedemptions.couponId, couponId))
     .orderBy(desc(couponRedemptions.createdAt))
     .limit(limit)
     .offset(offset)
 
   return {
-    data: items.map((r) => ({
-      ...r,
-      createdAt: r.createdAt.toISOString(),
+    data: items.map((row) => ({
+      ...row.redemption,
+      enquiryReference: row.enquiryReference,
+      customerName: row.customerName,
+      createdAt: row.redemption.createdAt.toISOString(),
     })),
     meta: {
       page,
@@ -524,6 +583,7 @@ export const getActivePublicCoupons = async () => {
         isNull(coupons.deletedAt),
         or(isNull(coupons.validFrom), lte(coupons.validFrom, now)),
         or(isNull(coupons.validUntil), gte(coupons.validUntil, now)),
+        or(isNull(coupons.usageLimit), lt(coupons.usedCount, coupons.usageLimit)),
       ),
     )
     .orderBy(asc(coupons.createdAt))

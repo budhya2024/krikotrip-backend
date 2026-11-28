@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { couponPackages, couponRedemptions, coupons, tourPackages } from '@/db/schema'
+import { couponPackages, couponRedemptions, coupons, revalidationOutbox, tourPackages } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
 import {
   asAdmin,
@@ -175,5 +175,119 @@ describe('Coupons module (M11-B1)', () => {
     expect(res.status).toBe(200)
     expect(res.body.data.publicCoupons).toBeInstanceOf(Array)
     expect(res.body.data.publicCoupons.length).toBeGreaterThanOrEqual(1)
+  }, 30000)
+
+  it('rejects invalid coupon rules', async () => {
+    const admin = await asAdmin()
+    const base = { discountType: 'percent', discountValue: 10, appliesTo: 'all' }
+    const create = (body: Record<string, unknown>) =>
+      request.post('/api/v1/admin/coupons').set(admin).send({ code: `RULE${Date.now()}`, ...base, ...body })
+
+    expect((await create({ discountValue: 150 })).status).toBe(400)
+    expect((await create({ code: 'bad code!' })).status).toBe(400)
+    expect(
+      (await create({ validFrom: '2027-03-01T00:00:00.000Z', validUntil: '2027-02-01T00:00:00.000Z' })).status,
+    ).toBe(400)
+    const noPackages = await create({ appliesTo: 'selected_packages', packageIds: [] })
+    expect(noPackages.status).toBe(400)
+    expect(noPackages.body.error.message).toContain('at least one package')
+    const missingPackage = await create({
+      appliesTo: 'selected_packages',
+      packageIds: ['01a1ff00-0000-7000-8000-00000000dead'],
+    })
+    expect(missingPackage.status).toBe(400)
+
+    const created = await create({})
+    expect(created.status).toBe(201)
+    createdCouponIds.push(created.body.data.id)
+    const switchToPercentOver100 = await request
+      .put(`/api/v1/admin/coupons/${created.body.data.id}`)
+      .set(admin)
+      .send({ discountValue: 120 })
+    expect(switchToPercentOver100.status).toBe(400)
+  }, 30000)
+
+  it('refreshes the site when public coupons change and hides exhausted ones', async () => {
+    const admin = await asAdmin()
+    const code = `PUB${Date.now()}`
+    const created = await request
+      .post('/api/v1/admin/coupons')
+      .set(admin)
+      .send({ code, discountType: 'percent', discountValue: 5, isPublic: true, usageLimit: 1 })
+    expect(created.status).toBe(201)
+    createdCouponIds.push(created.body.data.id)
+
+    const [outboxRow] = await db
+      .select({ tags: revalidationOutbox.tags })
+      .from(revalidationOutbox)
+      .orderBy(desc(revalidationOutbox.createdAt))
+      .limit(1)
+    expect(outboxRow?.tags).toContain('settings')
+
+    const listed = await request.get('/api/v1/site/settings').set(asGuest())
+    const publicCoupon = listed.body.data.publicCoupons.find((coupon: { code: string }) => coupon.code === code)
+    expect(publicCoupon).toEqual({
+      code,
+      description: null,
+      discountType: 'percent',
+      discountValue: 5,
+      maxDiscountPaise: null,
+      minOrderPaise: null,
+    })
+
+    await db.update(coupons).set({ usedCount: 1 }).where(eq(coupons.id, created.body.data.id))
+    const exhausted = await request.get('/api/v1/site/settings').set(asGuest())
+    expect(exhausted.body.data.publicCoupons.some((coupon: { code: string }) => coupon.code === code)).toBe(false)
+  }, 30000)
+
+  it('lets a deleted coupon code be reused', async () => {
+    const admin = await asAdmin()
+    const code = `REUSE${Date.now()}`
+    const first = await request
+      .post('/api/v1/admin/coupons')
+      .set(admin)
+      .send({ code, discountType: 'fixed', discountValue: 100 })
+    expect(first.status).toBe(201)
+    createdCouponIds.push(first.body.data.id)
+    expect((await request.delete(`/api/v1/admin/coupons/${first.body.data.id}`).set(admin)).status).toBe(200)
+
+    const second = await request
+      .post('/api/v1/admin/coupons')
+      .set(admin)
+      .send({ code, discountType: 'fixed', discountValue: 200 })
+    expect(second.status).toBe(201)
+    createdCouponIds.push(second.body.data.id)
+    expect(second.body.data.code).toBe(code)
+  }, 30000)
+
+  it('ignores released redemptions for the per-user limit and shows enquiry details', async () => {
+    if (!testPackageSlug) return
+    const admin = await asAdmin()
+    const customerUserId = '01a1ff00-0000-7000-8000-000000000301'
+    const code = `ONCE${Date.now()}`
+    const created = await request
+      .post('/api/v1/admin/coupons')
+      .set(admin)
+      .send({ code, discountType: 'percent', discountValue: 5, perUserLimit: 1 })
+    expect(created.status).toBe(201)
+    const couponId = created.body.data.id
+    createdCouponIds.push(couponId)
+
+    await db.insert(couponRedemptions).values({
+      couponId,
+      customerUserId,
+      discountPaise: 1000,
+      status: 'released',
+    })
+    const validateRes = await request
+      .post('/api/v1/coupons/validate')
+      .set(await asCustomer({ userId: customerUserId }))
+      .send({ code, packageSlug: testPackageSlug, travellers: 1 })
+    expect(validateRes.status).toBe(200)
+
+    const redemptionsRes = await request.get(`/api/v1/admin/coupons/${couponId}/redemptions`).set(admin)
+    expect(redemptionsRes.status).toBe(200)
+    expect(redemptionsRes.body.data[0]).toHaveProperty('enquiryReference', null)
+    expect(redemptionsRes.body.data[0]).toHaveProperty('customerName', null)
   }, 30000)
 })
