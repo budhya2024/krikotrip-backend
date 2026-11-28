@@ -1,10 +1,8 @@
 import crypto from 'crypto'
 import { and, count, desc, eq, ilike, type SQL } from 'drizzle-orm'
 import { db } from '@/db/client'
-import {
-  newsletterSubscribers,
-  type NewsletterSubscriber,
-} from '@/db/schema'
+import { newsletterSubscribers } from '@/db/schema'
+import type { NewsletterStatusFilter } from './newsletter.schemas'
 
 export interface SubscribeInput {
   email: string
@@ -13,8 +11,7 @@ export interface SubscribeInput {
 }
 
 export interface UnsubscribeInput {
-  token?: string | undefined
-  email?: string | undefined
+  token: string
 }
 
 export const subscribeNewsletter = async (
@@ -67,35 +64,16 @@ export const subscribeNewsletter = async (
 export const unsubscribeNewsletter = async (
   input: UnsubscribeInput,
 ): Promise<{ success: boolean; message: string }> => {
-  const conditions: SQL[] = []
-
-  if (input.token && input.token.trim().length > 0) {
-    conditions.push(eq(newsletterSubscribers.unsubscribeToken, input.token.trim()))
-  } else if (input.email && input.email.trim().length > 0) {
-    conditions.push(
-      eq(newsletterSubscribers.email, input.email.trim().toLowerCase()),
+  const now = new Date()
+  await db
+    .update(newsletterSubscribers)
+    .set({ status: 'unsubscribed', unsubscribedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(newsletterSubscribers.unsubscribeToken, input.token),
+        eq(newsletterSubscribers.status, 'subscribed'),
+      ),
     )
-  }
-
-  if (conditions.length > 0) {
-    const [existing] = await db
-      .select()
-      .from(newsletterSubscribers)
-      .where(and(...conditions))
-      .limit(1)
-
-    if (existing && existing.status === 'subscribed') {
-      const now = new Date()
-      await db
-        .update(newsletterSubscribers)
-        .set({
-          status: 'unsubscribed',
-          unsubscribedAt: now,
-          updatedAt: now,
-        })
-        .where(eq(newsletterSubscribers.id, existing.id))
-    }
-  }
 
   return {
     success: true,
@@ -105,7 +83,7 @@ export const unsubscribeNewsletter = async (
 
 export interface ListNewsletterSubscribersOptions {
   q?: string | undefined
-  status?: string | undefined
+  status?: NewsletterStatusFilter
   page?: number | undefined
   limit?: number | undefined
 }
@@ -120,12 +98,7 @@ export const listNewsletterSubscribers = async (
   const conditions: SQL[] = []
 
   if (options.status && options.status !== 'all') {
-    conditions.push(
-      eq(
-        newsletterSubscribers.status,
-        options.status as NewsletterSubscriber['status'],
-      ),
-    )
+    conditions.push(eq(newsletterSubscribers.status, options.status))
   }
 
   if (options.q && options.q.trim().length > 0) {
@@ -145,7 +118,16 @@ export const listNewsletterSubscribers = async (
   const totalPages = Math.ceil(total / limit) || 1
 
   const items = await db
-    .select()
+    .select({
+      id: newsletterSubscribers.id,
+      email: newsletterSubscribers.email,
+      status: newsletterSubscribers.status,
+      source: newsletterSubscribers.source,
+      subscribedAt: newsletterSubscribers.subscribedAt,
+      unsubscribedAt: newsletterSubscribers.unsubscribedAt,
+      createdAt: newsletterSubscribers.createdAt,
+      updatedAt: newsletterSubscribers.updatedAt,
+    })
     .from(newsletterSubscribers)
     .where(whereClause)
     .orderBy(desc(newsletterSubscribers.subscribedAt))
@@ -171,16 +153,11 @@ export const listNewsletterSubscribers = async (
   }
 }
 
-export const exportNewsletterSubscribersCsv = async (status?: string): Promise<string> => {
+export const exportNewsletterSubscribersCsv = async (status?: NewsletterStatusFilter): Promise<string> => {
   const conditions: SQL[] = []
 
   if (status && status !== 'all') {
-    conditions.push(
-      eq(
-        newsletterSubscribers.status,
-        status as NewsletterSubscriber['status'],
-      ),
-    )
+    conditions.push(eq(newsletterSubscribers.status, status))
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined
@@ -193,8 +170,8 @@ export const exportNewsletterSubscribersCsv = async (status?: string): Promise<s
 
   const escapeCsv = (str: string | null | undefined): string => {
     if (!str) return '""'
-    const clean = str.replace(/"/g, '""')
-    return `"${clean}"`
+    const formulaSafe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+    return `"${formulaSafe.replace(/"/g, '""')}"`
   }
 
   const header = ['Email', 'Status', 'Source', 'SubscribedAt', 'UnsubscribedAt'].join(',')

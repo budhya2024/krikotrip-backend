@@ -16,6 +16,7 @@ describe('Newsletter module (M10-B2)', () => {
   const testEmails = [
     'newsletter1@example.com',
     'newsletter2@example.com',
+    '+formula@example.com',
     'newsletter-honeypot@example.com',
   ]
 
@@ -102,7 +103,7 @@ describe('Newsletter module (M10-B2)', () => {
     expect(res.body.data.success).toBe(true)
   }, 30000)
 
-  it('unsubscribes a subscriber via token or email', async () => {
+  it('unsubscribes a subscriber via their private token only', async () => {
     const [subscriber] = await db
       .select()
       .from(newsletterSubscribers)
@@ -129,6 +130,33 @@ describe('Newsletter module (M10-B2)', () => {
 
     expect(updated?.status).toBe('unsubscribed')
     expect(updated?.unsubscribedAt).toBeDefined()
+
+    const byEmailRes = await request
+      .post('/api/v1/newsletter/unsubscribe')
+      .set(asGuest())
+      .send({ email: 'newsletter1@example.com' })
+    expect(byEmailRes.status).toBe(400)
+
+    const forgedTokenRes = await request
+      .post('/api/v1/newsletter/unsubscribe')
+      .set(asGuest())
+      .send({ token: 'not-a-real-token' })
+    expect(forgedTokenRes.status).toBe(400)
+  }, 30000)
+
+  it('rejects unsafe sources and never exposes unsubscribe tokens to the admin list', async () => {
+    const unsafeSourceRes = await request
+      .post('/api/v1/newsletter/subscriptions')
+      .set(asGuest())
+      .send({ email: 'newsletter3@example.com', source: '=HYPERLINK("https://evil.example")' })
+    expect(unsafeSourceRes.status).toBe(400)
+
+    const listRes = await request
+      .get('/api/v1/admin/newsletter-subscribers?q=newsletter1')
+      .set(await asAdmin())
+    expect(listRes.status).toBe(200)
+    expect(listRes.body.data.length).toBeGreaterThanOrEqual(1)
+    expect(listRes.body.data[0].unsubscribeToken).toBeUndefined()
   }, 30000)
 
   it('lists newsletter subscribers for admin with pagination', async () => {
@@ -159,5 +187,19 @@ describe('Newsletter module (M10-B2)', () => {
     expect(res.headers['content-disposition']).toContain('attachment')
     expect(res.text).toContain('Email,Status,Source,SubscribedAt,UnsubscribedAt')
     expect(res.text).toContain('newsletter2@example.com')
+  }, 30000)
+
+  it('neutralises spreadsheet formulas in the CSV export', async () => {
+    const subscribeRes = await request
+      .post('/api/v1/newsletter/subscriptions')
+      .set(asGuest())
+      .send({ email: '+formula@example.com' })
+    expect(subscribeRes.status).toBe(200)
+
+    const res = await request
+      .get('/api/v1/admin/newsletter-subscribers/export.csv')
+      .set(await asAdmin())
+    expect(res.text).toContain(`"'+formula@example.com"`)
+    expect(res.text).not.toContain(`"+formula@example.com"`)
   }, 30000)
 })

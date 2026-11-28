@@ -14976,9 +14976,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                             "type": "string",
                           },
-                          "unsubscribeToken": {
-                            "type": "string",
-                          },
                           "unsubscribedAt": {
                             "anyOf": [
                               {
@@ -15002,7 +14999,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "email",
                           "status",
                           "source",
-                          "unsubscribeToken",
                           "subscribedAt",
                           "unsubscribedAt",
                           "createdAt",
@@ -35160,7 +35156,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "type": "string",
                   },
                   "source": {
-                    "maxLength": 100,
+                    "pattern": "^[a-z0-9_]{1,50}$",
                     "type": "string",
                   },
                 },
@@ -35296,15 +35292,14 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "email": {
-                    "format": "email",
-                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
-                    "type": "string",
-                  },
                   "token": {
+                    "pattern": "^[a-f0-9]{48}$",
                     "type": "string",
                   },
                 },
+                "required": [
+                  "token",
+                ],
                 "type": "object",
               },
             },

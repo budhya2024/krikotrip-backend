@@ -3,13 +3,16 @@ import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 
 export const subscribeNewsletterSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
-  source: z.string().trim().max(100).optional(),
+  source: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]{1,50}$/, 'Source must be lowercase letters, digits or underscores')
+    .optional(),
   honeypot: z.string().optional(),
 })
 
 export const unsubscribeNewsletterSchema = z.object({
-  token: z.string().trim().optional(),
-  email: z.string().trim().toLowerCase().email().optional(),
+  token: z.string().trim().regex(/^[a-f0-9]{48}$/, 'Invalid unsubscribe link'),
 })
 
 export const newsletterSubscriberStatusValues = ['subscribed', 'unsubscribed'] as const
@@ -20,7 +23,6 @@ export const newsletterSubscriberItemSchema = z.object({
   email: z.string(),
   status: newsletterSubscriberStatusSchema,
   source: z.string().nullable(),
-  unsubscribeToken: z.string(),
   subscribedAt: z.string().datetime(),
   unsubscribedAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
@@ -33,6 +35,8 @@ export const listNewsletterSubscribersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 })
+
+export type NewsletterStatusFilter = z.infer<typeof listNewsletterSubscribersQuerySchema>['status']
 
 export const exportNewsletterCsvQuerySchema = z.object({
   status: z.enum([...newsletterSubscriberStatusValues, 'all']).optional(),

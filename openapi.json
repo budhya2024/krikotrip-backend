@@ -24861,7 +24861,7 @@
                   },
                   "source": {
                     "type": "string",
-                    "maxLength": 100
+                    "pattern": "^[a-z0-9_]{1,50}$"
                   },
                   "honeypot": {
                     "type": "string"
@@ -24925,14 +24925,13 @@
                 "type": "object",
                 "properties": {
                   "token": {
-                    "type": "string"
-                  },
-                  "email": {
                     "type": "string",
-                    "format": "email",
-                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    "pattern": "^[a-f0-9]{48}$"
                   }
                 },
+                "required": [
+                  "token"
+                ],
                 "additionalProperties": false
               }
             }
@@ -25025,9 +25024,6 @@
                               "null"
                             ]
                           },
-                          "unsubscribeToken": {
-                            "type": "string"
-                          },
                           "subscribedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -25061,7 +25057,6 @@
                           "email",
                           "status",
                           "source",
-                          "unsubscribeToken",
                           "subscribedAt",
                           "unsubscribedAt",
                           "createdAt",

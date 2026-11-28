@@ -27,7 +27,7 @@ publicNewsletterRouter.post('/subscriptions', publicFormRateLimiter, async (req,
   }
 })
 
-publicNewsletterRouter.post('/unsubscribe', async (req, res, next) => {
+publicNewsletterRouter.post('/unsubscribe', publicFormRateLimiter, async (req, res, next) => {
   try {
     const input = unsubscribeNewsletterSchema.parse(req.body)
     const result = await unsubscribeNewsletter(input)
