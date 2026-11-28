@@ -118,3 +118,24 @@ export const evaluateCouponDiscount = (
     minOrderPaise: coupon.minOrderPaise ?? null,
   }
 }
+
+export interface CouponRuleInput {
+  discountType: 'percent' | 'fixed'
+  discountValue: number
+  validFrom: Date | null
+  validUntil: Date | null
+  appliesTo: 'all' | 'selected_packages'
+  packageCount: number
+}
+
+export const assertValidCouponRules = (input: CouponRuleInput): void => {
+  if (input.discountType === 'percent' && input.discountValue > 100) {
+    throw new AppError('BAD_REQUEST', 'A percentage discount cannot exceed 100%')
+  }
+  if (input.validFrom && input.validUntil && input.validUntil <= input.validFrom) {
+    throw new AppError('BAD_REQUEST', 'Valid until must be after valid from')
+  }
+  if (input.appliesTo === 'selected_packages' && input.packageCount === 0) {
+    throw new AppError('BAD_REQUEST', 'Choose at least one package for a package-restricted coupon')
+  }
+}
