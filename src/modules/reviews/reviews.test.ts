@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   adminNotifications,
@@ -7,6 +7,7 @@ import {
   destinations,
   reviewHelpfulVotes,
   reviews,
+  revalidationOutbox,
   tourPackages,
 } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
@@ -203,30 +204,16 @@ describe('Reviews & Testimonials Module (M14-B1 to M14-B3)', () => {
     expect(res.body.error.code).toBe('CONFLICT')
   })
 
-  it('toggles helpful vote on review with authentication', async () => {
+  it('refuses helpful votes on reviews that are not public yet', async () => {
     const unauthRes = await request
       .post(`/api/v1/reviews/${customerReviewId}/helpful`)
       .set(asGuest())
-
     expect(unauthRes.status).toBe(401)
 
-    const voterAuth = await asCustomer({ userId: testCustomerUserId2 })
-
-    const vote1 = await request
+    const pendingVote = await request
       .post(`/api/v1/reviews/${customerReviewId}/helpful`)
-      .set(voterAuth)
-
-    expect(vote1.status).toBe(200)
-    expect(vote1.body.data.helpful).toBe(true)
-    expect(vote1.body.data.helpfulCount).toBe(1)
-
-    const vote2 = await request
-      .post(`/api/v1/reviews/${customerReviewId}/helpful`)
-      .set(voterAuth)
-
-    expect(vote2.status).toBe(200)
-    expect(vote2.body.data.helpful).toBe(false)
-    expect(vote2.body.data.helpfulCount).toBe(0)
+      .set(await asCustomer({ userId: testCustomerUserId2 }))
+    expect(pendingVote.status).toBe(404)
   })
 
   let adminCreatedReviewId: string
@@ -307,6 +294,77 @@ describe('Reviews & Testimonials Module (M14-B1 to M14-B3)', () => {
     expect(publicList.body.summary.ratingAvg).toBe('4.50')
     expect(publicList.body.summary.ratingDistribution['5']).toBe(1)
     expect(publicList.body.summary.ratingDistribution['4']).toBe(1)
+  })
+
+  it('toggles helpful votes once a review is public and counts them from the vote table', async () => {
+    const voterAuth = await asCustomer({ userId: testCustomerUserId2 })
+    const vote1 = await request.post(`/api/v1/reviews/${customerReviewId}/helpful`).set(voterAuth)
+    expect(vote1.status).toBe(200)
+    expect(vote1.body.data).toEqual({ helpful: true, helpfulCount: 1 })
+
+    const concurrent = await Promise.all([
+      request.post(`/api/v1/reviews/${customerReviewId}/helpful`).set(await asCustomer({ userId: testCustomerUserId })),
+      request.post(`/api/v1/reviews/${customerReviewId}/helpful`).set(await asCustomer({ userId: testCustomerUserId })),
+    ])
+    expect(concurrent.every((res) => res.status === 200)).toBe(true)
+
+    const vote2 = await request.post(`/api/v1/reviews/${customerReviewId}/helpful`).set(voterAuth)
+    expect(vote2.status).toBe(200)
+    expect(vote2.body.data.helpful).toBe(false)
+    const [stored] = await db.select({ helpfulCount: reviews.helpfulCount }).from(reviews).where(eq(reviews.id, customerReviewId))
+    expect(stored?.helpfulCount).toBe(vote2.body.data.helpfulCount)
+  })
+
+  it('counts only reviews shown on the package and refreshes the site', async () => {
+    const adminAuth = await asAdmin()
+    const hideFromPackage = await request
+      .patch(`/api/v1/admin/reviews/${customerReviewId}/status`)
+      .set(adminAuth)
+      .send({ status: 'approved', showOnPackage: false })
+    expect(hideFromPackage.status).toBe(200)
+
+    const toggleRes = await request
+      .patch(`/api/v1/admin/reviews/${adminCreatedReviewId}/status`)
+      .set(adminAuth)
+      .send({ status: 'hidden' })
+    expect(toggleRes.status).toBe(200)
+    const [outboxRow] = await db
+      .select({ tags: revalidationOutbox.tags })
+      .from(revalidationOutbox)
+      .orderBy(desc(revalidationOutbox.createdAt))
+      .limit(1)
+    expect(outboxRow?.tags).toEqual(expect.arrayContaining(['packages', `package:${testPackageSlug}`, 'testimonials']))
+
+    const restore = await request
+      .patch(`/api/v1/admin/reviews/${adminCreatedReviewId}/status`)
+      .set(adminAuth)
+      .send({ status: 'approved', showOnPackage: true, showOnHome: true })
+    expect(restore.status).toBe(200)
+
+    const publicList = await request.get(`/api/v1/packages/${testPackageSlug}/reviews`)
+    expect(publicList.body.summary.reviewsCount).toBe(publicList.body.meta.total)
+    expect(publicList.body.data.some((review: { id: string }) => review.id === customerReviewId)).toBe(false)
+
+    const showAgain = await request
+      .patch(`/api/v1/admin/reviews/${customerReviewId}/status`)
+      .set(adminAuth)
+      .send({ status: 'approved', showOnPackage: true })
+    expect(showAgain.status).toBe(200)
+
+    const testimonials = await request.get('/api/v1/testimonials')
+    const matched = testimonials.body.data.find((t: { id: string }) => t.id === adminCreatedReviewId)
+    expect(matched?.verifiedBooking).toBe(true)
+
+    expect((await request.get(`/api/v1/packages/${testPackageSlug}/reviews?page=abc`)).status).toBe(400)
+    expect((await request.get('/api/v1/admin/reviews?status=bogus').set(adminAuth)).status).toBe(400)
+  })
+
+  it('requires a verified email to post a review', async () => {
+    const res = await request
+      .post(`/api/v1/packages/${testPackageSlug}/reviews`)
+      .set(await asCustomer({ userId: '01a2ff00-0000-7000-8000-000000000299', emailVerified: false }))
+      .send({ rating: 5, comment: 'Unverified review attempt' })
+    expect(res.status).toBe(403)
   })
 
   it('allows super admin to reply to a review', async () => {

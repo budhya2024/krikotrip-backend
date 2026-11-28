@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
+  authUsers,
   customerProfiles,
   destinations,
   enquiries,
@@ -20,6 +21,7 @@ import {
   tourPackages,
 } from '@/db/schema'
 import { auditLog } from '@/modules/audit/audit.service'
+import { contentChanged } from '@/modules/content/content-change.service'
 import { notify } from '@/modules/notifications/notifications.service'
 import { AppError } from '@/shared/errors'
 import {
@@ -49,6 +51,7 @@ export const recomputePackageRatingAggregates = async (packageId: string) => {
       and(
         eq(reviews.packageId, packageId),
         eq(reviews.status, 'approved'),
+        eq(reviews.showOnPackage, true),
         isNull(reviews.deletedAt),
       ),
     )
@@ -56,7 +59,7 @@ export const recomputePackageRatingAggregates = async (packageId: string) => {
   const ratings = approvedRows.map((r) => r.rating)
   const aggs = calculatePackageRatingAggregates(ratings)
 
-  await db
+  const [updatedPackage] = await db
     .update(tourPackages)
     .set({
       ratingAvg: aggs.ratingAvg,
@@ -64,6 +67,11 @@ export const recomputePackageRatingAggregates = async (packageId: string) => {
       ratingDistribution: aggs.ratingDistribution,
     })
     .where(eq(tourPackages.id, packageId))
+    .returning({ slug: tourPackages.slug })
+
+  await contentChanged(
+    updatedPackage ? ['packages', `package:${updatedPackage.slug}`, 'testimonials'] : ['testimonials'],
+  )
 
   return aggs
 }
@@ -217,13 +225,16 @@ export const createCustomerReview = async (
 
   canCustomerReviewPackage(Boolean(existing))
 
-  const [profile] = await db
-    .select()
-    .from(customerProfiles)
-    .where(and(eq(customerProfiles.userId, customerUserId), isNull(customerProfiles.deletedAt)))
-    .limit(1)
+  const [[profile], [account]] = await Promise.all([
+    db
+      .select({ fullName: customerProfiles.fullName, location: customerProfiles.location })
+      .from(customerProfiles)
+      .where(and(eq(customerProfiles.userId, customerUserId), isNull(customerProfiles.deletedAt)))
+      .limit(1),
+    db.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, customerUserId)).limit(1),
+  ])
 
-  const authorName = profile?.fullName?.trim() || 'Valued Traveller'
+  const authorName = profile?.fullName?.trim() || account?.name?.trim() || 'Valued Traveller'
   const authorLocation = input.authorLocation?.trim() || profile?.location || null
 
   const [verifiedEnquiry] = await db
@@ -328,62 +339,44 @@ export const createCustomerReview = async (
 }
 
 export const toggleReviewHelpful = async (reviewId: string, voterUserId: string) => {
-  const [review] = await db
-    .select()
-    .from(reviews)
-    .where(and(eq(reviews.id, reviewId), isNull(reviews.deletedAt)))
-    .limit(1)
-
-  if (!review) {
-    throw new AppError('NOT_FOUND', 'Review not found')
-  }
-
-  const [existingVote] = await db
-    .select()
-    .from(reviewHelpfulVotes)
-    .where(
-      and(
-        eq(reviewHelpfulVotes.reviewId, reviewId),
-        eq(reviewHelpfulVotes.voterUserId, voterUserId),
-      ),
-    )
-    .limit(1)
-
-  let helpful: boolean
-  let newHelpfulCount: number
-
-  if (existingVote) {
-    await db
-      .delete(reviewHelpfulVotes)
+  return db.transaction(async (tx) => {
+    const [review] = await tx
+      .select({ id: reviews.id })
+      .from(reviews)
       .where(
         and(
-          eq(reviewHelpfulVotes.reviewId, reviewId),
-          eq(reviewHelpfulVotes.voterUserId, voterUserId),
+          eq(reviews.id, reviewId),
+          eq(reviews.status, 'approved'),
+          eq(reviews.showOnPackage, true),
+          isNull(reviews.deletedAt),
         ),
       )
-    newHelpfulCount = Math.max(0, review.helpfulCount - 1)
-    await db
-      .update(reviews)
-      .set({ helpfulCount: newHelpfulCount })
-      .where(eq(reviews.id, reviewId))
-    helpful = false
-  } else {
-    await db.insert(reviewHelpfulVotes).values({
-      reviewId,
-      voterUserId,
-    })
-    newHelpfulCount = review.helpfulCount + 1
-    await db
-      .update(reviews)
-      .set({ helpfulCount: newHelpfulCount })
-      .where(eq(reviews.id, reviewId))
-    helpful = true
-  }
+      .limit(1)
+      .for('update')
 
-  return {
-    helpful,
-    helpfulCount: newHelpfulCount,
-  }
+    if (!review) {
+      throw new AppError('NOT_FOUND', 'Review not found')
+    }
+
+    const removed = await tx
+      .delete(reviewHelpfulVotes)
+      .where(and(eq(reviewHelpfulVotes.reviewId, reviewId), eq(reviewHelpfulVotes.voterUserId, voterUserId)))
+      .returning({ reviewId: reviewHelpfulVotes.reviewId })
+
+    if (removed.length === 0) {
+      await tx.insert(reviewHelpfulVotes).values({ reviewId, voterUserId }).onConflictDoNothing()
+    }
+
+    const [counted] = await tx
+      .select({ total: count() })
+      .from(reviewHelpfulVotes)
+      .where(eq(reviewHelpfulVotes.reviewId, reviewId))
+    const helpfulCount = Number(counted?.total ?? 0)
+
+    await tx.update(reviews).set({ helpfulCount }).where(eq(reviews.id, reviewId))
+
+    return { helpful: removed.length === 0, helpfulCount }
+  })
 }
 
 export const getTestimonials = async (limitCount = 10) => {
@@ -405,6 +398,7 @@ export const getTestimonials = async (limitCount = 10) => {
         eq(reviews.showOnHome, true),
         isNull(reviews.deletedAt),
         isNull(tourPackages.deletedAt),
+        eq(tourPackages.status, 'published'),
       ),
     )
     .orderBy(desc(reviews.rating), desc(reviews.createdAt))
@@ -423,6 +417,7 @@ export const getTestimonials = async (limitCount = 10) => {
     comment: r.review.comment,
     title: r.review.title,
     tripType: r.review.tripType,
+    verifiedBooking: r.review.verifiedBooking,
     createdAt: r.review.createdAt.toISOString(),
   }))
 }

@@ -38148,6 +38148,9 @@ exports[`openapi matches openapi snapshot 1`] = `
                               },
                             ],
                           },
+                          "verifiedBooking": {
+                            "type": "boolean",
+                          },
                         },
                         "required": [
                           "id",
@@ -38162,6 +38165,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "comment",
                           "title",
                           "tripType",
+                          "verifiedBooking",
                           "createdAt",
                         ],
                         "type": "object",
