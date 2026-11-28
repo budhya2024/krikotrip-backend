@@ -6556,7 +6556,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "type": "string",
                           },
                           "email": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null",
+                            ],
                           },
                           "id": {
                             "format": "uuid",
@@ -6785,7 +6788,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": "string",
                         },
                         "email": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "id": {
                           "format": "uuid",
@@ -6819,6 +6825,78 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
+                        },
+                        "recentBookings": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "createdAt": {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string",
+                              },
+                              "estimatePaise": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "finalPricePaise": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string",
+                              },
+                              "packageTitle": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
+                              "reference": {
+                                "type": "string",
+                              },
+                              "status": {
+                                "enum": [
+                                  "new",
+                                  "pending",
+                                  "in_progress",
+                                  "confirmed",
+                                  "completed",
+                                  "cancelled",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "reference",
+                              "packageTitle",
+                              "status",
+                              "finalPricePaise",
+                              "estimatePaise",
+                              "createdAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
                         },
                         "recentTransactions": {
                           "items": {
@@ -6863,6 +6941,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "entryType": {
                                 "enum": [
                                   "reserve",
@@ -6895,6 +6979,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "customerUserId",
                               "enquiryId",
+                              "enquiryReference",
                               "entryType",
                               "points",
                               "balanceAfter",
@@ -6941,6 +7026,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "createdAt",
                         "updatedAt",
                         "recentTransactions",
+                        "recentBookings",
                       ],
                       "type": "object",
                     },
@@ -7025,8 +7111,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "type": "string",
                   },
                   "points": {
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
+                    "maximum": 1000000,
+                    "minimum": -1000000,
                     "type": "integer",
                   },
                 },
@@ -7068,7 +7154,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": "string",
                         },
                         "email": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "id": {
                           "format": "uuid",
@@ -7102,6 +7191,78 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
                           "type": "integer",
+                        },
+                        "recentBookings": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "createdAt": {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string",
+                              },
+                              "estimatePaise": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "finalPricePaise": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string",
+                              },
+                              "packageTitle": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
+                              "reference": {
+                                "type": "string",
+                              },
+                              "status": {
+                                "enum": [
+                                  "new",
+                                  "pending",
+                                  "in_progress",
+                                  "confirmed",
+                                  "completed",
+                                  "cancelled",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "id",
+                              "reference",
+                              "packageTitle",
+                              "status",
+                              "finalPricePaise",
+                              "estimatePaise",
+                              "createdAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
                         },
                         "recentTransactions": {
                           "items": {
@@ -7146,6 +7307,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "entryType": {
                                 "enum": [
                                   "reserve",
@@ -7178,6 +7345,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "customerUserId",
                               "enquiryId",
+                              "enquiryReference",
                               "entryType",
                               "points",
                               "balanceAfter",
@@ -7224,6 +7392,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "createdAt",
                         "updatedAt",
                         "recentTransactions",
+                        "recentBookings",
                       ],
                       "type": "object",
                     },
@@ -35055,6 +35224,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                               },
                             ],
                           },
+                          "enquiryReference": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
                           "entryType": {
                             "enum": [
                               "reserve",
@@ -35087,6 +35262,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "id",
                           "customerUserId",
                           "enquiryId",
+                          "enquiryReference",
                           "entryType",
                           "points",
                           "balanceAfter",
