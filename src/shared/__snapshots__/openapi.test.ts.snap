@@ -13368,42 +13368,6 @@ exports[`openapi matches openapi snapshot 1`] = `
           "204": {
             "description": "Gallery category deleted",
           },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Cannot delete category with associated items",
-          },
           "401": {
             "content": {
               "application/json": {
@@ -13475,6 +13439,42 @@ exports[`openapi matches openapi snapshot 1`] = `
               },
             },
             "description": "Gallery category not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Category still has photos",
           },
         },
         "security": undefined,

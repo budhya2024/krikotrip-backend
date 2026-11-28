@@ -292,8 +292,8 @@ registerRoute({
       description: 'Gallery category not found',
       schema: errorEnvelopeSchema,
     },
-    400: {
-      description: 'Cannot delete category with associated items',
+    409: {
+      description: 'Category still has photos',
       schema: errorEnvelopeSchema,
     },
     401: {
