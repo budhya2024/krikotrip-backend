@@ -4,13 +4,26 @@ export interface RenderedEmail {
   text: string
 }
 
+const htmlEntities: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+export const escapeHtml = (value: string | number): string =>
+  String(value).replace(/[&<>"']/g, (character) => htmlEntities[character] ?? character)
+
+const escapeMultiline = (value: string): string => escapeHtml(value).replace(/\n/g, '<br/>')
+
 const renderBaseLayout = (title: string, bodyContent: string): string => {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 0; }
     .container { max-width: 600px; margin: 30px auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
@@ -57,16 +70,16 @@ export const renderEmailTemplate = (
       const html = renderBaseLayout(
         subject,
         `
-        <p>Dear <strong>${name}</strong>,</p>
+        <p>Dear <strong>${escapeHtml(name)}</strong>,</p>
         <p>Thank you for reaching out to KrikoTrip! We have received your travel enquiry and our destination specialists are already working on crafting your custom itinerary.</p>
         <div class="card">
-          <p><strong>Enquiry Reference:</strong> ${ref}</p>
-          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
-          ${travellers ? `<p><strong>Travelers:</strong> ${travellers}</p>` : ''}
-          ${travelDate ? `<p><strong>Expected Travel Date:</strong> ${travelDate}</p>` : ''}
+          <p><strong>Enquiry Reference:</strong> ${escapeHtml(ref)}</p>
+          ${destination ? `<p><strong>Destination:</strong> ${escapeHtml(destination)}</p>` : ''}
+          ${travellers ? `<p><strong>Travelers:</strong> ${escapeHtml(travellers)}</p>` : ''}
+          ${travelDate ? `<p><strong>Expected Travel Date:</strong> ${escapeHtml(travelDate)}</p>` : ''}
         </div>
         <p>A member of our travel concierge team will contact you shortly with personalized options and pricing.</p>
-        <p><a href="${siteUrl}" class="btn">Visit KrikoTrip</a></p>
+        <p><a href="${escapeHtml(siteUrl)}" class="btn">Visit KrikoTrip</a></p>
         `,
       )
       const text = `Dear ${name},\n\nThank you for reaching out to KrikoTrip! We received your travel enquiry (${ref}).\n${destination ? `Destination: ${destination}\n` : ''}${travellers ? `Travelers: ${travellers}\n` : ''}\nOur team will contact you shortly with custom itinerary details.\n\nBest regards,\nKrikoTrip Team`
@@ -86,11 +99,11 @@ export const renderEmailTemplate = (
         `
         <p>A new customer travel enquiry has been submitted on the KrikoTrip platform.</p>
         <div class="card">
-          <p><strong>Reference:</strong> ${ref}</p>
-          <p><strong>Customer Name:</strong> ${customerName}</p>
-          <p><strong>Email:</strong> ${customerEmail}</p>
-          ${customerPhone ? `<p><strong>Phone:</strong> ${customerPhone}</p>` : ''}
-          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
+          <p><strong>Reference:</strong> ${escapeHtml(ref)}</p>
+          <p><strong>Customer Name:</strong> ${escapeHtml(customerName)}</p>
+          <p><strong>Email:</strong> ${escapeHtml(customerEmail)}</p>
+          ${customerPhone ? `<p><strong>Phone:</strong> ${escapeHtml(customerPhone)}</p>` : ''}
+          ${destination ? `<p><strong>Destination:</strong> ${escapeHtml(destination)}</p>` : ''}
         </div>
         <p>Please log in to the KrikoTrip Super Admin portal to review, assign, or respond to this enquiry.</p>
         `,
@@ -111,14 +124,14 @@ export const renderEmailTemplate = (
       const html = renderBaseLayout(
         subject,
         `
-        <p>Dear <strong>${name}</strong>,</p>
+        <p>Dear <strong>${escapeHtml(name)}</strong>,</p>
         <p>We are delighted to confirm your upcoming journey with KrikoTrip!</p>
         <div class="card">
-          <p><strong>Booking Reference:</strong> ${ref}</p>
-          <p><strong>Tour Package:</strong> ${pkg}</p>
-          ${destination ? `<p><strong>Destination:</strong> ${destination}</p>` : ''}
-          ${travelDate ? `<p><strong>Travel Date:</strong> ${travelDate}</p>` : ''}
-          ${price ? `<p><strong>Confirmed Price:</strong> ${price}</p>` : ''}
+          <p><strong>Booking Reference:</strong> ${escapeHtml(ref)}</p>
+          <p><strong>Tour Package:</strong> ${escapeHtml(pkg)}</p>
+          ${destination ? `<p><strong>Destination:</strong> ${escapeHtml(destination)}</p>` : ''}
+          ${travelDate ? `<p><strong>Travel Date:</strong> ${escapeHtml(travelDate)}</p>` : ''}
+          ${price ? `<p><strong>Confirmed Price:</strong> ${escapeHtml(price)}</p>` : ''}
         </div>
         <p>Your itinerary documents, driver vouchers, and hotel check-in details have been prepared. Please reach out if you have any questions before departure.</p>
         <p>Wishing you an unforgettable travel experience!</p>
@@ -138,9 +151,9 @@ export const renderEmailTemplate = (
       const html = renderBaseLayout(
         subject,
         `
-        <p>Dear <strong>${name}</strong>,</p>
-        <p>${replyMessage.replace(/\n/g, '<br/>')}</p>
-        ${originalMessage ? `<div class="card"><p><em>Your previous message:</em></p><p>${originalMessage.replace(/\n/g, '<br/>')}</p></div>` : ''}
+        <p>Dear <strong>${escapeHtml(name)}</strong>,</p>
+        <p>${escapeMultiline(replyMessage)}</p>
+        ${originalMessage ? `<div class="card"><p><em>Your previous message:</em></p><p>${escapeMultiline(originalMessage)}</p></div>` : ''}
         <p>Feel free to reply directly to this email if you need any additional assistance.</p>
         <p>Warm regards,<br/>KrikoTrip Support</p>
         `,
@@ -151,7 +164,7 @@ export const renderEmailTemplate = (
 
     default: {
       const subject = `[KrikoTrip] Notification`
-      const html = renderBaseLayout(subject, `<p>${JSON.stringify(payload)}</p>`)
+      const html = renderBaseLayout(subject, `<p>${escapeHtml(JSON.stringify(payload))}</p>`)
       const text = JSON.stringify(payload)
       return { subject, html, text }
     }

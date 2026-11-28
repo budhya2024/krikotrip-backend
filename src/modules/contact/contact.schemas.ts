@@ -1,21 +1,30 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
+import {
+  indianMobileIssue,
+  isValidPhoneForCountry,
+  personNameSchema,
+  phoneCountryCodeSchema,
+  phoneNumberSchema,
+} from '@/shared/validation'
 
 export const contactMessageStatusValues = ['unread', 'read', 'replied', 'archived'] as const
 export const contactMessageStatusSchema = z.enum(contactMessageStatusValues)
 
-export const createContactMessageSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  email: z.string().trim().toLowerCase().email().max(255),
-  phoneCountryCode: z.string().trim().default('+91'),
-  phone: z.string().trim().min(5).max(20),
-  subject: z.string().trim().min(2).max(200),
-  message: z.string().trim().min(5).max(5000),
-  consent: z.boolean().refine((val) => val === true, {
-    message: 'Consent is required',
-  }),
-  honeypot: z.string().optional(),
-})
+export const createContactMessageSchema = z
+  .object({
+    name: personNameSchema,
+    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(255),
+    phoneCountryCode: phoneCountryCodeSchema.default('+91'),
+    phone: phoneNumberSchema,
+    subject: z.string().trim().min(2, 'Subject is too short').max(200),
+    message: z.string().trim().min(10, 'Message should be at least 10 characters').max(5000),
+    consent: z.boolean().refine((val) => val === true, {
+      message: 'Consent is required',
+    }),
+    honeypot: z.string().optional(),
+  })
+  .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
 export const contactReplyItemSchema = z.object({
   id: z.string().uuid(),

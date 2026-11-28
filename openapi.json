@@ -20338,12 +20338,12 @@
                   },
                   "phoneCountryCode": {
                     "default": "+91",
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^\\+\\d{1,4}$"
                   },
                   "phone": {
                     "type": "string",
-                    "minLength": 5,
-                    "maxLength": 20
+                    "pattern": "^\\d{6,15}$"
                   },
                   "subject": {
                     "type": "string",
@@ -20352,7 +20352,7 @@
                   },
                   "message": {
                     "type": "string",
-                    "minLength": 5,
+                    "minLength": 10,
                     "maxLength": 5000
                   },
                   "consent": {

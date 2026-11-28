@@ -32719,7 +32719,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   },
                   "message": {
                     "maxLength": 5000,
-                    "minLength": 5,
+                    "minLength": 10,
                     "type": "string",
                   },
                   "name": {
@@ -32728,12 +32728,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "type": "string",
                   },
                   "phone": {
-                    "maxLength": 20,
-                    "minLength": 5,
+                    "pattern": "^\\d{6,15}$",
                     "type": "string",
                   },
                   "phoneCountryCode": {
                     "default": "+91",
+                    "pattern": "^\\+\\d{1,4}$",
                     "type": "string",
                   },
                   "subject": {

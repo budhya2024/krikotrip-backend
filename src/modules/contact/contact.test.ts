@@ -98,6 +98,38 @@ describe('Contact module (M10-B1 & M10-B3)', () => {
     expect(found).toBeUndefined()
   })
 
+  it('validates phone numbers per country and stores them normalised', async () => {
+    const base = {
+      name: 'Meera Nair',
+      email: 'meera.nair@example.com',
+      subject: 'Kerala backwaters trip',
+      message: 'Please share houseboat options for December.',
+      consent: true,
+    }
+    const send = (phoneCountryCode: string, phone: string) =>
+      request
+        .post('/api/v1/contact-messages')
+        .set(asGuest())
+        .set('Idempotency-Key', `idem-phone-${phoneCountryCode}-${phone}-${Date.now()}`)
+        .send({ ...base, phoneCountryCode, phone })
+
+    const invalidIndianRes = await send('+91', '12345 67890')
+    expect(invalidIndianRes.status).toBe(400)
+
+    const internationalRes = await send('+44', '7700 900123')
+    expect(internationalRes.status).toBe(201)
+    createdMessageIds.push(internationalRes.body.data.id)
+
+    const indianRes = await send('+91', '98765-43210')
+    expect(indianRes.status).toBe(201)
+    createdMessageIds.push(indianRes.body.data.id)
+    const [stored] = await db
+      .select({ phone: contactMessages.phone })
+      .from(contactMessages)
+      .where(eq(contactMessages.id, indianRes.body.data.id))
+    expect(stored?.phone).toBe('9876543210')
+  })
+
   it('creates contact message, stores hash, and triggers admin notification', async () => {
     const res = await request
       .post('/api/v1/contact-messages')
