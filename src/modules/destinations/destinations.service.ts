@@ -5,7 +5,7 @@ import { publicObjectUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
-import { slugify } from '@/shared/slug'
+import { releasedSlug, slugify } from '@/shared/slug'
 import type {
   AdminDestination,
   CreateDestinationInput,
@@ -357,6 +357,7 @@ export const deleteDestination = async (
   await db
     .update(destinations)
     .set({
+      slug: releasedSlug(existing.slug, existing.id),
       isActive: false,
       deletedAt: new Date(),
       updatedAt: new Date(),

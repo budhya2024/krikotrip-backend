@@ -2,7 +2,11 @@ import { db } from '@/db/client'
 import { revalidationOutbox } from '@/db/schema'
 import { logger } from '@/shared/logger'
 
-export const contentChanged = async (tags: string[]): Promise<void> => {
+interface ContentChangeOptions {
+  notBefore?: Date
+}
+
+export const contentChanged = async (tags: string[], options: ContentChangeOptions = {}): Promise<void> => {
   if (!tags || tags.length === 0) {
     return
   }
@@ -17,7 +21,7 @@ export const contentChanged = async (tags: string[]): Promise<void> => {
       tags: cleanedTags,
       status: 'pending',
       attempts: 0,
-      nextAttemptAt: new Date(),
+      nextAttemptAt: options.notBefore ?? new Date(),
     })
   } catch (error) {
     logger.error({ err: error, tags: cleanedTags }, 'Failed to enqueue revalidation outbox entry')

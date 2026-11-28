@@ -22,3 +22,10 @@ export const safeLinkUrlSchema = (allowedHosts: ReadonlySet<string>) =>
     .trim()
     .min(1)
     .refine((value) => isSafeLinkUrl(value, allowedHosts), 'Link must be a site path starting with / or an https link to an allowed domain')
+
+export const httpsUrlSchema = z
+  .string()
+  .trim()
+  .max(maxLinkLength)
+  .url()
+  .refine((value) => value.startsWith('https://'), 'Must be an https:// URL')

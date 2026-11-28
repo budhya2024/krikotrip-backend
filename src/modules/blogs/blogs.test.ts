@@ -230,4 +230,88 @@ describe('Blogs module (M8)', () => {
     const publicDeletedRes = await request.get(`/api/v1/blogs/${postSlug}`).set(asGuest())
     expect(publicDeletedRes.status).toBe(404)
   }, 30000)
+
+  it('enforces publish dates, tag cleanup, https canonical links and the category delete guard', async () => {
+    const admin = await asAdmin()
+    const basePayload = {
+      title: `Scheduling Rules Article ${runSuffix}`,
+      excerpt: 'Excerpt for scheduling rules.',
+      contentMarkdown: 'Body text for the scheduling rules article.',
+      coverMediaId: testMediaId,
+      categoryId: testCategoryId,
+    }
+
+    const scheduledWithoutDateRes = await request
+      .post('/api/v1/admin/blogs')
+      .set(admin)
+      .send({ ...basePayload, status: 'scheduled' })
+    expect(scheduledWithoutDateRes.status).toBe(400)
+    expect(scheduledWithoutDateRes.body.error.message).toContain('publish date')
+
+    const insecureCanonicalRes = await request
+      .post('/api/v1/admin/blogs')
+      .set(admin)
+      .send({ ...basePayload, canonicalUrl: 'http://example.com/article' })
+    expect(insecureCanonicalRes.status).toBe(400)
+
+    const goLiveAt = new Date(Date.now() + 2 * 60 * 60 * 1000)
+    const scheduledRes = await request
+      .post('/api/v1/admin/blogs')
+      .set(admin)
+      .send({ ...basePayload, status: 'scheduled', publishedAt: goLiveAt.toISOString(), tags: [' Kerala ', 'kerala', '', 'Houseboat'] })
+    expect(scheduledRes.status).toBe(201)
+    createdPostIds.push(scheduledRes.body.data.id)
+    expect(scheduledRes.body.data.tags).toEqual(['Kerala', 'Houseboat'])
+
+    const scheduledSlug = scheduledRes.body.data.slug
+    const hiddenRes = await request.get(`/api/v1/blogs/${scheduledSlug}`).set(asGuest())
+    expect(hiddenRes.status).toBe(404)
+    const hiddenViewRes = await request.post(`/api/v1/blogs/${scheduledSlug}/views`).set(asGuest())
+    expect(hiddenViewRes.status).toBe(404)
+
+    const [delayedRefresh] = await db
+      .select({ nextAttemptAt: revalidationOutbox.nextAttemptAt, tags: revalidationOutbox.tags })
+      .from(revalidationOutbox)
+      .orderBy(desc(revalidationOutbox.createdAt))
+      .limit(1)
+    expect(delayedRefresh?.tags).toContain(`blog:${scheduledSlug}`)
+    expect(delayedRefresh?.nextAttemptAt.getTime()).toBe(goLiveAt.getTime())
+
+    const publishWithoutDateRes = await request
+      .patch(`/api/v1/admin/blogs/${scheduledRes.body.data.id}/status`)
+      .set(admin)
+      .send({ status: 'published', publishedAt: null })
+    expect(publishWithoutDateRes.status).toBe(200)
+    expect(publishWithoutDateRes.body.data.publishedAt).not.toBeNull()
+    const visibleRes = await request.get(`/api/v1/blogs/${scheduledSlug}`).set(asGuest())
+    expect(visibleRes.status).toBe(200)
+
+    const categoryDeleteRes = await request
+      .delete(`/api/v1/admin/blog-categories/${testCategoryId}`)
+      .set(admin)
+    expect(categoryDeleteRes.status).toBe(409)
+    expect(categoryDeleteRes.body.error.message).toContain('still has 1 article')
+
+    const deleteScheduledRes = await request
+      .delete(`/api/v1/admin/blogs/${scheduledRes.body.data.id}`)
+      .set(admin)
+    expect(deleteScheduledRes.status).toBe(204)
+
+    const recreateRes = await request
+      .post('/api/v1/admin/blogs')
+      .set(admin)
+      .send({ ...basePayload, slug: scheduledSlug })
+    expect(recreateRes.status).toBe(201)
+    expect(recreateRes.body.data.slug).toBe(scheduledSlug)
+
+    const deleteRecreatedRes = await request
+      .delete(`/api/v1/admin/blogs/${recreateRes.body.data.id}`)
+      .set(admin)
+    expect(deleteRecreatedRes.status).toBe(204)
+
+    const emptiedCategoryDeleteRes = await request
+      .delete(`/api/v1/admin/blog-categories/${testCategoryId}`)
+      .set(admin)
+    expect(emptiedCategoryDeleteRes.status).toBe(204)
+  }, 30000)
 })
