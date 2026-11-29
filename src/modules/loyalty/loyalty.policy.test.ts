@@ -75,7 +75,16 @@ describe('Loyalty Policy (M12-B1)', () => {
 
     const deducted = applyLedgerEffect(700, 1300, 'adjust', -200)
     expect(deducted.balanceAfter).toBe(500)
-    expect(deducted.lifetimeAfter).toBe(1300)
+    expect(deducted.lifetimeAfter).toBe(1100)
+    expect(deducted.tierAfter).toBe('gold_explorer')
+
+    const correctedCredit = applyLedgerEffect(500, 1300, 'adjust', -500)
+    expect(correctedCredit.balanceAfter).toBe(0)
+    expect(correctedCredit.lifetimeAfter).toBe(800)
+    expect(correctedCredit.tierAfter).toBe('silver_explorer')
+
+    const deductedBelowLifetime = applyLedgerEffect(900, 300, 'adjust', -600)
+    expect(deductedBelowLifetime.lifetimeAfter).toBe(0)
 
     expect(() => applyLedgerEffect(100, 500, 'adjust', -500)).toThrow(
       'Cannot reduce points below 0',
