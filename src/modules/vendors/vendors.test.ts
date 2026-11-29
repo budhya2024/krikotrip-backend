@@ -456,6 +456,87 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
       expect(vendorRes.body.data.ratingAvg).toBe(5)
       expect(vendorRes.body.data.toursCompleted).toBe(1)
     })
+
+    it('links payouts only to completed tours of the vendor and locks settled payouts', async () => {
+      const auth = await asAdmin()
+      const payouts = (body: Record<string, unknown>) =>
+        request.post(`/api/v1/admin/vendors/${testVendorId}/payouts`).set(auth).send(body)
+
+      expect((await payouts({ amountPaise: 100000, status: 'failed' })).status).toBe(400)
+      expect((await payouts({ amountPaise: 3_000_000_000 })).status).toBe(400)
+      expect((await payouts({ amountPaise: 100000, enquiryId: '01a2ff00-0000-7000-8000-00000000dead' })).status).toBe(400)
+      expect((await payouts({ amountPaise: 100000, paidAt: new Date().toISOString() })).status).toBe(400)
+
+      const linked = await payouts({ amountPaise: 3000000, enquiryId: testEnquiryId })
+      expect(linked.status).toBe(201)
+      expect((await payouts({ amountPaise: 3000000, enquiryId: testEnquiryId })).status).toBe(409)
+
+      const payoutPath = `/api/v1/admin/vendors/${testVendorId}/payouts/${linked.body.data.id}`
+      expect((await request.patch(payoutPath).set(auth).send({})).status).toBe(400)
+      const paid = await request.patch(payoutPath).set(auth).send({ status: 'paid' })
+      expect(paid.status).toBe(200)
+      expect(paid.body.data.paidAt).not.toBeNull()
+      expect((await request.patch(payoutPath).set(auth).send({ amountPaise: 1 })).status).toBe(400)
+      expect((await request.patch(payoutPath).set(auth).send({ notes: 'Settled by bank transfer' })).status).toBe(200)
+
+      const tours = await request.get(`/api/v1/admin/vendors/${testVendorId}/completed-tours`).set(auth)
+      const tour = tours.body.data.find((item: { id: string }) => item.id === testEnquiryId)
+      expect(tour.payoutStatus).toBe('paid')
+    }, 30000)
+
+    it('validates territories, ids and empty updates, and requires active vendors for portal access', async () => {
+      const auth = await asAdmin()
+      const territories = await request
+        .put(`/api/v1/admin/vendors/${testVendorId}/territories`)
+        .set(auth)
+        .send({ destinationIds: [testDestinationId, testDestinationId] })
+      expect(territories.status).toBe(200)
+      const missingTerritory = await request
+        .put(`/api/v1/admin/vendors/${testVendorId}/territories`)
+        .set(auth)
+        .send({ destinationIds: ['01a2ff00-0000-7000-8000-00000000beef'] })
+      expect(missingTerritory.status).toBe(400)
+
+      expect((await request.patch(`/api/v1/admin/vendors/${testVendorId}`).set(auth).send({})).status).toBe(400)
+      expect((await request.get('/api/v1/admin/vendors/not-a-uuid').set(auth)).status).toBe(400)
+      expect(
+        (await request.get('/api/v1/admin/vendors/01a2ff00-0000-7000-8000-00000000beef/members').set(auth)).status,
+      ).toBe(404)
+
+      const suspended = await request.patch(`/api/v1/admin/vendors/${testVendorId}/status`).set(auth).send({ status: 'suspended' })
+      expect(suspended.status).toBe(200)
+      expect(suspended.body.data.portalAccess).toBe(false)
+      expect(
+        (await request.patch(`/api/v1/admin/vendors/${testVendorId}/portal-access`).set(auth).send({ portalAccess: true })).status,
+      ).toBe(400)
+      expect((await request.patch(`/api/v1/admin/vendors/${testVendorId}/status`).set(auth).send({ status: 'active' })).status).toBe(200)
+    }, 30000)
+
+    it('refuses to delete a vendor with open bookings', async () => {
+      const auth = await asAdmin()
+      const [openEnquiry] = await db
+        .insert(enquiries)
+        .values({
+          reference: `KT-2611-VND${Date.now().toString().slice(-3)}`,
+          source: 'package_booking',
+          customerName: 'Open Lead',
+          phoneCountryCode: '+91',
+          phone: '9811122244',
+          travellers: 1,
+          status: 'in_progress',
+          assignedVendorId: testVendorId,
+          vendorLeadStatus: 'accepted',
+        })
+        .returning()
+      if (!openEnquiry) throw new Error('Failed to create open enquiry')
+      createdEnquiryIds.push(openEnquiry.id)
+
+      const blocked = await request.delete(`/api/v1/admin/vendors/${testVendorId}`).set(auth)
+      expect(blocked.status).toBe(409)
+      expect(blocked.body.error.message).toContain('1 open booking')
+
+      await db.update(enquiries).set({ status: 'cancelled', cancelReason: 'Test cleanup' }).where(eq(enquiries.id, openEnquiry.id))
+    }, 30000)
   })
 
   describe('Vendor deletion', () => {

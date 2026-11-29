@@ -26177,7 +26177,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "enum": [
                       "pending_approval",
                       "active",
-                      "suspended",
                     ],
                     "type": "string",
                   },
@@ -28438,7 +28437,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "additionalProperties": false,
                 "properties": {
                   "amountPaise": {
-                    "maximum": 9007199254740991,
+                    "maximum": 1000000000,
                     "minimum": 1,
                     "type": "integer",
                   },
@@ -28494,8 +28493,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "pending",
                       "processing",
                       "paid",
-                      "failed",
-                      "cancelled",
                     ],
                     "type": "string",
                   },
@@ -28637,7 +28634,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "additionalProperties": false,
                 "properties": {
                   "amountPaise": {
-                    "maximum": 9007199254740991,
+                    "maximum": 1000000000,
                     "minimum": 1,
                     "type": "integer",
                   },

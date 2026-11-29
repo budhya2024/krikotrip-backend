@@ -7,6 +7,7 @@ import {
   ilike,
   inArray,
   isNull,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm'
@@ -30,7 +31,9 @@ import { auditLog } from '@/modules/audit/audit.service'
 import { AppError } from '@/shared/errors'
 import {
   assertValidCommission,
-  assertValidPayoutTransition,
+  assertPayoutEditable,
+  isActivePayoutStatus,
+  resolvePayoutPaidAt,
   assertValidTourRating,
   assertValidVendorTransition,
   calculateVendorRatingAverage,
@@ -120,6 +123,19 @@ export interface RecordVendorTourFeedbackInput {
   feedback?: string | null | undefined
 }
 
+const resolveTerritoryIds = async (tx: DbTransaction, destinationIds: readonly string[]): Promise<string[]> => {
+  const uniqueIds = [...new Set(destinationIds)]
+  if (uniqueIds.length === 0) return []
+  const found = await tx
+    .select({ id: destinations.id })
+    .from(destinations)
+    .where(and(inArray(destinations.id, uniqueIds), isNull(destinations.deletedAt)))
+  if (found.length !== uniqueIds.length) {
+    throw new AppError('BAD_REQUEST', 'One or more selected destinations no longer exist')
+  }
+  return uniqueIds
+}
+
 const buildVendorTerritoriesMap = async (vendorIds: string[]) => {
   if (!vendorIds.length) return new Map<string, Array<{ id: string; name: string; slug: string; region: string | null }>>()
 
@@ -133,7 +149,7 @@ const buildVendorTerritoriesMap = async (vendorIds: string[]) => {
     })
     .from(vendorTerritories)
     .innerJoin(destinations, eq(vendorTerritories.destinationId, destinations.id))
-    .where(inArray(vendorTerritories.vendorId, vendorIds))
+    .where(and(inArray(vendorTerritories.vendorId, vendorIds), isNull(destinations.deletedAt)))
 
   const map = new Map<string, Array<{ id: string; name: string; slug: string; region: string | null }>>()
   for (const row of territoryRows) {
@@ -422,9 +438,10 @@ export const createAdminVendor = async (
       throw new AppError('INTERNAL', 'Failed to create vendor')
     }
 
-    if (input.destinationIds && input.destinationIds.length > 0) {
+    const territoryIds = await resolveTerritoryIds(tx, input.destinationIds ?? [])
+    if (territoryIds.length > 0) {
       await tx.insert(vendorTerritories).values(
-        input.destinationIds.map((destinationId) => ({
+        territoryIds.map((destinationId) => ({
           vendorId: createdVendor.id,
           destinationId,
         })),
@@ -554,6 +571,9 @@ export const updateAdminVendor = async (
     updates.commissionPercent = String(input.commissionPercent)
   }
   if (input.notes !== undefined) updates.notes = input.notes?.trim() || null
+  if (Object.keys(updates).length === 0) {
+    throw new AppError('BAD_REQUEST', 'Nothing to update')
+  }
 
   await db.transaction(async (tx) => {
     await tx.update(vendors).set(updates).where(eq(vendors.id, id))
@@ -592,7 +612,10 @@ export const updateAdminVendorStatus = async (
   assertValidVendorTransition(existing.status, status)
 
   await db.transaction(async (tx) => {
-    await tx.update(vendors).set({ status }).where(eq(vendors.id, id))
+    await tx
+      .update(vendors)
+      .set(status === 'suspended' ? { status, portalAccess: false } : { status })
+      .where(eq(vendors.id, id))
     await auditLog(tx, {
       actorUserId,
       actorType: 'super_admin',
@@ -623,6 +646,9 @@ export const updateAdminVendorPortalAccess = async (
 
   if (!existing) {
     throw new AppError('NOT_FOUND', 'Vendor not found')
+  }
+  if (portalAccess && existing.status !== 'active') {
+    throw new AppError('BAD_REQUEST', 'Activate the vendor before giving portal access')
   }
 
   await db.transaction(async (tx) => {
@@ -660,10 +686,11 @@ export const updateAdminVendorTerritories = async (
   }
 
   await db.transaction(async (tx) => {
+    const territoryIds = await resolveTerritoryIds(tx, destinationIds)
     await tx.delete(vendorTerritories).where(eq(vendorTerritories.vendorId, id))
-    if (destinationIds.length > 0) {
+    if (territoryIds.length > 0) {
       await tx.insert(vendorTerritories).values(
-        destinationIds.map((destinationId) => ({
+        territoryIds.map((destinationId) => ({
           vendorId: id,
           destinationId,
         })),
@@ -700,10 +727,35 @@ export const deleteAdminVendor = async (
     throw new AppError('NOT_FOUND', 'Vendor not found')
   }
 
+  const [[openLeads], [unsettledPayouts]] = await Promise.all([
+    db
+      .select({ total: count() })
+      .from(enquiries)
+      .where(
+        and(
+          eq(enquiries.assignedVendorId, id),
+          isNull(enquiries.deletedAt),
+          notInArray(enquiries.status, ['completed', 'cancelled']),
+        ),
+      ),
+    db
+      .select({ total: count() })
+      .from(vendorPayouts)
+      .where(and(eq(vendorPayouts.vendorId, id), inArray(vendorPayouts.status, ['pending', 'processing']))),
+  ])
+  const openLeadCount = Number(openLeads?.total ?? 0)
+  const unsettledPayoutCount = Number(unsettledPayouts?.total ?? 0)
+  if (openLeadCount > 0 || unsettledPayoutCount > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `This vendor still has ${openLeadCount} open booking${openLeadCount === 1 ? '' : 's'} and ${unsettledPayoutCount} unsettled payout${unsettledPayoutCount === 1 ? '' : 's'}. Reassign or settle them first.`,
+    )
+  }
+
   await db.transaction(async (tx) => {
     await tx
       .update(vendors)
-      .set({ deletedAt: new Date() })
+      .set({ deletedAt: new Date(), portalAccess: false })
       .where(eq(vendors.id, id))
 
     await auditLog(tx, {
@@ -721,7 +773,19 @@ export const deleteAdminVendor = async (
   return { success: true }
 }
 
+const assertVendorExists = async (vendorId: string) => {
+  const [vendor] = await db
+    .select({ id: vendors.id })
+    .from(vendors)
+    .where(and(eq(vendors.id, vendorId), isNull(vendors.deletedAt)))
+    .limit(1)
+  if (!vendor) {
+    throw new AppError('NOT_FOUND', 'Vendor not found')
+  }
+}
+
 export const listVendorMembers = async (vendorId: string) => {
+  await assertVendorExists(vendorId)
   const rows = await db
     .select()
     .from(vendorMembers)
@@ -829,6 +893,7 @@ export const inviteVendorMember = async (
 }
 
 export const listVendorPayouts = async (vendorId: string) => {
+  await assertVendorExists(vendorId)
   const rows = await db
     .select()
     .from(vendorPayouts)
@@ -849,6 +914,30 @@ export const listVendorPayouts = async (vendorId: string) => {
   }))
 }
 
+const assertPayableEnquiry = async (tx: DbTransaction, vendorId: string, enquiryId: string) => {
+  const [enquiry] = await tx
+    .select({ status: enquiries.status, assignedVendorId: enquiries.assignedVendorId })
+    .from(enquiries)
+    .where(and(eq(enquiries.id, enquiryId), isNull(enquiries.deletedAt)))
+    .limit(1)
+    .for('update')
+
+  if (!enquiry || enquiry.assignedVendorId !== vendorId) {
+    throw new AppError('BAD_REQUEST', 'This booking is not assigned to this vendor')
+  }
+  if (enquiry.status !== 'completed') {
+    throw new AppError('BAD_REQUEST', 'Payouts can only be linked to completed tours')
+  }
+
+  const linkedPayouts = await tx
+    .select({ status: vendorPayouts.status })
+    .from(vendorPayouts)
+    .where(eq(vendorPayouts.enquiryId, enquiryId))
+  if (linkedPayouts.some((payout) => isActivePayoutStatus(payout.status))) {
+    throw new AppError('CONFLICT', 'This tour already has an active payout')
+  }
+}
+
 export const createVendorPayout = async (
   vendorId: string,
   input: CreateVendorPayoutInput,
@@ -865,16 +954,23 @@ export const createVendorPayout = async (
     throw new AppError('NOT_FOUND', 'Vendor not found')
   }
 
+  const status = input.status ?? 'pending'
+  const paidAt = resolvePayoutPaidAt(status, input.paidAt, null, new Date())
+
   const [created] = await db.transaction(async (tx) => {
+    if (input.enquiryId) {
+      await assertPayableEnquiry(tx, vendorId, input.enquiryId)
+    }
+
     const [row] = await tx
       .insert(vendorPayouts)
       .values({
         vendorId,
         enquiryId: input.enquiryId || null,
         amountPaise: input.amountPaise,
-        status: input.status || 'pending',
+        status,
         reference: input.reference?.trim() || null,
-        paidAt: input.paidAt ? new Date(input.paidAt) : null,
+        paidAt,
         notes: input.notes?.trim() || null,
       })
       .returning()
@@ -929,25 +1025,33 @@ export const updateVendorPayout = async (
   auditContext?: AuditContext,
 ) => {
   const [existing] = await db
-    .select()
+    .select({ payout: vendorPayouts })
     .from(vendorPayouts)
-    .where(and(eq(vendorPayouts.id, payoutId), eq(vendorPayouts.vendorId, vendorId)))
+    .innerJoin(vendors, eq(vendors.id, vendorPayouts.vendorId))
+    .where(and(eq(vendorPayouts.id, payoutId), eq(vendorPayouts.vendorId, vendorId), isNull(vendors.deletedAt)))
     .limit(1)
+    .then((rows) => rows.map((row) => row.payout))
 
   if (!existing) {
     throw new AppError('NOT_FOUND', 'Vendor payout not found')
   }
 
-  if (input.status && input.status !== existing.status) {
-    assertValidPayoutTransition(existing.status, input.status)
-  }
+  assertPayoutEditable(existing.status, input)
 
+  const nextStatus = input.status ?? existing.status
   const updates: Partial<typeof vendorPayouts.$inferInsert> = {}
   if (input.amountPaise !== undefined) updates.amountPaise = input.amountPaise
-  if (input.status !== undefined) updates.status = input.status
+  if (input.status !== undefined && input.status !== existing.status) {
+    updates.status = input.status
+    updates.paidAt = resolvePayoutPaidAt(nextStatus, input.paidAt, existing.paidAt, new Date())
+  } else if (input.paidAt !== undefined) {
+    updates.paidAt = resolvePayoutPaidAt(nextStatus, input.paidAt, existing.paidAt, new Date())
+  }
   if (input.reference !== undefined) updates.reference = input.reference?.trim() || null
-  if (input.paidAt !== undefined) updates.paidAt = input.paidAt ? new Date(input.paidAt) : null
   if (input.notes !== undefined) updates.notes = input.notes?.trim() || null
+  if (Object.keys(updates).length === 0) {
+    throw new AppError('BAD_REQUEST', 'Nothing to update')
+  }
 
   const [updated] = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -994,6 +1098,7 @@ export const updateVendorPayout = async (
 }
 
 export const listVendorCompletedTours = async (vendorId: string) => {
+  await assertVendorExists(vendorId)
   const completedEnquiries = await db
     .select({
       id: enquiries.id,
@@ -1038,7 +1143,14 @@ export const listVendorCompletedTours = async (vendorId: string) => {
   ])
 
   const feedbackMap = new Map(feedbackRows.map((f) => [f.enquiryId, f]))
-  const payoutMap = new Map(payoutRows.map((p) => [p.enquiryId, p]))
+  const payoutMap = new Map<string, (typeof payoutRows)[number]>()
+  for (const payout of [...payoutRows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    if (!payout.enquiryId) continue
+    const current = payoutMap.get(payout.enquiryId)
+    if (!current || isActivePayoutStatus(payout.status) || !isActivePayoutStatus(current.status)) {
+      payoutMap.set(payout.enquiryId, payout)
+    }
+  }
 
   return completedEnquiries.map((e) => {
     const feedback = feedbackMap.get(e.id)
@@ -1095,6 +1207,9 @@ export const assignVendorLead = async (
 
     if (!vendor) {
       throw new AppError('NOT_FOUND', 'Vendor not found')
+    }
+    if (vendor.status !== 'active') {
+      throw new AppError('BAD_REQUEST', 'Only active vendors can be assigned bookings')
     }
   }
 
