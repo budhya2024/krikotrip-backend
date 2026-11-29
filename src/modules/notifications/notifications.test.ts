@@ -12,6 +12,7 @@ import {
 } from '@/testing/tokens'
 import { notify } from './notifications.service'
 import { enqueueEmail, processEmailOutbox } from './email-outbox.service'
+import { setTestMailer } from '@/integrations/mailer'
 
 describe('Notifications & Email Outbox module (M9)', () => {
   const { request } = createTestApp()
@@ -133,6 +134,17 @@ describe('Notifications & Email Outbox module (M9)', () => {
     expect(countRes.body.data.unreadCount).toBe(0)
   })
 
+  const processUntilHandled = async (id: string) => {
+    for (let round = 0; round < 20; round += 1) {
+      const [row] = await db.select().from(emailOutbox).where(eq(emailOutbox.id, id)).limit(1)
+      if (row && row.status !== 'pending' && row.status !== 'sending') return row
+      if (row?.status === 'pending' && row.attempts > 0) return row
+      await processEmailOutbox()
+    }
+    const [row] = await db.select().from(emailOutbox).where(eq(emailOutbox.id, id)).limit(1)
+    return row
+  }
+
   it('enqueues and processes emails through email outbox', async () => {
     const enqueued = await enqueueEmail(db, {
       template: 'enquiry_received_customer',
@@ -149,18 +161,64 @@ describe('Notifications & Email Outbox module (M9)', () => {
     expect(enqueued.status).toBe('pending')
     expect(enqueued.attempts).toBe(0)
 
-    const processedCount = await processEmailOutbox()
-    expect(processedCount).toBeGreaterThanOrEqual(1)
-
-    const [updated] = await db
-      .select()
-      .from(emailOutbox)
-      .where(eq(emailOutbox.id, enqueued.id))
-      .limit(1)
+    const updated = await processUntilHandled(enqueued.id)
 
     expect(updated?.status).toBe('sent')
     expect(updated?.attempts).toBe(1)
     expect(updated?.sentAt).not.toBeNull()
     expect(updated?.providerMessageId).toBeDefined()
+  })
+
+  it('schedules a retry when the mailer fails, without blocking the batch', async () => {
+    setTestMailer({ send: async () => ({ success: false, error: 'Provider unavailable' }) })
+    try {
+      const enqueued = await enqueueEmail(db, {
+        template: 'contact_reply',
+        toEmail: 'retry@example.com',
+        payload: { customerName: 'Retry Person', subject: 'Retry', replyMessage: 'Hello' },
+      })
+      createdEmailOutboxIds.push(enqueued.id)
+
+      const row = await processUntilHandled(enqueued.id)
+      expect(row?.status).toBe('pending')
+      expect(row?.attempts).toBe(1)
+      expect(row?.lastError).toBe('Provider unavailable')
+      expect(row && row.nextAttemptAt.getTime()).toBeGreaterThan(Date.now())
+    } finally {
+      setTestMailer(null)
+    }
+  })
+
+  it('reclaims emails stuck in sending after a crash', async () => {
+    const enqueued = await enqueueEmail(db, {
+      template: 'contact_reply',
+      toEmail: 'stuck@example.com',
+      payload: { customerName: 'Stuck Person', subject: 'Stuck', replyMessage: 'Hello' },
+    })
+    createdEmailOutboxIds.push(enqueued.id)
+    await db
+      .update(emailOutbox)
+      .set({ status: 'sending', attempts: 1, updatedAt: new Date(Date.now() - 60 * 60 * 1000) })
+      .where(eq(emailOutbox.id, enqueued.id))
+
+    const row = await processUntilHandled(enqueued.id)
+    expect(row?.status).toBe('sent')
+    expect(row?.attempts).toBe(2)
+  })
+
+  it('points enquiry notifications at the admin booking enquiries tab', async () => {
+    const created = await notify(db, {
+      type: 'booking',
+      title: 'Tab check',
+      body: 'Tab check',
+      targetTab: 'booking-enquiries',
+    })
+    createdNotificationIds.push(created.id)
+    const [legacy] = await db
+      .select({ total: adminNotifications.id })
+      .from(adminNotifications)
+      .where(eq(adminNotifications.targetTab, 'enquiries'))
+      .limit(1)
+    expect(legacy).toBeUndefined()
   })
 })

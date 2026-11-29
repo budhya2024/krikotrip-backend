@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, lte } from 'drizzle-orm'
+import { and, asc, eq, inArray, lt, lte, or, sql } from 'drizzle-orm'
 import { db, type DbTransaction } from '@/db/client'
 import { emailOutbox } from '@/db/schema'
 import { getMailer, renderEmailTemplate } from '@/integrations/mailer'
@@ -28,96 +28,90 @@ export const enqueueEmail = async (
   return requireRow(created, 'Failed to enqueue email')
 }
 
-export const processEmailOutbox = async (): Promise<number> => {
-  return await db.transaction(async (tx) => {
-    const pendingRecords = await tx
+const claimBatchSize = 10
+const stuckSendingAfterMs = 10 * 60 * 1000
+
+type EmailOutboxRecord = typeof emailOutbox.$inferSelect
+
+const retryDelayMs = (attempts: number) => Math.min(3600, Math.pow(2, attempts) * 10) * 1000
+
+const claimDueEmails = async (): Promise<EmailOutboxRecord[]> =>
+  db.transaction(async (tx) => {
+    const now = new Date()
+    const due = await tx
       .select()
       .from(emailOutbox)
       .where(
         and(
-          inArray(emailOutbox.status, ['pending', 'failed']),
-          lte(emailOutbox.nextAttemptAt, new Date()),
           lt(emailOutbox.attempts, maxAttempts),
+          or(
+            and(inArray(emailOutbox.status, ['pending', 'failed']), lte(emailOutbox.nextAttemptAt, now)),
+            and(
+              eq(emailOutbox.status, 'sending'),
+              lt(emailOutbox.updatedAt, new Date(now.getTime() - stuckSendingAfterMs)),
+            ),
+          ),
         ),
       )
       .orderBy(asc(emailOutbox.createdAt))
-      .limit(10)
+      .limit(claimBatchSize)
       .for('update', { skipLocked: true })
 
-    if (pendingRecords.length === 0) {
-      return 0
+    if (due.length === 0) {
+      return []
     }
 
-    const ids = pendingRecords.map((r) => r.id)
     await tx
       .update(emailOutbox)
-      .set({
-        status: 'sending',
-        updatedAt: new Date(),
-      })
-      .where(inArray(emailOutbox.id, ids))
+      .set({ status: 'sending', attempts: sql`${emailOutbox.attempts} + 1`, updatedAt: now })
+      .where(inArray(emailOutbox.id, due.map((record) => record.id)))
 
-    const mailer = getMailer()
-
-    for (const record of pendingRecords) {
-      const rendered = renderEmailTemplate(record.template, record.payload)
-      const currentAttempts = record.attempts + 1
-
-      try {
-        const result = await mailer.send({
-          to: record.toEmail,
-          subject: rendered.subject,
-          html: rendered.html,
-          text: rendered.text,
-        })
-
-        if (result.success) {
-          await tx
-            .update(emailOutbox)
-            .set({
-              status: 'sent',
-              attempts: currentAttempts,
-              providerMessageId: result.messageId ?? null,
-              lastError: null,
-              sentAt: new Date(),
-              updatedAt: new Date(),
-            })
-            .where(eq(emailOutbox.id, record.id))
-        } else {
-          const hasFailedPermanently = currentAttempts >= maxAttempts
-          const backoffSeconds = Math.min(3600, Math.pow(2, currentAttempts) * 10)
-          const nextAttemptAt = new Date(Date.now() + backoffSeconds * 1000)
-
-          await tx
-            .update(emailOutbox)
-            .set({
-              status: hasFailedPermanently ? 'failed' : 'pending',
-              attempts: currentAttempts,
-              lastError: result.error ?? 'Email sending failed',
-              nextAttemptAt,
-              updatedAt: new Date(),
-            })
-            .where(eq(emailOutbox.id, record.id))
-        }
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : String(err)
-        const hasFailedPermanently = currentAttempts >= maxAttempts
-        const backoffSeconds = Math.min(3600, Math.pow(2, currentAttempts) * 10)
-        const nextAttemptAt = new Date(Date.now() + backoffSeconds * 1000)
-
-        await tx
-          .update(emailOutbox)
-          .set({
-            status: hasFailedPermanently ? 'failed' : 'pending',
-            attempts: currentAttempts,
-            lastError: errorMessage,
-            nextAttemptAt,
-            updatedAt: new Date(),
-          })
-          .where(eq(emailOutbox.id, record.id))
-      }
-    }
-
-    return pendingRecords.length
+    return due.map((record) => ({ ...record, attempts: record.attempts + 1 }))
   })
+
+const markEmailSent = async (record: EmailOutboxRecord, messageId: string | undefined) => {
+  const now = new Date()
+  await db
+    .update(emailOutbox)
+    .set({ status: 'sent', providerMessageId: messageId ?? null, lastError: null, sentAt: now, updatedAt: now })
+    .where(eq(emailOutbox.id, record.id))
+}
+
+const scheduleEmailRetry = async (record: EmailOutboxRecord, error: string) => {
+  await db
+    .update(emailOutbox)
+    .set({
+      status: record.attempts >= maxAttempts ? 'failed' : 'pending',
+      lastError: error,
+      nextAttemptAt: new Date(Date.now() + retryDelayMs(record.attempts)),
+      updatedAt: new Date(),
+    })
+    .where(eq(emailOutbox.id, record.id))
+}
+
+const deliverEmail = async (record: EmailOutboxRecord) => {
+  try {
+    const rendered = renderEmailTemplate(record.template, record.payload)
+    const result = await getMailer().send({
+      to: record.toEmail,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    })
+    if (result.success) {
+      await markEmailSent(record, result.messageId)
+    } else {
+      await scheduleEmailRetry(record, result.error ?? 'Email sending failed')
+    }
+  } catch (error) {
+    await scheduleEmailRetry(record, error instanceof Error ? error.message : String(error))
+  }
+}
+
+export const processEmailOutbox = async (): Promise<number> => {
+  const claimed = await claimDueEmails()
+  for (const record of claimed) {
+    await deliverEmail(record)
+  }
+  return claimed.length
 }

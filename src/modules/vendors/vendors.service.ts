@@ -1250,7 +1250,7 @@ export const assignVendorLead = async (
         body: `Lead ${enquiry.reference} assigned to partner vendor`,
         entityType: 'enquiry',
         entityId: enquiry.id,
-        targetTab: 'enquiries',
+        targetTab: 'booking-enquiries',
       })
     }
 
@@ -1337,7 +1337,7 @@ export const recordVendorLeadResponse = async (
           : `Partner vendor declined lead for enquiry ${enquiry.reference}. Please reassign.`,
       entityType: 'enquiry',
       entityId: enquiry.id,
-      targetTab: 'enquiries',
+      targetTab: 'booking-enquiries',
     })
 
     await auditLog(tx, {

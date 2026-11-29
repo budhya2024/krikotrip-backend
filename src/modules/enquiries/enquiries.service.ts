@@ -284,7 +284,7 @@ export const createPublicEnquiry = async (
       body: `${created.customerName} submitted an enquiry for ${pkg.title} (${travellers} travelers).`,
       entityType: 'enquiry',
       entityId: created.id,
-      targetTab: 'enquiries',
+      targetTab: 'booking-enquiries',
     })
 
     if (created.customerEmail) {
@@ -426,7 +426,7 @@ export const createCallbackRequest = async (
       body: `${created.customerName} (${created.phoneCountryCode} ${created.phone}) requested a call back.`,
       entityType: 'enquiry',
       entityId: created.id,
-      targetTab: 'enquiries',
+      targetTab: 'booking-enquiries',
     })
 
     const [settingsRow] = await tx
