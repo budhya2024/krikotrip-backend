@@ -154,9 +154,7 @@ export const applyLedgerEffect = (
         )
       }
       balanceAfter = newBal
-      if (points > 0) {
-        lifetimeAfter = currentLifetime + points
-      }
+      lifetimeAfter = Math.max(0, currentLifetime + points)
       break
     }
     case 'expire': {
