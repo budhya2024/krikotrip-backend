@@ -206,3 +206,42 @@ export const calculateVendorRatingAverage = (
   const average = Math.round((sum / validRatings.length) * 100) / 100
   return { count: validRatings.length, average }
 }
+
+export const isSettledPayoutStatus = (status: VendorPayoutStatus): boolean =>
+  status === 'paid' || status === 'cancelled'
+
+export const isActivePayoutStatus = (status: VendorPayoutStatus): boolean =>
+  status === 'pending' || status === 'processing' || status === 'paid'
+
+export interface PayoutChange {
+  amountPaise?: number | undefined
+  status?: VendorPayoutStatus | undefined
+  paidAt?: string | null | undefined
+}
+
+export const assertPayoutEditable = (currentStatus: VendorPayoutStatus, change: PayoutChange): void => {
+  const changesMoney = change.amountPaise !== undefined || change.paidAt !== undefined
+  const changesStatus = change.status !== undefined && change.status !== currentStatus
+  if (isSettledPayoutStatus(currentStatus) && (changesMoney || changesStatus)) {
+    throw new AppError('BAD_REQUEST', `A ${currentStatus} payout can only have its reference or notes changed`)
+  }
+  if (changesStatus && change.status) {
+    assertValidPayoutTransition(currentStatus, change.status)
+  }
+}
+
+export const resolvePayoutPaidAt = (
+  status: VendorPayoutStatus,
+  requestedPaidAt: string | null | undefined,
+  currentPaidAt: Date | null,
+  now: Date,
+): Date | null => {
+  if (status !== 'paid') {
+    if (requestedPaidAt) {
+      throw new AppError('BAD_REQUEST', 'A payment date can only be set on a paid payout')
+    }
+    return null
+  }
+  if (requestedPaidAt) return new Date(requestedPaidAt)
+  return currentPaidAt ?? now
+}

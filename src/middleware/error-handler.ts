@@ -12,7 +12,26 @@ interface BodyParserError {
 const isBodyParserError = (error: unknown): error is BodyParserError =>
   typeof error === 'object' && error !== null && 'type' in error && 'status' in error
 
-const toAppError = (error: unknown) => {
+const postgresCodePattern = /^[0-9A-Z]{5}$/
+
+const findPostgresCode = (error: unknown, depth = 0): string | null => {
+  if (typeof error !== 'object' || error === null || depth > 3) return null
+  if ('code' in error && typeof error.code === 'string' && postgresCodePattern.test(error.code)) {
+    return error.code
+  }
+  return 'cause' in error ? findPostgresCode(error.cause, depth + 1) : null
+}
+
+const postgresErrors: Record<string, () => AppError> = {
+  '23505': () => new AppError('CONFLICT', 'A record with these details already exists'),
+  '23503': () => new AppError('BAD_REQUEST', 'A referenced record does not exist'),
+  '22P02': () => new AppError('BAD_REQUEST', 'A value has an invalid format'),
+  '22003': () => new AppError('BAD_REQUEST', 'A number is out of the allowed range'),
+}
+
+const isEmptyUpdateError = (error: unknown) => error instanceof Error && error.message === 'No values to set'
+
+export const toAppError = (error: unknown) => {
   if (error instanceof AppError) {
     return error
   }
@@ -27,8 +46,17 @@ const toAppError = (error: unknown) => {
       return new AppError('BAD_REQUEST', 'Request body is not valid JSON')
     }
   }
+  if (isEmptyUpdateError(error)) {
+    return new AppError('BAD_REQUEST', 'Nothing to update')
+  }
+  const postgresCode = findPostgresCode(error)
+  const mapPostgresError = postgresCode ? postgresErrors[postgresCode] : undefined
+  if (mapPostgresError) {
+    logger.warn({ err: error, postgresCode }, 'Database constraint rejected a request')
+    return mapPostgresError()
+  }
   if (typeof error === 'object' && error !== null && 'code' in error) {
-    const code = (error as { code: unknown }).code
+    const code = error.code
     if (code === 'LIMIT_FILE_SIZE') {
       return new AppError('PAYLOAD_TOO_LARGE', 'Uploaded file exceeds the maximum allowed size')
     }

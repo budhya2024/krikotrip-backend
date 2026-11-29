@@ -99,7 +99,7 @@ export const createAdminVendorBodySchema = z.object({
   category: vendorCategorySchema,
   location: z.string().min(1).max(150),
   commissionPercent: z.coerce.number().min(0).max(100).default(0),
-  status: vendorStatusSchema.default('pending_approval'),
+  status: z.enum(['pending_approval', 'active']).default('pending_approval'),
   portalAccess: z.boolean().default(false),
   portalRole: vendorPortalRoleSchema.default('vendor_admin'),
   destinationIds: z.array(z.string().uuid()).optional().default([]),
@@ -161,17 +161,19 @@ export const vendorPayoutItemSchema = z.object({
   updatedAt: z.string(),
 })
 
+const MAX_PAYOUT_PAISE = 1_000_000_000
+
 export const createVendorPayoutBodySchema = z.object({
   enquiryId: z.string().uuid().optional().nullable(),
-  amountPaise: z.coerce.number().int().min(1),
-  status: vendorPayoutStatusSchema.default('pending'),
+  amountPaise: z.coerce.number().int().min(1).max(MAX_PAYOUT_PAISE),
+  status: z.enum(['pending', 'processing', 'paid']).default('pending'),
   reference: z.string().max(100).optional().nullable(),
   paidAt: z.string().datetime({ offset: true }).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
 })
 
 export const updateVendorPayoutBodySchema = z.object({
-  amountPaise: z.coerce.number().int().min(1).optional(),
+  amountPaise: z.coerce.number().int().min(1).max(MAX_PAYOUT_PAISE).optional(),
   status: vendorPayoutStatusSchema.optional(),
   reference: z.string().max(100).optional().nullable(),
   paidAt: z.string().datetime({ offset: true }).optional().nullable(),
