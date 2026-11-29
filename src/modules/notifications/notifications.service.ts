@@ -4,13 +4,15 @@ import { adminNotifications } from '@/db/schema'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
 
+export type AdminNotificationTab = 'booking-enquiries' | 'contact' | 'reviews' | 'vendors'
+
 export interface CreateNotificationInput {
   type: 'booking' | 'review' | 'vendor' | 'contact'
   title: string
   body: string
   entityType?: string | null
   entityId?: string | null
-  targetTab?: string | null
+  targetTab?: AdminNotificationTab | null
 }
 
 export const notify = async (
