@@ -765,8 +765,15 @@ export const listAdminPackages = async (
   if (query.status && query.status !== 'all') {
     queryConditions.push(eq(tourPackages.status, query.status))
   }
+  if (query.featured) {
+    queryConditions.push(eq(tourPackages.isFeatured, query.featured === 'true'))
+  }
 
   const whereClause = and(...queryConditions)
+  const featuredFirstOrder =
+    query.featured === 'true'
+      ? [sql`${tourPackages.featuredRank} asc nulls last`]
+      : []
 
   const countResult = await db
     .select({ count: sql<number>`count(*)::int` })
@@ -806,7 +813,7 @@ export const listAdminPackages = async (
     .innerJoin(destinations, eq(tourPackages.destinationId, destinations.id))
     .leftJoin(mediaAssets, eq(tourPackages.coverMediaId, mediaAssets.id))
     .where(whereClause)
-    .orderBy(desc(tourPackages.createdAt))
+    .orderBy(...featuredFirstOrder, desc(tourPackages.createdAt))
     .limit(query.limit)
     .offset(offset)
 

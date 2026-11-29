@@ -17,7 +17,6 @@ import {
   installTestJwks,
   restoreDefaultJwks,
 } from '@/testing/tokens'
-import { clearDashboardCache } from './dashboard.service'
 
 describe('dashboard and audit modules (M16)', () => {
   const { request } = createTestApp()
@@ -57,7 +56,8 @@ describe('dashboard and audit modules (M16)', () => {
 
     const enquiry1Id = uuidv7()
     const enquiry2Id = uuidv7()
-    createdEnquiryIds.push(enquiry1Id, enquiry2Id)
+    const enquiry3Id = uuidv7()
+    createdEnquiryIds.push(enquiry1Id, enquiry2Id, enquiry3Id)
 
     await db.insert(enquiries).values([
       {
@@ -86,6 +86,18 @@ describe('dashboard and audit modules (M16)', () => {
         status: 'new',
         finalPricePaise: null,
       },
+      {
+        id: enquiry3Id,
+        reference: `KRK-${testRunId}-3`,
+        customerName: 'Test Traveler 3',
+        phone: '9876543212',
+        destinationId: testDestId,
+        packageId: testPackageId,
+        packageTitleSnapshot: `Test Package ${testRunId}`,
+        travellers: 1,
+        status: 'pending',
+        finalPricePaise: null,
+      },
     ])
 
     const auditEntry = await auditLog(db, {
@@ -97,7 +109,6 @@ describe('dashboard and audit modules (M16)', () => {
       changes: { key: 'value' },
     })
     createdAuditIds.push(auditEntry.id)
-    clearDashboardCache()
   }, 30000)
 
   afterAll(async () => {
@@ -128,7 +139,6 @@ describe('dashboard and audit modules (M16)', () => {
   })
 
   it('fetches dashboard summary with valid period parameters', async () => {
-    clearDashboardCache()
     const auth = await asAdmin()
     const res = await request
       .get('/api/v1/admin/dashboard/summary?period=month')
@@ -148,7 +158,6 @@ describe('dashboard and audit modules (M16)', () => {
   })
 
   it('fetches revenue series for 6 months', async () => {
-    clearDashboardCache()
     const auth = await asAdmin()
     const res = await request
       .get('/api/v1/admin/dashboard/revenue-series?months=6')
@@ -163,10 +172,12 @@ describe('dashboard and audit modules (M16)', () => {
     expect(lastItem).toHaveProperty('revenuePaise')
     expect(lastItem).toHaveProperty('bookings')
     expect(lastItem).toHaveProperty('enquiries')
+    expect(lastItem.revenuePaise).toBeGreaterThanOrEqual(5000000)
+    expect(lastItem.bookings).toBeGreaterThanOrEqual(1)
+    expect(lastItem.enquiries).toBeGreaterThanOrEqual(3)
   })
 
   it('fetches destination bookings distribution', async () => {
-    clearDashboardCache()
     const auth = await asAdmin()
     const res = await request
       .get('/api/v1/admin/dashboard/destination-bookings')
@@ -182,10 +193,13 @@ describe('dashboard and audit modules (M16)', () => {
       expect(first).toHaveProperty('bookings')
       expect(first).toHaveProperty('share')
     }
+    const testDestination = res.body.data.find(
+      (item: { destinationId: string }) => item.destinationId === testDestId,
+    )
+    expect(testDestination?.bookings).toBe(1)
   })
 
   it('fetches lead ratio overall and scoped to destination', async () => {
-    clearDashboardCache()
     const auth = await asAdmin()
 
     const overallRes = await request
@@ -207,10 +221,15 @@ describe('dashboard and audit modules (M16)', () => {
 
     expect(destRes.status).toBe(200)
     expect(destRes.body.data.destinationId).toBe(testDestId)
-    expect(destRes.body.data.totalLeads).toBe(2)
+    expect(destRes.body.data.totalLeads).toBe(3)
     expect(destRes.body.data.confirmedBookings).toBe(1)
     expect(destRes.body.data.newLeads).toBe(1)
-    expect(destRes.body.data.bookingRatioPercent).toBe(50)
+    expect(destRes.body.data.pendingLeads).toBe(1)
+    expect(destRes.body.data.inProgressLeads).toBe(0)
+    expect(destRes.body.data.cancelledLeads).toBe(0)
+    expect(destRes.body.data.bookingRatioPercent).toBe(33.3)
+    expect(destRes.body.data.revenuePaise).toBe(5000000)
+    expect(destRes.body.data.label).toBe(`Test Destination ${testRunId} Territory`)
   })
 
   it('lists paginated audit logs with filters', async () => {
@@ -227,5 +246,6 @@ describe('dashboard and audit modules (M16)', () => {
     expect(res.body.data.total).toBe(1)
     expect(res.body.data.page).toBe(1)
     expect(res.body.data.limit).toBe(20)
+    expect(res.body.data.entityTypes).toContain('test_entity')
   })
 })

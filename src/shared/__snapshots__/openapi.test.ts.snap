@@ -93,6 +93,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "entityTypes": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "items": {
                           "items": {
                             "additionalProperties": false,
@@ -206,6 +212,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "page",
                         "limit",
                         "totalPages",
+                        "entityTypes",
                       ],
                       "type": "object",
                     },
@@ -7695,6 +7702,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "minimum": -9007199254740991,
                           "type": "integer",
                         },
+                        "pendingLeads": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "revenue": {
                           "type": "number",
                         },
@@ -7716,6 +7728,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "totalLeads",
                         "confirmedBookings",
                         "inProgressLeads",
+                        "pendingLeads",
                         "newLeads",
                         "cancelledLeads",
                         "revenuePaise",
@@ -17177,6 +17190,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                 "leisure",
                 "adventure",
                 "group",
+              ],
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
+            "name": "featured",
+            "required": false,
+            "schema": {
+              "enum": [
+                "true",
+                "false",
               ],
               "type": "string",
             },
