@@ -10,7 +10,9 @@ import {
   or,
   sql,
   sum,
+  type SQL,
 } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import { destinations, enquiries, tourPackages } from '@/db/schema'
 import {
@@ -27,367 +29,297 @@ import type {
   DashboardSummaryItem,
 } from './dashboard.schemas'
 
-interface CacheEntry<T> {
-  data: T
-  expiresAt: number
+const BOOKED_STATUSES: ('confirmed' | 'completed')[] = ['confirmed', 'completed']
+const DAY_MILLIS = 24 * 60 * 60 * 1000
+
+const bookedEnquiryConditions = (): SQL[] => [
+  isNull(enquiries.deletedAt),
+  inArray(enquiries.status, BOOKED_STATUSES),
+]
+
+const toDateOnly = (date: Date): string => date.toISOString().slice(0, 10)
+
+const kolkataMonthKey = (column: AnyPgColumn) =>
+  sql<string>`to_char(${column} at time zone 'Asia/Kolkata', 'YYYY-MM')`
+
+const sumBookedRevenuePaise = async (
+  start: Date | null,
+  end: Date,
+): Promise<number> => {
+  const conditions = [
+    ...bookedEnquiryConditions(),
+    lte(enquiries.confirmedAt, end),
+  ]
+  if (start) conditions.push(gte(enquiries.confirmedAt, start))
+
+  const [row] = await db
+    .select({ total: sum(enquiries.finalPricePaise) })
+    .from(enquiries)
+    .where(and(...conditions))
+  return Number(row?.total ?? 0)
 }
 
-const CACHE_TTL_MS = 60 * 1000
-const cache = new Map<string, CacheEntry<unknown>>()
-
-export const clearDashboardCache = () => {
-  cache.clear()
-}
-
-const getFromCache = <T>(key: string): T | null => {
-  const entry = cache.get(key)
-  if (!entry) return null
-  if (Date.now() > entry.expiresAt) {
-    cache.delete(key)
-    return null
+const sumTravellers = async (
+  start: Date,
+  end: Date | null,
+): Promise<number> => {
+  const travelDateConditions = [
+    sql`${enquiries.travelDate} >= ${toDateOnly(start)}`,
+  ]
+  const undatedConditions = [
+    isNull(enquiries.travelDate),
+    gte(enquiries.confirmedAt, start),
+  ]
+  if (end) {
+    travelDateConditions.push(sql`${enquiries.travelDate} <= ${toDateOnly(end)}`)
+    undatedConditions.push(lte(enquiries.confirmedAt, end))
   }
-  return entry.data as T
+
+  const [row] = await db
+    .select({ total: sum(enquiries.travellers) })
+    .from(enquiries)
+    .where(
+      and(
+        ...bookedEnquiryConditions(),
+        or(and(...travelDateConditions), and(...undatedConditions)),
+      ),
+    )
+  return Number(row?.total ?? 0)
 }
 
-const setInCache = <T>(key: string, data: T): T => {
-  cache.set(key, {
-    data,
-    expiresAt: Date.now() + CACHE_TTL_MS,
-  })
-  return data
+const countActivePackages = async (): Promise<number> => {
+  const [row] = await db
+    .select({ count: count() })
+    .from(tourPackages)
+    .where(
+      and(eq(tourPackages.status, 'published'), isNull(tourPackages.deletedAt)),
+    )
+  return Number(row?.count ?? 0)
+}
+
+const countOpenEnquiries = async (): Promise<{
+  newEnquiries: number
+  pendingQuotes: number
+}> => {
+  const [row] = await db
+    .select({
+      newEnquiries: sql<number>`count(*) filter (where ${enquiries.status} = 'new')::int`,
+      pendingQuotes: sql<number>`count(*) filter (where ${enquiries.status} in ('new', 'pending') and ${enquiries.finalPricePaise} is null)::int`,
+    })
+    .from(enquiries)
+    .where(isNull(enquiries.deletedAt))
+  return {
+    newEnquiries: Number(row?.newEnquiries ?? 0),
+    pendingQuotes: Number(row?.pendingQuotes ?? 0),
+  }
 }
 
 export const getDashboardSummary = async (
   period: DashboardPeriod = 'month',
 ): Promise<DashboardSummaryItem> => {
-  const cacheKey = `summary:${period}`
-  const cached = getFromCache<DashboardSummaryItem>(cacheKey)
-  if (cached) return cached
-
   const now = new Date()
   const { currentStart, currentEnd, previousStart, previousEnd } =
     getPeriodDateRanges(period, now)
+  const twelveMonthsAgo = new Date(now.getTime() - 365 * DAY_MILLIS)
+  const twentyFourMonthsAgo = new Date(now.getTime() - 730 * DAY_MILLIS)
 
-  const currentRevenueConditions = [
-    isNull(enquiries.deletedAt),
-    inArray(enquiries.status, ['confirmed', 'completed']),
-    lte(enquiries.confirmedAt, currentEnd),
-  ]
-  if (currentStart) {
-    currentRevenueConditions.push(gte(enquiries.confirmedAt, currentStart))
-  }
-
-  const [currentRevenueRow] = await db
-    .select({
-      total: sum(enquiries.finalPricePaise),
-    })
-    .from(enquiries)
-    .where(and(...currentRevenueConditions))
-
-  const totalRevenuePaise = Number(currentRevenueRow?.total ?? 0)
-
-  let previousRevenuePaise = 0
-  if (previousStart && previousEnd) {
-    const [prevRevenueRow] = await db
-      .select({
-        total: sum(enquiries.finalPricePaise),
-      })
-      .from(enquiries)
-      .where(
-        and(
-          isNull(enquiries.deletedAt),
-          inArray(enquiries.status, ['confirmed', 'completed']),
-          gte(enquiries.confirmedAt, previousStart),
-          lte(enquiries.confirmedAt, previousEnd),
-        ),
-      )
-    previousRevenuePaise = Number(prevRevenueRow?.total ?? 0)
-  }
-
-  const revenueChangePercent = calculatePercentageChange(
+  const [
     totalRevenuePaise,
     previousRevenuePaise,
-  )
-
-  const [activePackagesRow] = await db
-    .select({ count: count() })
-    .from(tourPackages)
-    .where(
-      and(
-        eq(tourPackages.status, 'published'),
-        isNull(tourPackages.deletedAt),
-      ),
-    )
-  const activePackages = Number(activePackagesRow?.count ?? 0)
-
-  const [newEnquiriesRow] = await db
-    .select({ count: count() })
-    .from(enquiries)
-    .where(and(eq(enquiries.status, 'new'), isNull(enquiries.deletedAt)))
-  const newEnquiries = Number(newEnquiriesRow?.count ?? 0)
-
-  const [pendingQuotesRow] = await db
-    .select({ count: count() })
-    .from(enquiries)
-    .where(
-      and(
-        inArray(enquiries.status, ['new', 'pending']),
-        isNull(enquiries.finalPricePaise),
-        isNull(enquiries.deletedAt),
-      ),
-    )
-  const pendingQuotes = Number(pendingQuotesRow?.count ?? 0)
-
-  const twelveMonthsAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000)
-  const twelveMonthsAgoStr = twelveMonthsAgo.toISOString().split('T')[0]
-  const twentyFourMonthsAgo = new Date(
-    now.getTime() - 730 * 24 * 60 * 60 * 1000,
-  )
-  const twentyFourMonthsAgoStr = twentyFourMonthsAgo
-    .toISOString()
-    .split('T')[0]
-
-  const [travelersRow] = await db
-    .select({ count: sum(enquiries.travellers) })
-    .from(enquiries)
-    .where(
-      and(
-        isNull(enquiries.deletedAt),
-        inArray(enquiries.status, ['confirmed', 'completed']),
-        or(
-          sql`${enquiries.travelDate} >= ${twelveMonthsAgoStr}`,
-          and(
-            isNull(enquiries.travelDate),
-            gte(enquiries.confirmedAt, twelveMonthsAgo),
-          ),
-        ),
-      ),
-    )
-  const activeTravelers = Number(travelersRow?.count ?? 0)
-
-  const [prevTravelersRow] = await db
-    .select({ count: sum(enquiries.travellers) })
-    .from(enquiries)
-    .where(
-      and(
-        isNull(enquiries.deletedAt),
-        inArray(enquiries.status, ['confirmed', 'completed']),
-        or(
-          and(
-            sql`${enquiries.travelDate} >= ${twentyFourMonthsAgoStr}`,
-            sql`${enquiries.travelDate} <= ${twelveMonthsAgoStr}`,
-          ),
-          and(
-            isNull(enquiries.travelDate),
-            gte(enquiries.confirmedAt, twentyFourMonthsAgo),
-            lte(enquiries.confirmedAt, twelveMonthsAgo),
-          ),
-        ),
-      ),
-    )
-  const previousActiveTravelers = Number(prevTravelersRow?.count ?? 0)
-  const travelersChangePercent = calculatePercentageChange(
+    activePackages,
+    openEnquiries,
     activeTravelers,
     previousActiveTravelers,
-  )
+  ] = await Promise.all([
+    sumBookedRevenuePaise(currentStart, currentEnd),
+    previousStart && previousEnd
+      ? sumBookedRevenuePaise(previousStart, previousEnd)
+      : Promise.resolve(0),
+    countActivePackages(),
+    countOpenEnquiries(),
+    sumTravellers(twelveMonthsAgo, null),
+    sumTravellers(twentyFourMonthsAgo, twelveMonthsAgo),
+  ])
 
-  const result: DashboardSummaryItem = {
+  return {
     period,
     totalRevenuePaise,
     totalRevenue: Math.round(totalRevenuePaise / 100),
     previousRevenuePaise,
-    revenueChangePercent,
+    revenueChangePercent: calculatePercentageChange(
+      totalRevenuePaise,
+      previousRevenuePaise,
+    ),
     activePackages,
-    newEnquiries,
-    pendingQuotes,
+    newEnquiries: openEnquiries.newEnquiries,
+    pendingQuotes: openEnquiries.pendingQuotes,
     activeTravelers,
     previousActiveTravelers,
-    travelersChangePercent,
+    travelersChangePercent: calculatePercentageChange(
+      activeTravelers,
+      previousActiveTravelers,
+    ),
   }
-
-  return setInCache(cacheKey, result)
 }
 
 export const getRevenueSeries = async (
   months: number = 6,
 ): Promise<DashboardRevenueSeriesItem[]> => {
-  const safeMonths = Math.max(1, Math.min(24, months))
-  const cacheKey = `revenue-series:${safeMonths}`
-  const cached = getFromCache<DashboardRevenueSeriesItem[]>(cacheKey)
-  if (cached) return cached
-
   const now = new Date()
-  const buckets = getMonthlyBuckets(safeMonths, now)
+  const buckets = getMonthlyBuckets(months, now)
+  const seriesStart = buckets[0]?.start ?? now
 
-  const items: DashboardRevenueSeriesItem[] = []
+  const bookedMonthKey = kolkataMonthKey(enquiries.confirmedAt)
+  const createdMonthKey = kolkataMonthKey(enquiries.createdAt)
 
-  for (const bucket of buckets) {
-    const [revRow] = await db
+  const [bookedRows, enquiryRows] = await Promise.all([
+    db
       .select({
+        monthKey: bookedMonthKey,
         revenuePaise: sum(enquiries.finalPricePaise),
         bookings: count(),
       })
       .from(enquiries)
       .where(
         and(
-          isNull(enquiries.deletedAt),
-          inArray(enquiries.status, ['confirmed', 'completed']),
-          gte(enquiries.confirmedAt, bucket.start),
-          lte(enquiries.confirmedAt, bucket.end),
+          ...bookedEnquiryConditions(),
+          gte(enquiries.confirmedAt, seriesStart),
+          lte(enquiries.confirmedAt, now),
         ),
       )
-
-    const [enqRow] = await db
-      .select({
-        enquiriesCount: count(),
-      })
+      .groupBy(bookedMonthKey),
+    db
+      .select({ monthKey: createdMonthKey, enquiries: count() })
       .from(enquiries)
       .where(
         and(
           isNull(enquiries.deletedAt),
-          gte(enquiries.createdAt, bucket.start),
-          lte(enquiries.createdAt, bucket.end),
+          gte(enquiries.createdAt, seriesStart),
+          lte(enquiries.createdAt, now),
         ),
       )
+      .groupBy(createdMonthKey),
+  ])
 
-    const revenuePaise = Number(revRow?.revenuePaise ?? 0)
-    const bookings = Number(revRow?.bookings ?? 0)
-    const enquiriesCount = Number(enqRow?.enquiriesCount ?? 0)
+  const bookedByMonth = new Map(bookedRows.map((row) => [row.monthKey, row]))
+  const enquiriesByMonth = new Map(
+    enquiryRows.map((row) => [row.monthKey, Number(row.enquiries)]),
+  )
 
-    items.push({
+  return buckets.map((bucket) => {
+    const booked = bookedByMonth.get(bucket.key)
+    const revenuePaise = Number(booked?.revenuePaise ?? 0)
+    return {
       month: bucket.month,
       revenuePaise,
       revenue: Math.round(revenuePaise / 100),
-      bookings,
-      enquiries: enquiriesCount,
-    })
-  }
-
-  return setInCache(cacheKey, items)
+      bookings: Number(booked?.bookings ?? 0),
+      enquiries: enquiriesByMonth.get(bucket.key) ?? 0,
+    }
+  })
 }
 
 export const getDestinationBookings = async (): Promise<
   DashboardDestinationBookingItem[]
 > => {
-  const cacheKey = 'destination-bookings'
-  const cached = getFromCache<DashboardDestinationBookingItem[]>(cacheKey)
-  if (cached) return cached
-
   const rows = await db
     .select({
       destinationId: destinations.id,
       destinationName: destinations.name,
       bookings: count(enquiries.id),
+      totalBookings: sql<number>`sum(count(${enquiries.id})) over ()`,
     })
     .from(destinations)
     .innerJoin(
       enquiries,
       and(
         eq(enquiries.destinationId, destinations.id),
-        isNull(enquiries.deletedAt),
-        inArray(enquiries.status, ['confirmed', 'completed']),
+        ...bookedEnquiryConditions(),
       ),
     )
     .where(isNull(destinations.deletedAt))
     .groupBy(destinations.id, destinations.name)
-    .orderBy(desc(count(enquiries.id)))
+    .orderBy(desc(count(enquiries.id)), destinations.name)
     .limit(10)
 
-  const totalBookings = rows.reduce(
-    (acc, row) => acc + Number(row.bookings ?? 0),
-    0,
-  )
-
-  const items: DashboardDestinationBookingItem[] = rows.map((row) => {
-    const bookingsCount = Number(row.bookings ?? 0)
-    const share =
-      totalBookings > 0
-        ? Math.round((bookingsCount / totalBookings) * 100)
-        : 0
+  return rows.map((row) => {
+    const bookings = Number(row.bookings)
+    const totalBookings = Number(row.totalBookings ?? 0)
     return {
       destinationId: row.destinationId,
       destinationName: row.destinationName,
       name: row.destinationName,
-      bookings: bookingsCount,
-      share,
+      bookings,
+      share:
+        totalBookings > 0 ? Math.round((bookings / totalBookings) * 100) : 0,
     }
   })
+}
 
-  return setInCache(cacheKey, items)
+const findDestinationName = async (
+  destinationId: string,
+): Promise<string | null> => {
+  const [destination] = await db
+    .select({ name: destinations.name })
+    .from(destinations)
+    .where(eq(destinations.id, destinationId))
+    .limit(1)
+  return destination?.name ?? null
 }
 
 export const getLeadRatio = async (
   destinationId?: string,
 ): Promise<DashboardLeadRatioResponseItem> => {
-  const cacheKey = `lead-ratio:${destinationId ?? 'all'}`
-  const cached = getFromCache<DashboardLeadRatioResponseItem>(cacheKey)
-  if (cached) return cached
-
-  let destinationName = 'All Destinations Combined'
+  const conditions = [isNull(enquiries.deletedAt)]
   if (destinationId) {
-    const [dest] = await db
-      .select({ name: destinations.name })
-      .from(destinations)
-      .where(eq(destinations.id, destinationId))
-      .limit(1)
-    if (dest) {
-      destinationName = dest.name
-    }
+    conditions.push(eq(enquiries.destinationId, destinationId))
   }
 
-  const baseConditions = [isNull(enquiries.deletedAt)]
-  if (destinationId) {
-    baseConditions.push(eq(enquiries.destinationId, destinationId))
-  }
-
-  const [statsRow] = await db
-    .select({
-      totalLeads: count(),
-      confirmedBookings: sql<number>`count(case when ${enquiries.status} in ('confirmed', 'completed') then 1 end)`,
-      inProgressLeads: sql<number>`count(case when ${enquiries.status} = 'in_progress' then 1 end)`,
-      newLeads: sql<number>`count(case when ${enquiries.status} = 'new' then 1 end)`,
-      cancelledLeads: sql<number>`count(case when ${enquiries.status} = 'cancelled' then 1 end)`,
-      revenuePaise: sql<number>`coalesce(sum(case when ${enquiries.status} in ('confirmed', 'completed') then ${enquiries.finalPricePaise} else 0 end), 0)`,
-    })
-    .from(enquiries)
-    .where(and(...baseConditions))
+  const [destinationName, [statsRow]] = await Promise.all([
+    destinationId ? findDestinationName(destinationId) : Promise.resolve(null),
+    db
+      .select({
+        totalLeads: count(),
+        confirmedBookings: sql<number>`count(*) filter (where ${enquiries.status} in ('confirmed', 'completed'))::int`,
+        inProgressLeads: sql<number>`count(*) filter (where ${enquiries.status} = 'in_progress')::int`,
+        pendingLeads: sql<number>`count(*) filter (where ${enquiries.status} = 'pending')::int`,
+        newLeads: sql<number>`count(*) filter (where ${enquiries.status} = 'new')::int`,
+        cancelledLeads: sql<number>`count(*) filter (where ${enquiries.status} = 'cancelled')::int`,
+        revenuePaise: sql<number>`coalesce(sum(${enquiries.finalPricePaise}) filter (where ${enquiries.status} in ('confirmed', 'completed')), 0)`,
+      })
+      .from(enquiries)
+      .where(and(...conditions)),
+  ])
 
   const totalLeads = Number(statsRow?.totalLeads ?? 0)
   const confirmedBookings = Number(statsRow?.confirmedBookings ?? 0)
-  const inProgressLeads = Number(statsRow?.inProgressLeads ?? 0)
-  const newLeads = Number(statsRow?.newLeads ?? 0)
   const cancelledLeads = Number(statsRow?.cancelledLeads ?? 0)
   const revenuePaise = Number(statsRow?.revenuePaise ?? 0)
-  const revenue = Math.round(revenuePaise / 100)
+  const scopedName = destinationId
+    ? (destinationName ?? 'Unknown Destination')
+    : null
 
-  const bookingRatioPercent =
-    totalLeads > 0
-      ? Math.round((confirmedBookings / totalLeads) * 1000) / 10
-      : 0
-
-  const insight = generateLeadRatioInsight({
-    destinationName: destinationId ? destinationName : 'All',
-    totalLeads,
-    confirmedBookings,
-    cancelledLeads,
-  })
-
-  const result: DashboardLeadRatioResponseItem = {
+  return {
     destinationId: destinationId ?? null,
-    destinationName,
-    label: destinationId
-      ? `${destinationName} Territory`
-      : 'All Destinations Combined',
+    destinationName: scopedName ?? 'All Destinations Combined',
+    label: scopedName ? `${scopedName} Territory` : 'All Destinations Combined',
     totalLeads,
     confirmedBookings,
-    inProgressLeads,
-    newLeads,
+    inProgressLeads: Number(statsRow?.inProgressLeads ?? 0),
+    pendingLeads: Number(statsRow?.pendingLeads ?? 0),
+    newLeads: Number(statsRow?.newLeads ?? 0),
     cancelledLeads,
     revenuePaise,
-    revenue,
-    bookingRatioPercent,
-    insight,
+    revenue: Math.round(revenuePaise / 100),
+    bookingRatioPercent:
+      totalLeads > 0
+        ? Math.round((confirmedBookings / totalLeads) * 1000) / 10
+        : 0,
+    insight: generateLeadRatioInsight({
+      destinationName: scopedName ?? 'All',
+      totalLeads,
+      confirmedBookings,
+      cancelledLeads,
+    }),
   }
-
-  return setInCache(cacheKey, result)
 }

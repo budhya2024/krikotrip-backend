@@ -5006,6 +5006,18 @@
             }
           },
           {
+            "name": "featured",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": true,

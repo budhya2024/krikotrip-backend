@@ -212,6 +212,28 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
     expect(found.itineraryDaysCount).toBe(2)
   })
 
+  it('filters admin packages by featured flag', async () => {
+    const adminAuth = await asAdmin()
+    const featuredRes = await request
+      .get(`/api/v1/admin/packages?featured=true&q=${testSuffix}`)
+      .set(adminAuth)
+    expect(featuredRes.status).toBe(200)
+    expect(featuredRes.body.data.map((p: { id: string }) => p.id)).toContain(
+      createdPackageId,
+    )
+    expect(
+      featuredRes.body.data.every((p: { isFeatured: boolean }) => p.isFeatured),
+    ).toBe(true)
+
+    const notFeaturedRes = await request
+      .get(`/api/v1/admin/packages?featured=false&q=${testSuffix}`)
+      .set(adminAuth)
+    expect(notFeaturedRes.status).toBe(200)
+    expect(notFeaturedRes.body.data.map((p: { id: string }) => p.id)).not.toContain(
+      createdPackageId,
+    )
+  })
+
   it('retrieves package details by ID for admin', async () => {
     const res = await request
       .get(`/api/v1/admin/packages/${createdPackageId}`)

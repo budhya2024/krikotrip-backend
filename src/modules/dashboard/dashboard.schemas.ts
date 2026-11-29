@@ -70,6 +70,7 @@ export const dashboardLeadRatioResponseItemSchema = z.object({
   totalLeads: z.number().int(),
   confirmedBookings: z.number().int(),
   inProgressLeads: z.number().int(),
+  pendingLeads: z.number().int(),
   newLeads: z.number().int(),
   cancelledLeads: z.number().int(),
   revenuePaise: z.number().int(),
@@ -114,6 +115,7 @@ export const adminAuditLogsResponseSchema = z.object({
     page: z.number().int(),
     limit: z.number().int(),
     totalPages: z.number().int(),
+    entityTypes: z.array(z.string()),
   }),
 })
 

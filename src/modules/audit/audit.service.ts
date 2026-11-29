@@ -45,6 +45,7 @@ export interface PaginatedAuditLogs {
   page: number
   limit: number
   totalPages: number
+  entityTypes: string[]
 }
 
 export const listAuditLogs = async (
@@ -70,21 +71,23 @@ export const listAuditLogs = async (
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined
 
-  const [totalRow] = await db
-    .select({ count: count() })
-    .from(auditLogs)
-    .where(whereClause)
+  const [[totalRow], rows, entityTypeRows] = await Promise.all([
+    db.select({ count: count() }).from(auditLogs).where(whereClause),
+    db
+      .select()
+      .from(auditLogs)
+      .where(whereClause)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit)
+      .offset(offset),
+    db
+      .selectDistinct({ entityType: auditLogs.entityType })
+      .from(auditLogs)
+      .orderBy(auditLogs.entityType),
+  ])
 
   const total = Number(totalRow?.count ?? 0)
   const totalPages = Math.ceil(total / limit) || 1
-
-  const rows = await db
-    .select()
-    .from(auditLogs)
-    .where(whereClause)
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(limit)
-    .offset(offset)
 
   return {
     items: rows,
@@ -92,5 +95,6 @@ export const listAuditLogs = async (
     page,
     limit,
     totalPages,
+    entityTypes: entityTypeRows.map((row) => row.entityType),
   }
 }

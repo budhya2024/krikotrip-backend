@@ -137,7 +137,11 @@ export const calculatePercentageChange = (
   return Math.round(((current - previous) / previous) * 1000) / 10
 }
 
+export const toMonthKey = (year: number, monthIndex: number): string =>
+  `${year}-${String(monthIndex + 1).padStart(2, '0')}`
+
 export interface MonthBucket {
+  key: string
   month: string
   year: number
   monthIndex: number
@@ -170,6 +174,7 @@ export const getMonthlyBuckets = (
           )
 
     buckets.push({
+      key: toMonthKey(bYear, bMonth),
       month: MONTH_NAMES[bMonth] ?? 'Jan',
       year: bYear,
       monthIndex: bMonth,
