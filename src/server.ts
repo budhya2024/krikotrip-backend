@@ -1,5 +1,5 @@
 import { createApp } from '@/app'
-import { env } from '@/config/env'
+import { env, isProduction } from '@/config/env'
 import { pool } from '@/db/client'
 import { registerEmailOutboxJob } from '@/jobs/email-outbox.job'
 import { registerMediaCleanupJob } from '@/jobs/media-cleanup.job'
@@ -15,6 +15,9 @@ registerEmailOutboxJob()
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'KrikoTrip API listening')
+  if (isProduction && env.MAILER_ADAPTER === 'log') {
+    logger.warn('MAILER_ADAPTER is log: customer and admin emails are only written to the log')
+  }
   startJobs()
 })
 

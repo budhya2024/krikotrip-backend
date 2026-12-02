@@ -64,6 +64,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('KrikoTrip <no-reply@krikotrip.com>'),
   MAILER_ADAPTER: z.enum(['resend', 'log']).default('log'),
+}).refine((config) => config.MAILER_ADAPTER !== 'resend' || config.RESEND_API_KEY, {
+  path: ['RESEND_API_KEY'],
+  message: 'RESEND_API_KEY is required when MAILER_ADAPTER is resend',
 })
 
 export type Env = z.infer<typeof envSchema>
