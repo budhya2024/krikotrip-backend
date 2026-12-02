@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { authUsers } from '@/db/schema/auth'
+import { users } from '@/db/schema/auth'
 import { customerProfiles } from '@/db/schema/customer'
 import { mediaAssets } from '@/db/schema/media'
 import { invalidateAccountCache } from '@/integrations/auth/account'
@@ -35,6 +35,14 @@ const resolveAvatarUrl = async (
   }
   return asset.externalUrl ?? fallbackImage
 }
+
+const toProfileUser = (user: typeof users.$inferSelect) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  emailVerified: user.emailVerifiedAt !== null,
+  image: user.image,
+})
 
 const formatCustomerProfile = (
   user: { id: string; name: string; email: string; emailVerified: boolean; image: string | null },
@@ -97,11 +105,11 @@ export const getOrCreateCustomerProfile = async (
 
   const [user] = await db
     .select()
-    .from(authUsers)
-    .where(eq(authUsers.id, context.userId))
+    .from(users)
+    .where(eq(users.id, context.userId))
     .limit(1)
 
-  const fallbackUser = user ?? {
+  const fallbackUser = user ? toProfileUser(user) : {
     id: context.userId,
     name: profile.fullName ?? 'Customer',
     email: context.email ?? `${context.userId}@example.com`,
@@ -145,11 +153,11 @@ export const updateCustomerProfile = async (
 
   const [user] = await db
     .select()
-    .from(authUsers)
-    .where(eq(authUsers.id, context.userId))
+    .from(users)
+    .where(eq(users.id, context.userId))
     .limit(1)
 
-  const fallbackUser = user ?? {
+  const fallbackUser = user ? toProfileUser(user) : {
     id: context.userId,
     name: profile.fullName ?? 'Customer',
     email: context.email ?? `${context.userId}@example.com`,

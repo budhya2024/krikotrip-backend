@@ -1,7 +1,7 @@
 import { aliasedTable, and, count, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { db, type DbTransaction } from '@/db/client'
 import {
-  authUsers,
+  users,
   customerProfiles,
   enquiries,
   loyaltyLedger,
@@ -55,14 +55,14 @@ const totalBookingsSql = sql<number>`(
 const customerSummaryColumns = {
   id: customerProfiles.userId,
   fullName: customerProfiles.fullName,
-  userName: authUsers.name,
-  email: authUsers.email,
+  userName: users.name,
+  email: users.email,
   phoneCountryCode: customerProfiles.phoneCountryCode,
   phone: customerProfiles.phone,
   location: customerProfiles.location,
   avatarObjectKey: customerAvatarMedia.objectKey,
   avatarExternalUrl: customerAvatarMedia.externalUrl,
-  userImage: authUsers.image,
+  userImage: users.image,
   pointsBalance: customerProfiles.loyaltyPointsBalance,
   pointsLifetime: customerProfiles.loyaltyPointsLifetime,
   tier: customerProfiles.tier,
@@ -81,7 +81,7 @@ const customerDetailQuery = () =>
   db
     .select(customerDetailColumns)
     .from(customerProfiles)
-    .leftJoin(authUsers, eq(customerProfiles.userId, authUsers.id))
+    .leftJoin(users, eq(customerProfiles.userId, users.id))
     .leftJoin(customerAvatarMedia, eq(customerProfiles.avatarMediaId, customerAvatarMedia.id))
 
 interface CustomerSummaryRow {
@@ -254,8 +254,8 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
   if (options.q && options.q.trim().length > 0) {
     const pattern = `%${options.q.trim()}%`
     const searchFilter = or(
-      ilike(authUsers.name, pattern),
-      ilike(authUsers.email, pattern),
+      ilike(users.name, pattern),
+      ilike(users.email, pattern),
       ilike(customerProfiles.fullName, pattern),
       ilike(customerProfiles.phone, pattern),
     )
@@ -269,7 +269,7 @@ export const listAdminCustomers = async (options: ListCustomersOptions = {}) => 
   const [totalRes] = await db
     .select({ total: count() })
     .from(customerProfiles)
-    .leftJoin(authUsers, eq(customerProfiles.userId, authUsers.id))
+    .leftJoin(users, eq(customerProfiles.userId, users.id))
     .where(whereClause)
 
   const total = Number(totalRes?.total ?? 0)

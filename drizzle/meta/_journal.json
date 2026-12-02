@@ -148,6 +148,13 @@
       "when": 1795925338948,
       "tag": "0020_fix_enquiry_notification_tab",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796228592379,
+      "tag": "0021_self_hosted_auth",
+      "breakpoints": true
     }
   ]
 }

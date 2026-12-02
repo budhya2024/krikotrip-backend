@@ -11,7 +11,7 @@ import {
 } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
-  authUsers,
+  users,
   customerProfiles,
   destinations,
   enquiries,
@@ -231,7 +231,7 @@ export const createCustomerReview = async (
       .from(customerProfiles)
       .where(and(eq(customerProfiles.userId, customerUserId), isNull(customerProfiles.deletedAt)))
       .limit(1),
-    db.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, customerUserId)).limit(1),
+    db.select({ name: users.name }).from(users).where(eq(users.id, customerUserId)).limit(1),
   ])
 
   const authorName = profile?.fullName?.trim() || account?.name?.trim() || 'Valued Traveller'

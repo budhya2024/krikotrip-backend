@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { eq, inArray, isNull } from 'drizzle-orm'
+import { inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { packageThemes, tourPackages, travelThemes } from '@/db/schema'
+import { travelThemes } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
+import { createPackageFixture } from '@/testing/fixtures'
 import {
   asAdmin,
   asCustomer,
@@ -167,19 +168,14 @@ describe('travel themes module (M3-B1)', () => {
   })
 
   it('refuses to delete a theme that is assigned to tour packages', async () => {
-    const [assignment] = await db
-      .select({ themeId: packageThemes.themeId })
-      .from(packageThemes)
-      .innerJoin(tourPackages, eq(tourPackages.id, packageThemes.packageId))
-      .where(isNull(tourPackages.deletedAt))
-      .limit(1)
-    expect(assignment).toBeDefined()
+    const fixture = await createPackageFixture()
 
     const res = await request
-      .delete(`/api/v1/admin/themes/${assignment?.themeId ?? ''}`)
+      .delete(`/api/v1/admin/themes/${fixture.themeId}`)
       .set(await asAdmin())
 
     expect(res.status).toBe(409)
     expect(res.body.error.message).toContain('tour package')
+    await fixture.cleanup()
   })
 })

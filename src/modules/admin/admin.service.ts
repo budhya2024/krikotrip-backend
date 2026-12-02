@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { adminProfiles } from '@/db/schema/admin'
-import { authUsers } from '@/db/schema/auth'
+import { users } from '@/db/schema/auth'
 import { mediaAssets } from '@/db/schema/media'
 import { auditLog } from '@/modules/audit/audit.service'
 import { invalidateAccountCache } from '@/integrations/auth/account'
@@ -57,8 +57,8 @@ export const getAdminSession = async (
 
   const [user] = await db
     .select()
-    .from(authUsers)
-    .where(eq(authUsers.id, userId))
+    .from(users)
+    .where(eq(users.id, userId))
     .limit(1)
 
   const email = user?.email || userFallback?.email || `${userId}@example.com`
@@ -154,8 +154,8 @@ export const updateAdminProfile = async (
 
     const [user] = await tx
       .select()
-      .from(authUsers)
-      .where(eq(authUsers.id, userId))
+      .from(users)
+      .where(eq(users.id, userId))
       .limit(1)
 
     const email = user?.email || userFallback?.email || `${userId}@example.com`

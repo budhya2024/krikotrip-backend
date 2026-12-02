@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { and, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { destinations, tourPackages } from '@/db/schema'
+import { destinations } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
+import { createPackageFixture } from '@/testing/fixtures'
 import {
   asAdmin,
   asCustomer,
@@ -190,13 +191,8 @@ describe('destinations module (M3-B1)', () => {
   })
 
   it('refuses to delete a destination that still has tour packages', async () => {
-    const [packageWithDestination] = await db
-      .select({ destinationId: tourPackages.destinationId })
-      .from(tourPackages)
-      .where(isNull(tourPackages.deletedAt))
-      .limit(1)
-    expect(packageWithDestination).toBeDefined()
-    const destinationId = packageWithDestination?.destinationId ?? ''
+    const fixture = await createPackageFixture()
+    const destinationId = fixture.destinationId
 
     const res = await request
       .delete(`/api/v1/admin/destinations/${destinationId}`)
@@ -210,5 +206,6 @@ describe('destinations module (M3-B1)', () => {
       .from(destinations)
       .where(and(inArray(destinations.id, [destinationId]), isNull(destinations.deletedAt)))
     expect(stillThere).toBeDefined()
+    await fixture.cleanup()
   })
 })

@@ -70,7 +70,6 @@ export const signTestToken = async (claims: TestTokenClaims): Promise<string> =>
     banExpires: null,
     isSuperAdmin,
     role,
-    rawRole: claims.role ?? 'authenticated',
   })
 
   return new SignJWT({
