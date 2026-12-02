@@ -17,6 +17,7 @@ export const adminSessionResponseSchema = z.object({
 })
 
 export const updateAdminProfileSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
   phone: z.string().max(20).optional().nullable(),
   avatarMediaId: z.string().uuid().optional().nullable(),
 })

@@ -115,6 +115,13 @@ export const updateAdminProfile = async (
       }
     }
 
+    const [currentUser] = await tx.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1)
+    const beforeName = currentUser?.name ?? null
+    const newName = input.name ?? beforeName
+    if (input.name !== undefined && input.name !== beforeName) {
+      await tx.update(users).set({ name: input.name }).where(eq(users.id, userId))
+    }
+
     const beforePhone = profile.phone
     const beforeAvatarMediaId = profile.avatarMediaId
     const newPhone = input.phone !== undefined ? input.phone : profile.phone
@@ -142,8 +149,8 @@ export const updateAdminProfile = async (
       entityType: 'admin_profile',
       entityId: userId,
       changes: {
-        before: { phone: beforePhone, avatarMediaId: beforeAvatarMediaId },
-        after: { phone: newPhone, avatarMediaId: newAvatarMediaId },
+        before: { name: beforeName, phone: beforePhone, avatarMediaId: beforeAvatarMediaId },
+        after: { name: newName, phone: newPhone, avatarMediaId: newAvatarMediaId },
       },
       ip: context?.ip ?? null,
       userAgent: context?.userAgent ?? null,

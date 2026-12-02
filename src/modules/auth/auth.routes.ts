@@ -13,7 +13,9 @@ import { normalizeEmail } from './auth.policy'
 import {
   audienceParamsSchema,
   changePasswordSchema,
+  confirmEmailChangeSchema,
   customerSignUpSchema,
+  emailChangeRequestSchema,
   emailCodeRequestSchema,
   emailCodeSignInSchema,
   forgotPasswordSchema,
@@ -23,9 +25,11 @@ import {
 } from './auth.schemas'
 import {
   changePassword,
+  confirmEmailChange,
   getAuthConfig,
   type IssuedSession,
   refreshSession,
+  requestEmailChange,
   requestPasswordReset,
   requestSignInCode,
   resendVerificationCode,
@@ -134,6 +138,21 @@ authRouter.post('/:audience/password', passwordChangeRateLimiter, async (req, re
   const input = changePasswordSchema.parse(req.body)
   const session = await changePassword(getPrincipal(req).userId, audience, input, requestContext(req))
   respondWithSession(res, audience, session)
+})
+
+authRouter.post('/:audience/email/change', emailCodeRateLimiter, async (req, res) => {
+  const audience = parseAudience(req)
+  await authenticateRequest(req, audience)
+  const input = emailChangeRequestSchema.parse(req.body)
+  await requestEmailChange(getPrincipal(req).userId, input.newEmail)
+  accepted(res)
+})
+
+authRouter.post('/:audience/email/change/confirm', codeVerifyRateLimiter, async (req, res) => {
+  const audience = parseAudience(req)
+  await authenticateRequest(req, audience)
+  const input = confirmEmailChangeSchema.parse(req.body)
+  sendData(res, { user: await confirmEmailChange(getPrincipal(req).userId, input) })
 })
 
 authRouter.post('/:audience/refresh', refreshRateLimiter, async (req, res) => {

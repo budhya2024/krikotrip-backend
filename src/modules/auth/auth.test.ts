@@ -215,5 +215,12 @@ describe('self-hosted auth (M18-B1)', () => {
 
     const forgot = await request.post('/api/v1/auth/password/forgot').send({ email: customerEmail })
     expect(forgot.status).toBe(403)
+
+    const adminSignIn = await request.post('/api/v1/auth/admin/sign-in').send({ email: adminEmail, password })
+    const emailChange = await request
+      .post('/api/v1/auth/admin/email/change')
+      .set('Cookie', cookieHeader(cookiesFrom(adminSignIn), ['kt_admin_access']))
+      .send({ newEmail: `changed.${runId}@example.com` })
+    expect(emailChange.status).toBe(403)
   })
 })

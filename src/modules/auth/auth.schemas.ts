@@ -43,6 +43,13 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 })
 
+export const emailChangeRequestSchema = z.object({ newEmail: emailSchema })
+
+export const confirmEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+  code: emailCodeSchema,
+})
+
 export const authUserSchema = z.object({
   id: z.string().uuid(),
   email: z.string(),
@@ -69,6 +76,7 @@ export type CustomerSignUpInput = z.infer<typeof customerSignUpSchema>
 export type EmailCodeSignInInput = z.infer<typeof emailCodeSignInSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type ConfirmEmailChangeInput = z.infer<typeof confirmEmailChangeSchema>
 export type AuthUser = z.infer<typeof authUserSchema>
 export type AuthConfig = z.infer<typeof authConfigSchema>
 
@@ -168,6 +176,28 @@ registerRoute({
   tags: ['Auth'],
   request: { params: audienceParamsSchema, body: changePasswordSchema },
   responses: { 200: { description: 'Password changed', schema: authSessionResponseSchema }, ...authErrors },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/auth/{audience}/email/change',
+  summary: 'Email a confirmation code to a new address (only when email delivery is enabled)',
+  tags: ['Auth'],
+  request: { params: audienceParamsSchema, body: emailChangeRequestSchema },
+  responses: {
+    202: { description: 'Code sent to the new address', schema: authAcceptedResponseSchema },
+    409: { description: 'Address already in use', schema: errorEnvelopeSchema },
+    ...authErrors,
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/auth/{audience}/email/change/confirm',
+  summary: 'Confirm the new email address with its code',
+  tags: ['Auth'],
+  request: { params: audienceParamsSchema, body: confirmEmailChangeSchema },
+  responses: { 200: { description: 'Email changed', schema: z.object({ data: z.object({ user: authUserSchema }) }) }, ...authErrors },
 })
 
 registerRoute({

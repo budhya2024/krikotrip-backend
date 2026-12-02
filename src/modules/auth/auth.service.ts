@@ -26,6 +26,7 @@ import type {
   AuthConfig,
   AuthUser,
   ChangePasswordInput,
+  ConfirmEmailChangeInput,
   CustomerSignUpInput,
   EmailCodeSignInInput,
   PasswordSignInInput,
@@ -339,6 +340,38 @@ export const verifyEmail = async (userId: string, code: string): Promise<AuthUse
   }
   await consumeEmailCode({ email: user.email, purpose: 'verify_email', code })
   return toAuthUser(await markEmailVerified(user.id))
+}
+
+export const requestEmailChange = async (userId: string, newEmail: string) => {
+  assertEmailDeliveryEnabled()
+  const user = await findUserById(userId)
+  const email = normalizeEmail(newEmail)
+  if (email === user.email) {
+    throw new AppError('CONFLICT', 'This is already your email address')
+  }
+  if (await findUserByEmail(email)) {
+    throw new AppError('CONFLICT', 'That email address is already in use')
+  }
+  await sendEmailCode({ email, purpose: 'verify_email', name: user.name })
+}
+
+export const confirmEmailChange = async (userId: string, input: ConfirmEmailChangeInput): Promise<AuthUser> => {
+  assertEmailDeliveryEnabled()
+  const email = normalizeEmail(input.newEmail)
+  await consumeEmailCode({ email, purpose: 'verify_email', code: input.code })
+  if (await findUserByEmail(email)) {
+    throw new AppError('CONFLICT', 'That email address is already in use')
+  }
+  const [updated] = await db
+    .update(users)
+    .set({ email, emailVerifiedAt: new Date() })
+    .where(eq(users.id, userId))
+    .returning()
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'User account not found')
+  }
+  invalidateAccountCache(userId)
+  return toAuthUser(updated)
 }
 
 export const requestPasswordReset = async (email: string) => {
