@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { pingDatabase } from '@/db/client'
-import { checkAuthReachable } from '@/integrations/auth/neon-auth'
 import { checkStorageReachable } from '@/integrations/storage/object-storage'
 import { logger } from '@/shared/logger'
 
@@ -25,7 +24,6 @@ healthRouter.get('/live', (_req, res) => {
 healthRouter.get('/ready', async (_req, res) => {
   const results = await Promise.all([
     probe('database', pingDatabase),
-    probe('auth', checkAuthReachable),
     probe('storage', checkStorageReachable),
   ])
   const dependencies = Object.fromEntries(results)

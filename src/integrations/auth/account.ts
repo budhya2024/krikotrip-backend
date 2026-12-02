@@ -4,7 +4,6 @@ import { users } from '@/db/schema/auth'
 import { systemSettings } from '@/db/schema'
 import { LruCache } from '@/shared/lru-cache'
 import { AppError } from '@/shared/errors'
-import type { Principal } from './principal'
 
 export interface ResolvedAccount {
   userId: string
@@ -20,7 +19,7 @@ export interface ResolvedAccount {
 
 const accountCache = new LruCache<string, ResolvedAccount>(1000, 60_000)
 
-type AccountResolverOverride = (principal: Principal) => Promise<ResolvedAccount | null> | ResolvedAccount | null
+type AccountResolverOverride = (userId: string) => Promise<ResolvedAccount | null> | ResolvedAccount | null
 let resolverOverride: AccountResolverOverride | null = null
 
 export const setTestAccountResolver = (override: AccountResolverOverride | null) => {
@@ -35,16 +34,16 @@ export const invalidateAccountCache = (userId?: string) => {
   }
 }
 
-export const resolveAccount = async (principal: Principal): Promise<ResolvedAccount> => {
+export const resolveAccount = async (userId: string): Promise<ResolvedAccount> => {
   if (resolverOverride) {
-    const overridden = await resolverOverride(principal)
+    const overridden = await resolverOverride(userId)
     if (!overridden) {
       throw new AppError('UNAUTHENTICATED', 'User account not found')
     }
     return overridden
   }
 
-  const cached = accountCache.get(principal.userId)
+  const cached = accountCache.get(userId)
   if (cached) {
     return cached
   }
@@ -52,7 +51,7 @@ export const resolveAccount = async (principal: Principal): Promise<ResolvedAcco
   const [user] = await db
     .select()
     .from(users)
-    .where(eq(users.id, principal.userId))
+    .where(eq(users.id, userId))
     .limit(1)
 
   if (!user) {
@@ -85,6 +84,6 @@ export const resolveAccount = async (principal: Principal): Promise<ResolvedAcco
     role,
   }
 
-  accountCache.set(principal.userId, account)
+  accountCache.set(userId, account)
   return account
 }

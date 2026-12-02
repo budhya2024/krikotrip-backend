@@ -1,40 +1,13 @@
-import {
-  createLocalJWKSet,
-  exportJWK,
-  generateKeyPair,
-  SignJWT,
-  type JWK,
-} from 'jose'
-import { env } from '@/config/env'
-import { setTestKeySet } from '@/integrations/auth/neon-auth'
+import { signAccessToken } from '@/integrations/auth/access-token'
 import { setTestAccountResolver, type ResolvedAccount } from '@/integrations/auth/account'
 
-type KeyPairResult = Awaited<ReturnType<typeof generateKeyPair>>
-
-let testKeyPair: KeyPairResult | null = null
-let testPublicJwk: JWK | null = null
 const testAccounts = new Map<string, ResolvedAccount>()
 
-export const getOrCreateTestKeyPair = async () => {
-  if (!testKeyPair) {
-    testKeyPair = await generateKeyPair('EdDSA', { extractable: true })
-    testPublicJwk = await exportJWK(testKeyPair.publicKey)
-    testPublicJwk.kid = 'test-key-id'
-    testPublicJwk.alg = 'EdDSA'
-    testPublicJwk.use = 'sig'
-  }
-  return { ...testKeyPair, publicJwk: testPublicJwk as JWK }
-}
-
 export const installTestJwks = async () => {
-  const { publicJwk } = await getOrCreateTestKeyPair()
-  const localSet = createLocalJWKSet({ keys: [publicJwk] })
-  setTestKeySet(localSet)
-  setTestAccountResolver((principal) => testAccounts.get(principal.userId) ?? null)
+  setTestAccountResolver((userId) => testAccounts.get(userId) ?? null)
 }
 
 export const restoreDefaultJwks = () => {
-  setTestKeySet(null)
   setTestAccountResolver(null)
   testAccounts.clear()
 }
@@ -53,9 +26,6 @@ export const registerTestAccount = (account: ResolvedAccount) => {
 }
 
 export const signTestToken = async (claims: TestTokenClaims): Promise<string> => {
-  const { privateKey } = await getOrCreateTestKeyPair()
-  const issuer = new URL(env.NEON_AUTH_BASE_URL).origin
-
   const isSuperAdmin = claims.isSuperAdmin ?? (claims.role === 'admin')
   const isBanned = claims.banned ?? false
   const role: ResolvedAccount['role'] = isSuperAdmin ? 'super_admin' : 'customer'
@@ -72,18 +42,7 @@ export const signTestToken = async (claims: TestTokenClaims): Promise<string> =>
     role,
   })
 
-  return new SignJWT({
-    sub: claims.userId,
-    email: claims.email ?? null,
-    emailVerified: claims.emailVerified ?? false,
-    role: claims.role ?? 'authenticated',
-  })
-    .setProtectedHeader({ alg: 'EdDSA', kid: 'test-key-id' })
-    .setIssuer(issuer)
-    .setAudience(issuer)
-    .setExpirationTime('15m')
-    .setIssuedAt()
-    .sign(privateKey)
+  return signAccessToken({ userId: claims.userId, audience: isSuperAdmin ? 'admin' : 'customer' })
 }
 
 export const asGuest = () => ({})

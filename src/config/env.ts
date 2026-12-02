@@ -38,8 +38,13 @@ const envSchema = z.object({
   JSON_BODY_LIMIT: z.string().default('100kb'),
   DATABASE_URL: z.url(),
   DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
-  NEON_AUTH_BASE_URL: z.url(),
-  NEON_AUTH_JWKS_URL: z.url(),
+  JWT_SECRET: z.string().min(32),
+  AUTH_COOKIE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).default(30),
   AWS_ACCESS_KEY_ID: z.string().min(1),
   AWS_SECRET_ACCESS_KEY: z.string().min(1),
   AWS_ENDPOINT_URL_S3: z.url(),
@@ -74,8 +79,7 @@ export type Env = z.infer<typeof envSchema>
 if (process.env.NODE_ENV === 'test') {
   process.env.CORS_ALLOWED_ORIGINS ??= 'http://localhost:3000'
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
-  process.env.NEON_AUTH_BASE_URL ??= 'https://auth.example.com'
-  process.env.NEON_AUTH_JWKS_URL ??= 'https://auth.example.com/.well-known/jwks.json'
+  process.env.JWT_SECRET ??= 'test-jwt-secret-that-is-at-least-32-characters'
   process.env.AWS_ACCESS_KEY_ID ??= 'test'
   process.env.AWS_SECRET_ACCESS_KEY ??= 'test'
   process.env.AWS_ENDPOINT_URL_S3 ??= 'https://s3.example.com'

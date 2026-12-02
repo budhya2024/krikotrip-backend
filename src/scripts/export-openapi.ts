@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { getOpenApiSpec } from '@/shared/openapi'
+import '@/modules/auth/auth.schemas'
 import '@/modules/session/session.schemas'
 import '@/modules/customer/customer.schemas'
 import '@/modules/admin/admin.schemas'

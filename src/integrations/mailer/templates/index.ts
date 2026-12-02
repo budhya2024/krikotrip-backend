@@ -162,6 +162,30 @@ export const renderEmailTemplate = (
       return { subject, html, text }
     }
 
+    case 'auth_code': {
+      const name = String(payload.name || 'Traveler')
+      const code = String(payload.code || '')
+      const minutes = Number(payload.expiresInMinutes || 10)
+      const purposeText: Record<string, string> = {
+        sign_in: 'sign in to your KrikoTrip account',
+        verify_email: 'verify your email address',
+        reset_password: 'reset your KrikoTrip password',
+      }
+      const action = purposeText[String(payload.purpose)] ?? 'continue'
+      const subject = `[KrikoTrip] Your code is ${code}`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Hi <strong>${escapeHtml(name)}</strong>,</p>
+        <p>Use this code to ${escapeHtml(action)}:</p>
+        <div class="card"><p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:0">${escapeHtml(code)}</p></div>
+        <p>The code expires in ${escapeHtml(minutes)} minutes. If you did not request it, you can ignore this email.</p>
+        `,
+      )
+      const text = `Hi ${name},\n\nUse this code to ${action}: ${code}\n\nThe code expires in ${minutes} minutes. If you did not request it, you can ignore this email.`
+      return { subject, html, text }
+    }
+
     default: {
       const subject = `[KrikoTrip] Notification`
       const html = renderBaseLayout(subject, `<p>${escapeHtml(JSON.stringify(payload))}</p>`)

@@ -120,8 +120,8 @@ describe('guards and account resolution', () => {
       emailVerified: true,
     })
 
-    const acc1 = await resolveAccount({ userId, email: 'cached@example.com', emailVerified: true })
-    const acc2 = await resolveAccount({ userId, email: 'cached@example.com', emailVerified: true })
+    const acc1 = await resolveAccount(userId)
+    const acc2 = await resolveAccount(userId)
     expect(acc1).toBe(acc2)
     expect(acc1.email).toBe('cached@example.com')
   })

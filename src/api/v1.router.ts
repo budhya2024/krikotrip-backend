@@ -3,6 +3,7 @@ import { env } from '@/config/env'
 import { authenticate } from '@/middleware/authenticate'
 import { adminApiRateLimiter } from '@/middleware/rate-limit'
 import { sessionRouter } from '@/modules/session/session.routes'
+import { authRouter } from '@/modules/auth/auth.routes'
 import { meRouter } from '@/modules/customer/customer.routes'
 import { adminRouter } from '@/modules/admin/admin.routes'
 import { publicDestinationsRouter } from '@/modules/destinations/destinations.routes'
@@ -36,6 +37,7 @@ if (env.NODE_ENV !== 'production' || env.EXPOSE_OPENAPI) {
   })
 }
 
+v1Router.use('/auth', authRouter)
 v1Router.use('/destinations', publicDestinationsRouter)
 v1Router.use('/themes', publicThemesRouter)
 v1Router.use('/packages', packageReviewsRouter)

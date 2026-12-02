@@ -1,7 +1,10 @@
 import type { NextFunction, Request, Response } from 'express'
-import { verifyAccessToken } from '@/integrations/auth/neon-auth'
+import { env } from '@/config/env'
+import { verifyAccessToken } from '@/integrations/auth/access-token'
 import { resolveAccount } from '@/integrations/auth/account'
-import type { Principal } from '@/integrations/auth/principal'
+import { readAccessCookie } from '@/integrations/auth/auth-cookies'
+import type { AuthAudience, Principal } from '@/integrations/auth/principal'
+import { isAdminApiPath } from '@/middleware/rate-limit'
 import { AppError } from '@/shared/errors'
 
 export {
@@ -13,12 +16,13 @@ export {
 } from './guards'
 
 const bearerPattern = /^Bearer\s+(\S+)$/i
+const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS'])
+const allowedOrigins = new Set(env.CORS_ALLOWED_ORIGINS)
+const bearerAudiences: readonly AuthAudience[] = ['admin', 'customer']
 
-const extractBearerToken = (req: Request) => {
+const extractBearerToken = (req: Request): string | null => {
   const header = req.headers.authorization
-  if (!header) {
-    return null
-  }
+  if (!header) return null
   const match = bearerPattern.exec(header)
   if (!match?.[1]) {
     throw new AppError('UNAUTHENTICATED', 'Malformed authorization header')
@@ -26,14 +30,56 @@ const extractBearerToken = (req: Request) => {
   return match[1]
 }
 
-export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
-  const token = extractBearerToken(req)
-  if (token) {
-    req.principal = await verifyAccessToken(token)
-    req.account = await resolveAccount(req.principal)
+const assertTrustedCookieRequest = (req: Request) => {
+  if (safeMethods.has(req.method)) return
+  const origin = req.headers.origin
+  if (origin !== undefined && !allowedOrigins.has(origin)) {
+    throw new AppError('FORBIDDEN', 'Request origin is not allowed')
   }
+  if (origin === undefined && req.headers['sec-fetch-site'] === 'cross-site') {
+    throw new AppError('FORBIDDEN', 'Cross-site request rejected')
+  }
+}
+
+const audienceForPath = (path: string): AuthAudience => (isAdminApiPath(path) ? 'admin' : 'customer')
+
+const readAccessToken = (req: Request, pathAudience: AuthAudience) => {
+  const bearerToken = extractBearerToken(req)
+  if (bearerToken) {
+    return { token: bearerToken, allowedAudiences: bearerAudiences }
+  }
+  const cookieToken = readAccessCookie(req, pathAudience)
+  if (cookieToken) {
+    assertTrustedCookieRequest(req)
+    return { token: cookieToken, allowedAudiences: [pathAudience] }
+  }
+  return null
+}
+
+export const authenticateRequest = async (req: Request, audience: AuthAudience) => {
+  const accessToken = readAccessToken(req, audience)
+  if (!accessToken) return
+  const claims = await verifyAccessToken(accessToken.token, accessToken.allowedAudiences)
+  const account = await resolveAccount(claims.userId)
+  req.account = account
+  req.principal = {
+    userId: claims.userId,
+    audience: claims.audience,
+    email: account.email,
+    emailVerified: account.emailVerified,
+  }
+}
+
+export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
+  await authenticateRequest(req, audienceForPath(req.path))
   next()
 }
+
+export const authenticateAs = (audience: AuthAudience) =>
+  async (req: Request, _res: Response, next: NextFunction) => {
+    await authenticateRequest(req, audience)
+    next()
+  }
 
 export const getPrincipal = (req: Request): Principal => {
   if (!req.principal) {
