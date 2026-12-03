@@ -10,6 +10,12 @@ const commaSeparatedOrigins = z
   )
   .pipe(z.array(z.url()).min(1))
 
+const optionalUrl = z
+  .string()
+  .optional()
+  .transform((value) => value?.trim() || undefined)
+  .pipe(z.url().optional())
+
 const commaSeparatedHosts = z
   .string()
   .transform((value) =>
@@ -51,7 +57,7 @@ const envSchema = z.object({
   AWS_REGION: z.string().min(1),
   STORAGE_PUBLIC_BUCKET: z.string().min(3),
   STORAGE_PRIVATE_BUCKET: z.string().min(3),
-  PUBLIC_MEDIA_BASE_URL: z.url().optional(),
+  PUBLIC_MEDIA_BASE_URL: optionalUrl,
   SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
   ADMIN_IP_ALLOWLIST: commaSeparatedEntries.optional(),
   SITE_URL: z.url().default('http://localhost:3000'),
