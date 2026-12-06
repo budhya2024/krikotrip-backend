@@ -5,6 +5,11 @@ import { db, type DbTransaction } from '@/db/client'
 import { authEmailCodes, authRefreshTokens, systemSettings, users } from '@/db/schema'
 import { signAccessToken } from '@/integrations/auth/access-token'
 import { invalidateAccountCache } from '@/integrations/auth/account'
+import {
+  decideVendorMembershipForUser,
+  recordVendorMemberVisit,
+  resolveVendorMembership,
+} from '@/integrations/auth/vendor-membership'
 import type { AuthAudience } from '@/integrations/auth/principal'
 import { getMailer, renderEmailTemplate } from '@/integrations/mailer'
 import { AppError } from '@/shared/errors'
@@ -69,7 +74,7 @@ const toAuthUser = (user: UserRecord): AuthUser => ({
   hasPassword: user.passwordHash !== null,
 })
 
-const findUserByEmail = async (email: string): Promise<UserRecord | null> => {
+export const findUserByEmail = async (email: string): Promise<UserRecord | null> => {
   const [user] = await db.select().from(users).where(eq(users.email, normalizeEmail(email))).limit(1)
   return user ?? null
 }
@@ -82,7 +87,7 @@ const findUserById = async (userId: string): Promise<UserRecord> => {
   return user
 }
 
-const isBanned = (user: UserRecord, now: Date): boolean =>
+export const isBanned = (user: UserRecord, now: Date): boolean =>
   user.banned && (!user.banExpiresAt || user.banExpiresAt > now)
 
 const isSuperAdmin = async (userId: string): Promise<boolean> => {
@@ -100,6 +105,24 @@ const assertMayStartSession = async (user: UserRecord, audience: AuthAudience) =
   if (audience === 'admin' && !(await isSuperAdmin(user.id))) {
     throw new AppError('FORBIDDEN', 'Super admin access required')
   }
+  if (audience === 'vendor') {
+    const membership = await resolveVendorMembership(user.id)
+    await recordVendorMemberVisit(membership.memberId)
+  }
+}
+
+const mayRequestSignInCode = async (user: UserRecord, audience: AuthAudience): Promise<boolean> => {
+  if (isBanned(user, new Date())) return false
+  if (audience === 'admin') return isSuperAdmin(user.id)
+  if (audience === 'vendor') return (await decideVendorMembershipForUser(user.id)).allowed
+  return true
+}
+
+export const hashPassword = (password: string): Promise<string> => Bun.password.hash(password, 'argon2id')
+
+export const verifyUserPassword = async (user: UserRecord | null, password: string): Promise<boolean> => {
+  const matches = await Bun.password.verify(password, user?.passwordHash ?? dummyPasswordHash)
+  return Boolean(user?.passwordHash) && matches
 }
 
 const refreshExpiry = (now: Date): Date =>
@@ -163,11 +186,7 @@ export const signInWithPassword = async (
   context: RequestContext,
 ): Promise<IssuedSession> => {
   const user = await findUserByEmail(input.email)
-  const passwordMatches = await Bun.password.verify(
-    input.password,
-    user?.passwordHash ?? dummyPasswordHash,
-  )
-  if (!user?.passwordHash || !passwordMatches) {
+  if (!user || !(await verifyUserPassword(user, input.password))) {
     throw invalidCredentials()
   }
   await assertMayStartSession(user, audience)
@@ -269,7 +288,7 @@ export const signUpCustomer = async (
     .values({
       email,
       name: input.name.trim(),
-      passwordHash: await Bun.password.hash(input.password, 'argon2id'),
+      passwordHash: await hashPassword(input.password),
       passwordChangedAt: now,
       emailVerifiedAt: deliveryEnabled ? null : now,
     })
@@ -287,8 +306,7 @@ export const signUpCustomer = async (
 export const requestSignInCode = async (audience: AuthAudience, email: string) => {
   assertEmailDeliveryEnabled()
   const user = await findUserByEmail(email)
-  if (!user || isBanned(user, new Date())) return
-  if (audience === 'admin' && !(await isSuperAdmin(user.id))) return
+  if (!user || !(await mayRequestSignInCode(user, audience))) return
   await sendEmailCode({ email: user.email, purpose: 'sign_in', name: user.name })
 }
 
@@ -386,7 +404,7 @@ const storePassword = async (executor: Executor, userId: string, password: strin
   await executor
     .update(users)
     .set({
-      passwordHash: await Bun.password.hash(password, 'argon2id'),
+      passwordHash: await hashPassword(password),
       passwordChangedAt: now,
       ...(verifyEmail ? { emailVerifiedAt: now } : {}),
     })
@@ -439,6 +457,29 @@ export const setPasswordByEmail = async (email: string, password: string): Promi
   })
   invalidateAccountCache(user.id)
   return findUserById(user.id)
+}
+
+export const issueUserSession = async (
+  userId: string,
+  audience: AuthAudience,
+  context: RequestContext,
+): Promise<IssuedSession> => {
+  const user = await findUserById(userId)
+  await assertMayStartSession(user, audience)
+  return issueSession(user, audience, context)
+}
+
+export const revokeAudienceSessions = async (executor: Executor, userId: string, audience: AuthAudience) => {
+  await executor
+    .update(authRefreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(authRefreshTokens.userId, userId),
+        eq(authRefreshTokens.audience, audience),
+        isNull(authRefreshTokens.revokedAt),
+      ),
+    )
 }
 
 export const refreshSession = async (

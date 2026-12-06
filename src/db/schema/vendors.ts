@@ -15,6 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { idColumn, softDelete, timestamps } from './_columns'
+import { users } from './auth'
 import { destinations } from './catalog'
 import { enquiries } from './enquiries'
 
@@ -109,7 +110,7 @@ export const vendorMembers = pgTable(
     vendorId: uuid('vendor_id')
       .notNull()
       .references(() => vendors.id, { onDelete: 'cascade' }),
-    userId: text('user_id'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     email: text('email').notNull(),
     name: text('name').notNull(),
     portalRole: vendorPortalRoleEnum('portal_role').default('staff').notNull(),
@@ -131,6 +132,11 @@ export const vendorMembers = pgTable(
       table.vendorId,
       sql`lower(${table.email})`,
     ),
+    index('vendor_members_user_id_idx').on(table.userId),
+    uniqueIndex('vendor_members_active_user_idx')
+      .on(table.userId)
+      .where(sql`${table.status} = 'active'`),
+    uniqueIndex('vendor_members_invite_token_hash_idx').on(table.inviteTokenHash),
   ],
 )
 

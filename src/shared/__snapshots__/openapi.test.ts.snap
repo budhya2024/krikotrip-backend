@@ -32736,6 +32736,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -32921,6 +32922,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -33144,6 +33146,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -33365,6 +33368,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -33588,6 +33592,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -33809,6 +33814,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -34005,6 +34011,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },
@@ -34229,6 +34236,7 @@ exports[`openapi matches openapi snapshot 1`] = `
               "enum": [
                 "admin",
                 "customer",
+                "vendor",
               ],
               "type": "string",
             },

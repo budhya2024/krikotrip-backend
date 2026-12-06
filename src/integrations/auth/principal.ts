@@ -1,4 +1,6 @@
-export type AuthAudience = 'admin' | 'customer'
+export const authAudiences = ['admin', 'customer', 'vendor'] as const
+
+export type AuthAudience = (typeof authAudiences)[number]
 
 export interface Principal {
   userId: string

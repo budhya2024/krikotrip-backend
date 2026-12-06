@@ -61,6 +61,7 @@ const envSchema = z.object({
   SAFE_LINK_HOSTS: commaSeparatedHosts.default(['krikotrip.com', 'www.krikotrip.com']),
   ADMIN_IP_ALLOWLIST: commaSeparatedEntries.optional(),
   SITE_URL: z.url().default('http://localhost:3000'),
+  VENDOR_PORTAL_URL: z.url().default('http://localhost:5175'),
   REVALIDATE_SECRET: z.string().min(16).default('development-revalidate-secret-krikotrip-2026'),
   EXPOSE_OPENAPI: z
     .string()

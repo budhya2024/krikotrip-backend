@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { authAudiences } from '@/integrations/auth/principal'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './auth.policy'
 
-export const authAudienceSchema = z.enum(['admin', 'customer'])
+export const authAudienceSchema = z.enum(authAudiences)
 
 export const audienceParamsSchema = z.object({ audience: authAudienceSchema })
 

@@ -3,6 +3,9 @@ import { env } from '@/config/env'
 import { AppError } from '@/shared/errors'
 import { isIpAllowed } from '@/shared/ip'
 import type { ResolvedAccount } from '@/integrations/auth/account'
+import { resolveVendorMembership } from '@/integrations/auth/vendor-membership'
+import { hasVendorRole, type VendorMemberContext } from '@/integrations/auth/vendor-membership.policy'
+import type { VendorPortalRole } from '@/db/schema/vendors'
 
 export const requireAuth = (req: Request, _res: Response, next: NextFunction) => {
   if (!req.account) {
@@ -46,14 +49,31 @@ export const requireSuperAdmin = (req: Request, _res: Response, next: NextFuncti
   next()
 }
 
-export const requireVendorMember = (req: Request) => {
-  if (!req.account) {
-    throw new AppError('UNAUTHENTICATED', 'Authentication required')
+export const requireVendorMember =
+  (allowedRoles?: readonly VendorPortalRole[]) =>
+    async (req: Request, _res: Response, next: NextFunction) => {
+      if (!req.account || !req.principal) {
+        throw new AppError('UNAUTHENTICATED', 'Authentication required')
+      }
+      if (req.account.banned) {
+        throw new AppError('FORBIDDEN', 'Account has been suspended')
+      }
+      if (req.principal.audience !== 'vendor') {
+        throw new AppError('FORBIDDEN', 'Vendor member access required')
+      }
+      const membership = req.vendorMember ?? await resolveVendorMembership(req.account.userId)
+      req.vendorMember = membership
+      if (!hasVendorRole(membership.role, allowedRoles)) {
+        throw new AppError('FORBIDDEN', 'Your vendor role does not allow this action')
+      }
+      next()
+    }
+
+export const getVendorMember = (req: Request): VendorMemberContext => {
+  if (!req.vendorMember) {
+    throw new AppError('FORBIDDEN', 'Vendor member access required')
   }
-  if (req.account.banned) {
-    throw new AppError('FORBIDDEN', 'Account has been suspended')
-  }
-  throw new AppError('FORBIDDEN', 'Vendor member access required')
+  return req.vendorMember
 }
 
 export const getAccount = (req: Request): ResolvedAccount => {

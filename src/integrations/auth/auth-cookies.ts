@@ -7,6 +7,7 @@ const refreshCookiePath = '/api/v1/auth'
 const cookieNames: Record<AuthAudience, { access: string; refresh: string }> = {
   admin: { access: 'kt_admin_access', refresh: 'kt_admin_refresh' },
   customer: { access: 'kt_access', refresh: 'kt_refresh' },
+  vendor: { access: 'kt_vendor_access', refresh: 'kt_vendor_refresh' },
 }
 
 const baseCookieOptions = (): CookieOptions => ({

@@ -155,6 +155,13 @@
       "when": 1796228592379,
       "tag": "0021_self_hosted_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796561585601,
+      "tag": "0022_vendor_portal_identity",
+      "breakpoints": true
     }
   ]
 }

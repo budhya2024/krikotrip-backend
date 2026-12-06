@@ -3,12 +3,13 @@ import { env } from '@/config/env'
 import { verifyAccessToken } from '@/integrations/auth/access-token'
 import { resolveAccount } from '@/integrations/auth/account'
 import { readAccessCookie } from '@/integrations/auth/auth-cookies'
-import type { AuthAudience, Principal } from '@/integrations/auth/principal'
+import { type AuthAudience, authAudiences, type Principal } from '@/integrations/auth/principal'
 import { isAdminApiPath } from '@/middleware/rate-limit'
 import { AppError } from '@/shared/errors'
 
 export {
   getAccount,
+  getVendorMember,
   requireAuth,
   requireSuperAdmin,
   requireVerifiedCustomer,
@@ -18,7 +19,6 @@ export {
 const bearerPattern = /^Bearer\s+(\S+)$/i
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS'])
 const allowedOrigins = new Set(env.CORS_ALLOWED_ORIGINS)
-const bearerAudiences: readonly AuthAudience[] = ['admin', 'customer']
 
 const extractBearerToken = (req: Request): string | null => {
   const header = req.headers.authorization
@@ -41,12 +41,18 @@ const assertTrustedCookieRequest = (req: Request) => {
   }
 }
 
-const audienceForPath = (path: string): AuthAudience => (isAdminApiPath(path) ? 'admin' : 'customer')
+const isVendorApiPath = (path: string): boolean => path === '/vendor' || path.startsWith('/vendor/')
+
+export const audienceForPath = (path: string): AuthAudience => {
+  if (isAdminApiPath(path)) return 'admin'
+  if (isVendorApiPath(path)) return 'vendor'
+  return 'customer'
+}
 
 const readAccessToken = (req: Request, pathAudience: AuthAudience) => {
   const bearerToken = extractBearerToken(req)
   if (bearerToken) {
-    return { token: bearerToken, allowedAudiences: bearerAudiences }
+    return { token: bearerToken, allowedAudiences: authAudiences }
   }
   const cookieToken = readAccessCookie(req, pathAudience)
   if (cookieToken) {

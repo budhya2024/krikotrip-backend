@@ -74,3 +74,21 @@ export const asAdmin = async (
   })
   return { Authorization: `Bearer ${token}` }
 }
+
+export const asVendor = async (
+  account: { userId: string; email: string; name?: string },
+): Promise<{ Authorization: string }> => {
+  testAccounts.set(account.userId, {
+    userId: account.userId,
+    email: account.email,
+    name: account.name ?? 'Test Vendor',
+    emailVerified: true,
+    banned: false,
+    banReason: null,
+    banExpires: null,
+    isSuperAdmin: false,
+    role: 'vendor_member',
+  })
+  const token = await signAccessToken({ userId: account.userId, audience: 'vendor' })
+  return { Authorization: `Bearer ${token}` }
+}

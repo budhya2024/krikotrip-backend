@@ -13,6 +13,7 @@ import {
   asAdmin,
   asCustomer,
   asGuest,
+  asVendor,
   installTestJwks,
   restoreDefaultJwks,
   signTestToken,
@@ -44,7 +45,7 @@ describe('guards and account resolution', () => {
     res.json({ success: true, message: 'super admin' })
   })
 
-  app.get('/probe/vendor', requireVendorMember, (_req, res) => {
+  app.get('/probe/vendor', requireVendorMember(), (_req, res) => {
     res.json({ success: true, message: 'vendor' })
   })
 
@@ -105,11 +106,18 @@ describe('guards and account resolution', () => {
     expect(res.body.message).toBe('super admin')
   })
 
-  it('rejects on requireVendorMember stub', async () => {
+  it('rejects customer tokens on requireVendorMember', async () => {
     const authHeader = await asCustomer()
     const res = await request.get('/probe/vendor').set(authHeader)
     expect(res.status).toBe(403)
     expect(res.body.error.message).toBe('Vendor member access required')
+  })
+
+  it('rejects vendor tokens for users without a vendor membership', async () => {
+    const authHeader = await asVendor({ userId: '01a1ff00-0000-7000-8000-000000000098', email: 'nobody@example.com' })
+    const res = await request.get('/probe/vendor').set(authHeader)
+    expect(res.status).toBe(403)
+    expect(res.body.error.message).toBe('This account is not a member of any vendor')
   })
 
   it('resolves account caching within 60s', async () => {

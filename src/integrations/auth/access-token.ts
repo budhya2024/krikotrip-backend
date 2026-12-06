@@ -2,7 +2,7 @@ import { errors as joseErrors, jwtVerify, SignJWT } from 'jose'
 import { z } from 'zod'
 import { env } from '@/config/env'
 import { AppError } from '@/shared/errors'
-import type { AuthAudience } from './principal'
+import { type AuthAudience, authAudiences } from './principal'
 
 const issuer = 'krikotrip-api'
 const algorithm = 'HS256'
@@ -10,7 +10,7 @@ const signingKey = new TextEncoder().encode(env.JWT_SECRET)
 
 const claimsSchema = z.object({
   sub: z.string().min(1),
-  aud: z.enum(['admin', 'customer']),
+  aud: z.enum(authAudiences),
 })
 
 export interface AccessTokenClaims {

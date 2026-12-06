@@ -18,7 +18,7 @@ const citext = customType<{ data: string }>({
   dataType: () => 'citext',
 })
 
-export const authAudienceEnum = pgEnum('auth_audience', ['admin', 'customer'])
+export const authAudienceEnum = pgEnum('auth_audience', ['admin', 'customer', 'vendor'])
 
 export const authEmailCodePurposeEnum = pgEnum('auth_email_code_purpose', [
   'sign_in',
