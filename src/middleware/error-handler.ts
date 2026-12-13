@@ -27,6 +27,7 @@ const postgresErrors: Record<string, () => AppError> = {
   '23503': () => new AppError('BAD_REQUEST', 'A referenced record does not exist'),
   '22P02': () => new AppError('BAD_REQUEST', 'A value has an invalid format'),
   '22003': () => new AppError('BAD_REQUEST', 'A number is out of the allowed range'),
+  '23514': () => new AppError('BAD_REQUEST', 'A value breaks a data rule'),
 }
 
 const isEmptyUpdateError = (error: unknown) => error instanceof Error && error.message === 'No values to set'

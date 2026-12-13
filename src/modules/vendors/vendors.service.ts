@@ -1,4 +1,3 @@
-import crypto from 'node:crypto'
 import {
   and,
   count,
@@ -21,14 +20,19 @@ import {
   vendors,
   vendorTerritories,
   vendorTourFeedback,
+  type Enquiry,
+  type EnquiryVendorLeadStatus,
   type VendorCategory,
   type VendorPayoutStatus,
   type VendorPortalRole,
   type VendorStatus,
 } from '@/db/schema'
 import { notify } from '@/modules/notifications/notifications.service'
+import { notifyVendor } from '@/modules/notifications/vendor-notifications.service'
+import { listMembers } from '@/modules/vendor-portal/vendor-members.service'
 import { auditLog } from '@/modules/audit/audit.service'
 import { AppError } from '@/shared/errors'
+import { formatInr } from '@/shared/money'
 import {
   assertValidCommission,
   assertPayoutEditable,
@@ -72,6 +76,8 @@ export interface CreateAdminVendorInput {
   portalRole?: VendorPortalRole | undefined
   destinationIds?: string[] | undefined
   notes?: string | null | undefined
+  gstNumber?: string | null | undefined
+  maxActiveBookings?: number | null | undefined
 }
 
 export interface UpdateAdminVendorInput {
@@ -83,12 +89,8 @@ export interface UpdateAdminVendorInput {
   location?: string | undefined
   commissionPercent?: number | undefined
   notes?: string | null | undefined
-}
-
-export interface InviteVendorMemberInput {
-  email: string
-  name: string
-  portalRole?: VendorPortalRole | undefined
+  gstNumber?: string | null | undefined
+  maxActiveBookings?: number | null | undefined
 }
 
 export interface CreateVendorPayoutInput {
@@ -118,6 +120,10 @@ export interface RecordVendorLeadResponseInput {
   note?: string | null | undefined
 }
 
+export type VendorLeadResponseActor =
+  | { type: 'super_admin'; userId: string }
+  | { type: 'vendor_member'; userId: string; vendorId: string }
+
 export interface RecordVendorTourFeedbackInput {
   rating: number
   feedback?: string | null | undefined
@@ -136,7 +142,7 @@ const resolveTerritoryIds = async (tx: DbTransaction, destinationIds: readonly s
   return uniqueIds
 }
 
-const buildVendorTerritoriesMap = async (vendorIds: string[]) => {
+export const buildVendorTerritoriesMap = async (vendorIds: string[]) => {
   if (!vendorIds.length) return new Map<string, Array<{ id: string; name: string; slug: string; region: string | null }>>()
 
   const territoryRows = await db
@@ -344,6 +350,9 @@ export const listAdminVendors = async (options: ListAdminVendorsOptions = {}) =>
       portalAccess: v.portalAccess,
       ratingAvg: Number(v.ratingAvg),
       notes: v.notes,
+      gstNumber: v.gstNumber,
+      maxActiveBookings: v.maxActiveBookings,
+      availability: v.availability,
       territories,
       assignedDestinations: territories.map((t) => t.name),
       toursCompleted: aggs.toursCompleted,
@@ -412,8 +421,6 @@ export const createAdminVendor = async (
 
   const code = await generateUniqueVendorCode(input.category)
   const registrationId = await generateUniqueRegistrationId()
-  const inviteTokenHash = crypto.randomBytes(32).toString('hex')
-  const inviteExpiresAt = new Date(Date.now() + 72 * 3600 * 1000)
 
   const result = await db.transaction(async (tx) => {
     const [createdVendor] = await tx
@@ -431,6 +438,8 @@ export const createAdminVendor = async (
         status: input.status || 'pending_approval',
         portalAccess: input.portalAccess ?? false,
         notes: input.notes?.trim() || null,
+        gstNumber: input.gstNumber?.trim() || null,
+        maxActiveBookings: input.maxActiveBookings ?? null,
       })
       .returning()
 
@@ -456,8 +465,6 @@ export const createAdminVendor = async (
         email: input.email.trim().toLowerCase(),
         portalRole: input.portalRole || 'vendor_admin',
         status: 'invited',
-        inviteTokenHash,
-        inviteExpiresAt,
       })
       .returning()
 
@@ -504,7 +511,7 @@ export const getAdminVendorById = async (id: string) => {
     await Promise.all([
       buildVendorTerritoriesMap([vendor.id]),
       buildVendorAggregatesMap([vendor.id]),
-      listVendorMembers(vendor.id),
+      listMembers(vendor.id),
       listVendorPayouts(vendor.id),
       listVendorCompletedTours(vendor.id),
     ])
@@ -527,12 +534,15 @@ export const getAdminVendorById = async (id: string) => {
     portalAccess: vendor.portalAccess,
     ratingAvg: Number(vendor.ratingAvg),
     notes: vendor.notes,
+    gstNumber: vendor.gstNumber,
+    maxActiveBookings: vendor.maxActiveBookings,
+    availability: vendor.availability,
     territories,
     assignedDestinations: territories.map((t) => t.name),
     toursCompleted: aggs.toursCompleted,
     totalPayoutDisbursed: aggs.totalPayoutDisbursed,
     allowedTransitions: getAllowedVendorTransitions(vendor.status),
-    members,
+    members: members.map((member) => ({ ...member, portalRole: member.role })),
     recentPayouts: recentPayouts.slice(0, 10),
     completedTours,
     createdAt: vendor.createdAt.toISOString(),
@@ -571,6 +581,8 @@ export const updateAdminVendor = async (
     updates.commissionPercent = String(input.commissionPercent)
   }
   if (input.notes !== undefined) updates.notes = input.notes?.trim() || null
+  if (input.gstNumber !== undefined) updates.gstNumber = input.gstNumber?.trim() || null
+  if (input.maxActiveBookings !== undefined) updates.maxActiveBookings = input.maxActiveBookings
   if (Object.keys(updates).length === 0) {
     throw new AppError('BAD_REQUEST', 'Nothing to update')
   }
@@ -627,6 +639,14 @@ export const updateAdminVendorStatus = async (
       userAgent: auditContext?.userAgent ?? null,
       requestId: auditContext?.requestId ?? null,
     })
+    await notifyVendor(tx, {
+      vendorId: id,
+      category: 'vendor',
+      title: 'Account status updated',
+      message: `Your partner account status changed from ${existing.status.replace(/_/g, ' ')} to ${status.replace(/_/g, ' ')}.`,
+      entityType: 'vendor',
+      entityId: id,
+    })
   })
 
   return getAdminVendorById(id)
@@ -663,6 +683,16 @@ export const updateAdminVendorPortalAccess = async (
       ip: auditContext?.ip ?? null,
       userAgent: auditContext?.userAgent ?? null,
       requestId: auditContext?.requestId ?? null,
+    })
+    await notifyVendor(tx, {
+      vendorId: id,
+      category: 'vendor',
+      title: portalAccess ? 'Portal access enabled' : 'Portal access disabled',
+      message: portalAccess
+        ? 'Your team can now sign in to the KrikoTrip partner portal.'
+        : 'Portal access for your team has been turned off by KrikoTrip operations.',
+      entityType: 'vendor',
+      entityId: id,
     })
   })
 
@@ -784,114 +814,6 @@ const assertVendorExists = async (vendorId: string) => {
   }
 }
 
-export const listVendorMembers = async (vendorId: string) => {
-  await assertVendorExists(vendorId)
-  const rows = await db
-    .select()
-    .from(vendorMembers)
-    .where(eq(vendorMembers.vendorId, vendorId))
-    .orderBy(desc(vendorMembers.createdAt))
-
-  return rows.map((m) => ({
-    id: m.id,
-    vendorId: m.vendorId,
-    userId: m.userId,
-    email: m.email,
-    name: m.name,
-    portalRole: m.portalRole,
-    status: m.status,
-    inviteExpiresAt: m.inviteExpiresAt ? m.inviteExpiresAt.toISOString() : null,
-    lastSeenAt: m.lastSeenAt ? m.lastSeenAt.toISOString() : null,
-    createdAt: m.createdAt.toISOString(),
-  }))
-}
-
-export const inviteVendorMember = async (
-  vendorId: string,
-  input: InviteVendorMemberInput,
-  actorUserId: string,
-  auditContext?: AuditContext,
-) => {
-  const [vendor] = await db
-    .select()
-    .from(vendors)
-    .where(and(eq(vendors.id, vendorId), isNull(vendors.deletedAt)))
-    .limit(1)
-
-  if (!vendor) {
-    throw new AppError('NOT_FOUND', 'Vendor not found')
-  }
-
-  const email = input.email.trim().toLowerCase()
-  const [existingMember] = await db
-    .select()
-    .from(vendorMembers)
-    .where(
-      and(
-        eq(vendorMembers.vendorId, vendorId),
-        sql`lower(${vendorMembers.email}) = ${email}`,
-      ),
-    )
-    .limit(1)
-
-  if (existingMember) {
-    throw new AppError('CONFLICT', 'A member with this email already exists for this vendor')
-  }
-
-  const inviteTokenHash = crypto.randomBytes(32).toString('hex')
-  const inviteExpiresAt = new Date(Date.now() + 72 * 3600 * 1000)
-
-  const [created] = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(vendorMembers)
-      .values({
-        vendorId,
-        name: input.name.trim(),
-        email,
-        portalRole: input.portalRole || 'staff',
-        status: 'invited',
-        inviteTokenHash,
-        inviteExpiresAt,
-      })
-      .returning()
-
-    if (!row) {
-      throw new AppError('INTERNAL', 'Failed to invite member')
-    }
-
-    await auditLog(tx, {
-      actorUserId,
-      actorType: 'super_admin',
-      action: 'vendor.member_invite',
-      entityType: 'vendor_member',
-      entityId: row.id,
-      changes: { email, name: row.name, portalRole: row.portalRole },
-      ip: auditContext?.ip ?? null,
-      userAgent: auditContext?.userAgent ?? null,
-      requestId: auditContext?.requestId ?? null,
-    })
-
-    return [row]
-  })
-
-  if (!created) {
-    throw new AppError('INTERNAL', 'Failed to invite member')
-  }
-
-  return {
-    id: created.id,
-    vendorId: created.vendorId,
-    userId: created.userId,
-    email: created.email,
-    name: created.name,
-    portalRole: created.portalRole,
-    status: created.status,
-    inviteExpiresAt: created.inviteExpiresAt ? created.inviteExpiresAt.toISOString() : null,
-    lastSeenAt: created.lastSeenAt ? created.lastSeenAt.toISOString() : null,
-    createdAt: created.createdAt.toISOString(),
-  }
-}
-
 export const listVendorPayouts = async (vendorId: string) => {
   await assertVendorExists(vendorId)
   const rows = await db
@@ -996,6 +918,15 @@ export const createVendorPayout = async (
       requestId: auditContext?.requestId ?? null,
     })
 
+    await notifyVendor(tx, {
+      vendorId,
+      category: 'payment',
+      title: 'Payout recorded',
+      message: `A payout of ${formatInr(row.amountPaise)} was recorded with status ${row.status}.`,
+      entityType: 'vendor_payout',
+      entityId: row.id,
+    })
+
     return [row]
   })
 
@@ -1075,6 +1006,17 @@ export const updateVendorPayout = async (
       userAgent: auditContext?.userAgent ?? null,
       requestId: auditContext?.requestId ?? null,
     })
+
+    if (updates.status !== undefined) {
+      await notifyVendor(tx, {
+        vendorId,
+        category: 'payment',
+        title: 'Payout status updated',
+        message: `Your payout of ${formatInr(row.amountPaise)} is now ${row.status}.`,
+        entityType: 'vendor_payout',
+        entityId: payoutId,
+      })
+    }
 
     return [row]
   })
@@ -1174,8 +1116,9 @@ export const listVendorCompletedTours = async (vendorId: string) => {
 }
 
 const closedEnquiryStatuses = new Set<string>(['completed', 'cancelled'])
+const activeLeadStatuses = new Set<EnquiryVendorLeadStatus>(['sent_to_vendor', 'accepted'])
 
-const lockOpenEnquiry = async (tx: DbTransaction, enquiryId: string) => {
+const lockEnquiry = async (tx: DbTransaction, enquiryId: string) => {
   const [enquiry] = await tx
     .select()
     .from(enquiries)
@@ -1186,10 +1129,44 @@ const lockOpenEnquiry = async (tx: DbTransaction, enquiryId: string) => {
   if (!enquiry) {
     throw new AppError('NOT_FOUND', 'Enquiry not found')
   }
+  return enquiry
+}
+
+const assertEnquiryOpenForVendorChanges = (enquiry: Enquiry) => {
   if (closedEnquiryStatuses.has(enquiry.status)) {
     throw new AppError('BAD_REQUEST', `Vendor changes are not allowed on a ${enquiry.status} enquiry`)
   }
-  return enquiry
+}
+
+const notifyLeadAssignmentChange = async (
+  tx: DbTransaction,
+  enquiry: Enquiry,
+  nextVendorId: string | null,
+) => {
+  const previousVendorId = activeLeadStatuses.has(enquiry.vendorLeadStatus) ? enquiry.assignedVendorId : null
+  if (previousVendorId && previousVendorId !== nextVendorId) {
+    await notifyVendor(tx, {
+      vendorId: previousVendorId,
+      category: 'lead',
+      title: 'Lead withdrawn',
+      message: `Lead ${enquiry.reference} has been withdrawn from your queue by KrikoTrip operations.`,
+      entityType: 'enquiry',
+      entityId: enquiry.id,
+    })
+  }
+  if (nextVendorId) {
+    const resent = previousVendorId === nextVendorId
+    await notifyVendor(tx, {
+      vendorId: nextVendorId,
+      category: 'lead',
+      title: resent ? 'Lead sent again' : 'New lead assigned',
+      message: resent
+        ? `Lead ${enquiry.reference} was sent to you again. Please respond before the deadline.`
+        : `Lead ${enquiry.reference} has been assigned to you. Please respond before the deadline.`,
+      entityType: 'enquiry',
+      entityId: enquiry.id,
+    })
+  }
 }
 
 export const assignVendorLead = async (
@@ -1216,12 +1193,14 @@ export const assignVendorLead = async (
   const assignment = resolveVendorLeadAssignment(input.vendorId)
 
   return db.transaction(async (tx) => {
-    const enquiry = await lockOpenEnquiry(tx, enquiryId)
+    const enquiry = await lockEnquiry(tx, enquiryId)
+    assertEnquiryOpenForVendorChanges(enquiry)
     const [updated] = await tx
       .update(enquiries)
       .set({
         assignedVendorId: assignment.assignedVendorId,
         vendorLeadStatus: assignment.vendorLeadStatus,
+        vendorAssignedAt: assignment.assignedVendorId ? new Date() : null,
         vendorRespondedAt: null,
         vendorResponseNote: input.note?.trim() || null,
       })
@@ -1254,6 +1233,8 @@ export const assignVendorLead = async (
       })
     }
 
+    await notifyLeadAssignmentChange(tx, enquiry, assignment.assignedVendorId)
+
     await auditLog(tx, {
       actorUserId,
       actorType: 'super_admin',
@@ -1279,14 +1260,20 @@ export const assignVendorLead = async (
   })
 }
 
+const historyActorType = (actor: VendorLeadResponseActor) => (actor.type === 'vendor_member' ? 'vendor' : 'super_admin')
+
 export const recordVendorLeadResponse = async (
   enquiryId: string,
   input: RecordVendorLeadResponseInput,
-  actorUserId: string,
+  actor: VendorLeadResponseActor,
   auditContext?: AuditContext,
 ) => {
   return db.transaction(async (tx) => {
-    const enquiry = await lockOpenEnquiry(tx, enquiryId)
+    const enquiry = await lockEnquiry(tx, enquiryId)
+    if (actor.type === 'vendor_member' && enquiry.assignedVendorId !== actor.vendorId) {
+      throw new AppError('NOT_FOUND', 'Lead not found')
+    }
+    assertEnquiryOpenForVendorChanges(enquiry)
     const result = resolveVendorLeadResponse({
       currentEnquiryStatus: enquiry.status,
       currentVendorLeadStatus: enquiry.vendorLeadStatus,
@@ -1319,8 +1306,8 @@ export const recordVendorLeadResponse = async (
         enquiryId,
         fromStatus: enquiry.status,
         toStatus: result.nextEnquiryStatus,
-        actorType: 'super_admin',
-        actorUserId,
+        actorType: historyActorType(actor),
+        actorUserId: actor.userId,
         note: `Vendor accepted lead: moved to in_progress`,
       })
     }
@@ -1341,8 +1328,8 @@ export const recordVendorLeadResponse = async (
     })
 
     await auditLog(tx, {
-      actorUserId,
-      actorType: 'super_admin',
+      actorUserId: actor.userId,
+      actorType: actor.type,
       action: 'enquiry.vendor_response',
       entityType: 'enquiry',
       entityId: enquiryId,

@@ -146,7 +146,7 @@ export const resolveVendorLeadResponse = (
 
   if (input.currentVendorLeadStatus !== 'sent_to_vendor') {
     throw new AppError(
-      'BAD_REQUEST',
+      'CONFLICT',
       `Cannot respond to lead with current lead status '${input.currentVendorLeadStatus}'`,
     )
   }

@@ -4,7 +4,6 @@ import { sendData } from '@/shared/http'
 import {
   createAdminVendorBodySchema,
   createVendorPayoutBodySchema,
-  inviteVendorMemberBodySchema,
   listAdminVendorsQuerySchema,
   updateAdminVendorBodySchema,
   updateAdminVendorPortalAccessBodySchema,
@@ -17,10 +16,8 @@ import {
   createVendorPayout,
   deleteAdminVendor,
   getAdminVendorById,
-  inviteVendorMember,
   listAdminVendors,
   listVendorCompletedTours,
-  listVendorMembers,
   listVendorPayouts,
   updateAdminVendor,
   updateAdminVendorPortalAccess,
@@ -28,6 +25,19 @@ import {
   updateAdminVendorTerritories,
   updateVendorPayout,
 } from './vendors.service'
+import {
+  adminMemberParamsSchema,
+  inviteMemberBodySchema,
+  updateMemberBodySchema,
+  vendorIdParamsSchema,
+} from '@/modules/vendor-portal/vendor-members.schemas'
+import {
+  inviteMember,
+  listMembers,
+  reinviteMember,
+  removeMember,
+  updateMember,
+} from '@/modules/vendor-portal/vendor-members.service'
 
 const buildAuditContext = (req: Request) => ({
   ip: req.ip || req.socket.remoteAddress || undefined,
@@ -153,30 +163,33 @@ adminVendorsRouter.delete('/:id', async (req, res, next) => {
   }
 })
 
-adminVendorsRouter.get('/:id/members', async (req, res, next) => {
-  try {
-    const result = await listVendorMembers(req.params.id)
-    res.json({ data: result })
-  } catch (error) {
-    next(error)
-  }
+const adminMemberActor = (req: Request) => ({ type: 'super_admin' as const, userId: getPrincipal(req).userId })
+
+adminVendorsRouter.get('/:id/members', async (req, res) => {
+  const { id } = vendorIdParamsSchema.parse(req.params)
+  sendData(res, await listMembers(id))
 })
 
-adminVendorsRouter.post('/:id/members', async (req, res, next) => {
-  try {
-    const principal = getPrincipal(req)
-    const input = inviteVendorMemberBodySchema.parse(req.body)
-    const result = await inviteVendorMember(
-      req.params.id,
-      input,
-      principal.userId,
-      buildAuditContext(req),
-    )
-    res.status(201).json({ data: result })
-  } catch (error)
-    {
-    next(error)
-  }
+adminVendorsRouter.post('/:id/members', async (req, res) => {
+  const { id } = vendorIdParamsSchema.parse(req.params)
+  const input = inviteMemberBodySchema.parse(req.body)
+  sendData(res, await inviteMember(id, input, adminMemberActor(req), buildAuditContext(req)), 201)
+})
+
+adminVendorsRouter.patch('/:id/members/:memberId', async (req, res) => {
+  const { id, memberId } = adminMemberParamsSchema.parse(req.params)
+  const input = updateMemberBodySchema.parse(req.body)
+  sendData(res, await updateMember(id, memberId, input, adminMemberActor(req), buildAuditContext(req)))
+})
+
+adminVendorsRouter.delete('/:id/members/:memberId', async (req, res) => {
+  const { id, memberId } = adminMemberParamsSchema.parse(req.params)
+  sendData(res, await removeMember(id, memberId, adminMemberActor(req), buildAuditContext(req)))
+})
+
+adminVendorsRouter.post('/:id/members/:memberId/invite', async (req, res) => {
+  const { id, memberId } = adminMemberParamsSchema.parse(req.params)
+  sendData(res, await reinviteMember(id, memberId, adminMemberActor(req), buildAuditContext(req)))
 })
 
 adminVendorsRouter.get('/:id/payouts', async (req, res, next) => {

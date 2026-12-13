@@ -34,6 +34,10 @@ export const vendorPayoutStatusSchema = z.enum([
   'cancelled',
 ])
 
+export const gstNumberSchema = z.string().trim().max(20)
+
+export const maxActiveBookingsSchema = z.number().int().min(1).max(10000)
+
 export const vendorTerritoryDestinationSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
@@ -56,6 +60,9 @@ export const adminVendorItemSchema = z.object({
   portalAccess: z.boolean(),
   ratingAvg: z.number(),
   notes: z.string().nullable(),
+  gstNumber: z.string().nullable(),
+  maxActiveBookings: z.number().int().nullable(),
+  availability: z.enum(['available', 'unavailable']),
   territories: z.array(vendorTerritoryDestinationSchema),
   assignedDestinations: z.array(z.string()),
   toursCompleted: z.number().int(),
@@ -104,6 +111,8 @@ export const createAdminVendorBodySchema = z.object({
   portalRole: vendorPortalRoleSchema.default('vendor_admin'),
   destinationIds: z.array(z.string().uuid()).optional().default([]),
   notes: z.string().max(4000).optional().nullable(),
+  gstNumber: gstNumberSchema.optional().nullable(),
+  maxActiveBookings: maxActiveBookingsSchema.optional().nullable(),
 })
 
 export const updateAdminVendorBodySchema = z.object({
@@ -115,6 +124,8 @@ export const updateAdminVendorBodySchema = z.object({
   location: z.string().min(1).max(150).optional(),
   commissionPercent: z.coerce.number().min(0).max(100).optional(),
   notes: z.string().max(4000).optional().nullable(),
+  gstNumber: gstNumberSchema.optional().nullable(),
+  maxActiveBookings: maxActiveBookingsSchema.optional().nullable(),
 })
 
 export const updateAdminVendorStatusBodySchema = z.object({
@@ -129,23 +140,16 @@ export const updateAdminVendorTerritoriesBodySchema = z.object({
   destinationIds: z.array(z.string().uuid()),
 })
 
-export const vendorMemberItemSchema = z.object({
+export const vendorMemberSchema = z.object({
   id: z.string().uuid(),
-  vendorId: z.string().uuid(),
-  userId: z.string().nullable(),
-  email: z.string().email(),
   name: z.string(),
-  portalRole: vendorPortalRoleSchema,
+  email: z.string(),
+  role: vendorPortalRoleSchema,
   status: vendorMemberStatusSchema,
+  invitePending: z.boolean(),
   inviteExpiresAt: z.string().nullable(),
   lastSeenAt: z.string().nullable(),
   createdAt: z.string(),
-})
-
-export const inviteVendorMemberBodySchema = z.object({
-  email: z.string().email(),
-  name: z.string().min(1).max(150),
-  portalRole: vendorPortalRoleSchema.default('staff'),
 })
 
 export const vendorPayoutItemSchema = z.object({
@@ -198,7 +202,7 @@ export const vendorCompletedTourItemSchema = z.object({
 
 export const adminVendorDetailSchema = adminVendorItemSchema.extend({
   allowedTransitions: z.array(vendorStatusSchema),
-  members: z.array(vendorMemberItemSchema),
+  members: z.array(vendorMemberSchema.extend({ portalRole: vendorPortalRoleSchema })),
   recentPayouts: z.array(vendorPayoutItemSchema),
   completedTours: z.array(vendorCompletedTourItemSchema),
 })
@@ -386,39 +390,6 @@ registerRoute({
     404: {
       description: 'Vendor not found',
       schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'get',
-  path: '/admin/vendors/{id}/members',
-  summary: 'List vendor staff members',
-  tags: ['Vendors'],
-  request: {
-    params: z.object({ id: z.string().uuid() }),
-  },
-  responses: {
-    200: {
-      description: 'Vendor members list',
-      schema: z.array(vendorMemberItemSchema),
-    },
-  },
-})
-
-registerRoute({
-  method: 'post',
-  path: '/admin/vendors/{id}/members',
-  summary: 'Invite a new vendor member',
-  tags: ['Vendors'],
-  request: {
-    params: z.object({ id: z.string().uuid() }),
-    body: inviteVendorMemberBodySchema,
-  },
-  responses: {
-    201: {
-      description: 'Member invited',
-      schema: vendorMemberItemSchema,
     },
   },
 })

@@ -3,6 +3,9 @@ import { uuidv7 } from 'uuidv7'
 import { logger } from '@/shared/logger'
 
 const requestIdPattern = /^[A-Za-z0-9-]{8,64}$/
+const invitationTokenPath = /(\/vendor\/invitations\/)(?!accept(?:[/?#]|$))[^/?#]+/
+
+export const redactSensitiveUrl = (url: string): string => url.replace(invitationTokenPath, '$1[redacted]')
 
 export const requestLogger = pinoHttp({
   logger,
@@ -20,7 +23,11 @@ export const requestLogger = pinoHttp({
   },
   autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
   serializers: {
-    req: (req: { id: string; method: string; url: string }) => ({ id: req.id, method: req.method, url: req.url }),
+    req: (req: { id: string; method: string; url: string }) => ({
+      id: req.id,
+      method: req.method,
+      url: redactSensitiveUrl(req.url),
+    }),
     res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
   },
 })

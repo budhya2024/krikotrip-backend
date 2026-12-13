@@ -186,6 +186,30 @@ export const renderEmailTemplate = (
       return { subject, html, text }
     }
 
+    case 'vendor_invitation': {
+      const vendorName = String(payload.vendorName || 'your company')
+      const memberName = String(payload.memberName || 'Partner')
+      const inviteUrl = String(payload.inviteUrl || '')
+      const expiresAt = payload.expiresAt ? new Date(String(payload.expiresAt)) : null
+      const expiryText = expiresAt && !Number.isNaN(expiresAt.getTime())
+        ? expiresAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+        : null
+
+      const subject = `[KrikoTrip] You are invited to the ${vendorName} partner portal`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Hi <strong>${escapeHtml(memberName)}</strong>,</p>
+        <p>You have been invited to join <strong>${escapeHtml(vendorName)}</strong> on the KrikoTrip partner portal, where you can respond to leads and manage bookings.</p>
+        <p><a href="${escapeHtml(inviteUrl)}" class="btn">Accept invitation</a></p>
+        ${expiryText ? `<p>This link expires on ${escapeHtml(expiryText)} (IST).</p>` : ''}
+        <p>If you were not expecting this invitation, you can ignore this email.</p>
+        `,
+      )
+      const text = `Hi ${memberName},\n\nYou have been invited to join ${vendorName} on the KrikoTrip partner portal.\nAccept the invitation: ${inviteUrl}\n${expiryText ? `This link expires on ${expiryText} (IST).\n` : ''}\nIf you were not expecting this invitation, you can ignore this email.`
+      return { subject, html, text }
+    }
+
     default: {
       const subject = `[KrikoTrip] Notification`
       const html = renderBaseLayout(subject, `<p>${escapeHtml(JSON.stringify(payload))}</p>`)
