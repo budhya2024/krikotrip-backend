@@ -22,6 +22,9 @@ import '@/modules/notifications/notifications.schemas'
 import '@/modules/media/media.schemas'
 import '@/modules/enquiries/enquiries.schemas'
 import '@/modules/reviews/reviews.schemas'
+import '@/modules/vendors/vendors.schemas'
+import '@/modules/vendor-portal/vendor-members.schemas'
+import '@/modules/vendor-portal/vendor-portal.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')

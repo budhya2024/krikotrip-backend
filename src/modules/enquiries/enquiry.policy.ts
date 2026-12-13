@@ -271,3 +271,20 @@ export const recalculateEstimateForTravellers = (
     finalPricePaise: Math.max(0, estimatePaise - snapshot.couponDiscountPaise - snapshot.loyaltyDiscountPaise),
   }
 }
+
+export const assertValidTravellerSplit = (input: {
+  travellers: number
+  adults: number | null
+  children: number | null
+}): void => {
+  if (input.adults === null || input.children === null) return
+  if (input.adults + input.children !== input.travellers) {
+    throw new AppError('BAD_REQUEST', 'Adults and children must add up to the number of travellers')
+  }
+}
+
+export const assertReturnNotBeforeTravel = (travelDate: string | null, returnDate: string | null): void => {
+  if (travelDate && returnDate && returnDate < travelDate) {
+    throw new AppError('BAD_REQUEST', 'The return date cannot be before the travel date')
+  }
+}

@@ -3,11 +3,13 @@ import { authenticate, getPrincipal } from '@/middleware/authenticate'
 import { requireSuperAdmin, requireVerifiedCustomer } from '@/middleware/guards'
 import { idempotent } from '@/middleware/idempotency'
 import { createPublicFormRateLimiter } from '@/middleware/rate-limit'
+import { sendData } from '@/shared/http'
 import { hashIp } from '@/shared/ip'
 import {
   adminEnquiriesFilterSchema,
   createCallbackRequestBodySchema,
   createEnquiryBodySchema,
+  createEnquiryNoteBodySchema,
   customerBookingsQuerySchema,
   listAdminEnquiriesQuerySchema,
   updateEnquiryPaymentBodySchema,
@@ -39,6 +41,7 @@ import {
   updateAdminEnquiryStatus,
   updateAdminEnquiryTripDetails,
 } from './enquiries.service'
+import { addOperationsNote, listAdminEnquiryNotes } from './enquiry-notes.service'
 
 const buildAuditContext = (req: Request) => ({
   ip: req.ip || req.socket.remoteAddress || undefined,
@@ -232,7 +235,7 @@ adminEnquiriesRouter.put('/:id/vendor-response', async (req, res, next) => {
     const result = await recordVendorLeadResponse(
       req.params.id,
       input,
-      getPrincipal(req).userId,
+      { type: 'super_admin', userId: getPrincipal(req).userId },
       buildAuditContext(req),
     )
     res.json({ data: result })
@@ -254,6 +257,17 @@ adminEnquiriesRouter.put('/:id/vendor-feedback', async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+adminEnquiriesRouter.get('/:id/notes', async (req, res) => {
+  sendData(res, await listAdminEnquiryNotes(req.params.id))
+})
+
+adminEnquiriesRouter.post('/:id/notes', async (req, res) => {
+  const input = createEnquiryNoteBodySchema.parse(req.body)
+  const principal = getPrincipal(req)
+  const author = { userId: principal.userId, name: req.account?.name || principal.email || 'KrikoTrip Operations' }
+  sendData(res, await addOperationsNote(req.params.id, input, author, buildAuditContext(req)), 201)
 })
 
 adminEnquiriesRouter.delete('/:id', async (req, res, next) => {

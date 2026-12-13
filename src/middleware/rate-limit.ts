@@ -24,10 +24,23 @@ export const createRateLimiter = ({ windowMs, limit, keyGenerator, skip }: RateL
 
 export const isAdminApiPath = (path: string): boolean => path === '/admin' || path.startsWith('/admin/')
 
+export const isVendorApiPath = (path: string): boolean => path === '/vendor' || path.startsWith('/vendor/')
+
+const isVendorInvitationPath = (path: string): boolean => path.startsWith('/vendor/invitations/')
+
+const hasOwnRateLimiter = (path: string): boolean =>
+  isAdminApiPath(path) || (isVendorApiPath(path) && !isVendorInvitationPath(path))
+
 export const globalApiRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 300,
-  skip: (req) => isAdminApiPath(req.path),
+  skip: (req) => hasOwnRateLimiter(req.path),
+})
+
+export const vendorApiRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 1000,
+  keyGenerator: (req) => req.principal?.userId ?? req.ip ?? 'unknown',
 })
 
 export const adminApiRateLimiter = createRateLimiter({

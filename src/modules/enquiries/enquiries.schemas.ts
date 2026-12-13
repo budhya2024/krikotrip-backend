@@ -108,12 +108,34 @@ export const updateEnquiryTripDetailsBodySchema = z.object({
   travelDate: isoDateSchema.optional().nullable(),
   travellers: z.number().int().min(1).max(50).optional(),
   adminNotes: z.string().max(5000).optional().nullable(),
+  adults: z.number().int().min(0).max(50).optional().nullable(),
+  children: z.number().int().min(0).max(50).optional().nullable(),
+  returnDate: isoDateSchema.optional().nullable(),
+  originCity: z.string().trim().max(120).optional().nullable(),
+  budgetPaise: z.number().int().min(0).max(1_000_000_000).optional().nullable(),
 })
 
 export const updateEnquiryPaymentBodySchema = z.object({
   paymentStatus: enquiryPaymentStatusSchema,
   amountPaidPaise: z.number().int().min(0),
   paymentMode: z.string().trim().max(100).optional().nullable(),
+})
+
+export const enquiryNoteBodySchema = z.string().trim().min(1).max(2000)
+
+export const createEnquiryNoteBodySchema = z.object({
+  body: enquiryNoteBodySchema,
+  visibleToVendor: z.boolean().default(true),
+})
+
+export const adminEnquiryNoteSchema = z.object({
+  id: z.string().uuid(),
+  authorName: z.string(),
+  role: z.enum(['operations', 'vendor']),
+  body: z.string(),
+  visibleToVendor: z.boolean(),
+  vendorId: z.string().uuid().nullable(),
+  createdAt: z.string(),
 })
 
 export const adminEnquiriesFilterSchema = z.object({
@@ -258,6 +280,17 @@ export const adminEnquiryListItemSchema = z.object({
 export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
   message: z.string().nullable(),
   pagePath: z.string().nullable(),
+  adults: z.number().int().nullable(),
+  children: z.number().int().nullable(),
+  returnDate: z.string().nullable(),
+  originCity: z.string().nullable(),
+  budgetPaise: z.number().int().nullable(),
+  vendorAssignedAt: z.string().nullable(),
+  vendorRespondedAt: z.string().nullable(),
+  vendorResponseNote: z.string().nullable(),
+  tripStartedAt: z.string().nullable(),
+  vendorCoordinatorName: z.string().nullable(),
+  vendorCoordinatorPhone: z.string().nullable(),
   adminNotes: z.string().nullable(),
   cancelReason: z.string().nullable(),
   inclusionsSnapshot: z.array(z.string()).nullable(),
@@ -447,5 +480,31 @@ registerRoute({
       description: 'Updated enquiry with calculated prices',
       schema: adminEnquiryDetailResponseSchema,
     },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/admin/enquiries/{id}/notes',
+  summary: 'List operations and vendor notes on an enquiry',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: { description: 'Notes, oldest first', schema: z.object({ data: z.array(adminEnquiryNoteSchema) }) },
+    404: { description: 'Enquiry not found', schema: errorEnvelopeSchema },
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/admin/enquiries/{id}/notes',
+  summary: 'Add an operations note; vendor-visible notes notify the assigned vendor',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: createEnquiryNoteBodySchema },
+  responses: {
+    201: { description: 'Note added', schema: z.object({ data: adminEnquiryNoteSchema }) },
+    404: { description: 'Enquiry not found', schema: errorEnvelopeSchema },
   },
 })

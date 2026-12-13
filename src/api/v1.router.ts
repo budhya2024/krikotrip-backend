@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { env } from '@/config/env'
 import { authenticate } from '@/middleware/authenticate'
-import { adminApiRateLimiter } from '@/middleware/rate-limit'
+import { adminApiRateLimiter, vendorApiRateLimiter } from '@/middleware/rate-limit'
 import { sessionRouter } from '@/modules/session/session.routes'
 import { authRouter } from '@/modules/auth/auth.routes'
 import { meRouter } from '@/modules/customer/customer.routes'
@@ -27,6 +27,10 @@ import {
   packageReviewsRouter,
   publicTestimonialsRouter,
 } from '@/modules/reviews/reviews.routes'
+import {
+  publicVendorInvitationsRouter,
+  vendorRouter,
+} from '@/modules/vendor-portal/vendor-portal.routes'
 import { getOpenApiSpec } from '@/shared/openapi'
 
 export const v1Router = Router()
@@ -55,8 +59,10 @@ v1Router.use('/coupons', publicCouponsRouter)
 v1Router.use('/newsletter', publicNewsletterRouter)
 v1Router.use('/enquiries', publicEnquiriesRouter)
 v1Router.use('/callback-requests', publicCallbackRouter)
+v1Router.use('/vendor/invitations', publicVendorInvitationsRouter)
 
 v1Router.use(authenticate)
 v1Router.use('/session', sessionRouter)
 v1Router.use('/me', meRouter)
 v1Router.use('/admin', adminApiRateLimiter, adminRouter)
+v1Router.use('/vendor', vendorApiRateLimiter, vendorRouter)

@@ -40,12 +40,17 @@ import {
 import { recordLoyaltyTransaction } from '@/modules/loyalty/loyalty.service'
 import { enqueueEmail } from '@/modules/notifications/email-outbox.service'
 import { notify } from '@/modules/notifications/notifications.service'
+import { notifyVendor } from '@/modules/notifications/vendor-notifications.service'
 import { AppError } from '@/shared/errors'
+import { formatInr } from '@/shared/money'
+import { requireRow } from '@/shared/rows'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
 import { formatEnquiryReference } from '@/shared/ids'
 import {
   assertPricingAllowed,
+  assertReturnNotBeforeTravel,
   assertValidPayment,
+  assertValidTravellerSplit,
   assertValidTransition,
   calculateAdminQuote,
   isClosedEnquiryStatus,
@@ -855,6 +860,17 @@ export const getAdminEnquiryById = async (id: string) => {
     inclusionsSnapshot: e.inclusionsSnapshot,
     assignedVendorId: e.assignedVendorId,
     vendorLeadStatus: e.vendorLeadStatus,
+    adults: e.adults,
+    children: e.children,
+    returnDate: e.returnDate,
+    originCity: e.originCity,
+    budgetPaise: e.budgetPaise,
+    vendorAssignedAt: e.vendorAssignedAt ? e.vendorAssignedAt.toISOString() : null,
+    vendorRespondedAt: e.vendorRespondedAt ? e.vendorRespondedAt.toISOString() : null,
+    vendorResponseNote: e.vendorResponseNote,
+    tripStartedAt: e.tripStartedAt ? e.tripStartedAt.toISOString() : null,
+    vendorCoordinatorName: e.vendorCoordinatorName,
+    vendorCoordinatorPhone: e.vendorCoordinatorPhone,
     adminNotes: e.adminNotes,
     cancelReason: e.cancelReason,
     confirmedAt: e.confirmedAt ? e.confirmedAt.toISOString() : null,
@@ -908,134 +924,194 @@ const releaseCustomerHolds = async (
   }
 }
 
+export type EnquiryActor =
+  | { type: 'super_admin'; userId: string }
+  | { type: 'vendor_member'; userId: string }
+
+export interface EnquiryStatusTransitionInput {
+  status: EnquiryStatus
+  note?: string | null | undefined
+  cancelReason?: string | null | undefined
+}
+
+export interface EnquiryStatusTransitionOptions {
+  auditContext?: AuditContext | undefined
+  extraUpdates?: Partial<InsertEnquiry> | undefined
+}
+
+const historyActorTypeFor = (actor: EnquiryActor) => (actor.type === 'vendor_member' ? 'vendor' : 'super_admin')
+
+const auditContextFields = (auditContext: AuditContext | undefined) => ({
+  ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
+  ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
+  ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
+})
+
+export const lockEnquiryForUpdate = async (tx: DbTransaction, id: string): Promise<Enquiry> => {
+  const [existing] = await tx
+    .select()
+    .from(enquiries)
+    .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
+    .limit(1)
+    .for('update')
+
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Enquiry not found')
+  }
+  return existing
+}
+
+const isVendorBooking = (enquiry: Enquiry): enquiry is Enquiry & { assignedVendorId: string } =>
+  enquiry.assignedVendorId !== null && enquiry.vendorLeadStatus === 'accepted'
+
+const notifyVendorOfBookingChange = async (
+  tx: DbTransaction,
+  enquiry: Enquiry,
+  change: { title: string; message: string },
+) => {
+  if (!isVendorBooking(enquiry)) return
+  await notifyVendor(tx, {
+    vendorId: enquiry.assignedVendorId,
+    category: 'booking',
+    title: change.title,
+    message: change.message,
+    entityType: 'enquiry',
+    entityId: enquiry.id,
+  })
+}
+
+export const applyEnquiryStatusTransition = async (
+  tx: DbTransaction,
+  existing: Enquiry,
+  input: EnquiryStatusTransitionInput,
+  actor: EnquiryActor,
+  options: EnquiryStatusTransitionOptions = {},
+) => {
+  const id = existing.id
+  assertValidTransition(existing.status, input.status, input.cancelReason)
+  const effects = resolveStatusSideEffects(existing.status, input.status)
+  const now = new Date()
+
+  if (effects.shouldCommitCoupon) {
+    await tx
+      .update(couponRedemptions)
+      .set({ status: 'committed', updatedAt: now })
+      .where(eq(couponRedemptions.enquiryId, id))
+  }
+
+  if (effects.shouldReleaseCoupon || effects.shouldReleaseLoyalty) {
+    await releaseCustomerHolds(tx, existing, actor.userId, `Released hold on booking cancellation ${existing.reference}`)
+  }
+
+  if (effects.shouldCommitLoyalty && existing.customerUserId && existing.loyaltyPointsReserved > 0) {
+    await recordLoyaltyTransaction(tx, {
+      customerUserId: existing.customerUserId,
+      enquiryId: id,
+      entryType: 'commit',
+      points: 0,
+      note: `Committed on booking confirmation ${existing.reference}`,
+      createdByUserId: actor.userId,
+    })
+  }
+
+  if (effects.shouldEarnLoyalty && existing.customerUserId) {
+    const [settingsRow] = await tx
+      .select({ loyaltyConfig: systemSettings.loyaltyConfig })
+      .from(systemSettings)
+      .where(eq(systemSettings.id, 1))
+      .limit(1)
+
+    const loyaltyConfig = resolveLoyaltyConfig(settingsRow?.loyaltyConfig)
+    const orderAmountPaise = existing.finalPricePaise ?? existing.estimatePaise ?? 0
+    const earnPoints = calculateEarnPoints(orderAmountPaise, loyaltyConfig)
+
+    if (earnPoints > 0) {
+      await recordLoyaltyTransaction(tx, {
+        customerUserId: existing.customerUserId,
+        enquiryId: id,
+        entryType: 'earn',
+        points: earnPoints,
+        note: `Earned points from completed tour ${existing.reference}`,
+        createdByUserId: actor.userId,
+      })
+    }
+  }
+
+  if (effects.setsConfirmedAt && existing.customerEmail) {
+    const formattedPrice = existing.finalPricePaise
+      ? `₹${(existing.finalPricePaise / 100).toLocaleString('en-IN')}`
+      : null
+
+    await enqueueEmail(tx, {
+      template: 'booking_confirmed_customer',
+      toEmail: existing.customerEmail,
+      payload: {
+        enquiryReference: existing.reference,
+        customerName: existing.customerName,
+        packageName: existing.packageTitleSnapshot || 'Tour Package',
+        travelDate: existing.travelDate,
+        finalPriceFormatted: formattedPrice,
+      },
+    })
+  }
+
+  const updateFields: Partial<InsertEnquiry> = {
+    ...options.extraUpdates,
+    status: input.status,
+    updatedAt: now,
+  }
+
+  if (effects.setsConfirmedAt) updateFields.confirmedAt = now
+  if (effects.setsCompletedAt) updateFields.completedAt = now
+  if (effects.setsCancelledAt) {
+    updateFields.cancelledAt = now
+    updateFields.cancelReason = input.cancelReason?.trim() || null
+  }
+
+  const [updated] = await tx.update(enquiries).set(updateFields).where(eq(enquiries.id, id)).returning()
+
+  await tx.insert(enquiryStatusHistory).values({
+    enquiryId: id,
+    fromStatus: existing.status,
+    toStatus: input.status,
+    actorType: historyActorTypeFor(actor),
+    actorUserId: actor.userId,
+    note: input.note ? input.note.trim() : input.cancelReason || null,
+  })
+
+  await auditLog(tx, {
+    actorUserId: actor.userId,
+    actorType: actor.type,
+    action: 'enquiry.status_transition',
+    entityType: 'enquiry',
+    entityId: id,
+    changes: {
+      from: existing.status,
+      to: input.status,
+      cancelReason: input.cancelReason || null,
+      note: input.note || null,
+    },
+    ...auditContextFields(options.auditContext),
+  })
+
+  return requireRow(updated, 'Failed to update enquiry status')
+}
+
+const bookingStatusChangeNotice = (enquiry: Enquiry, status: EnquiryStatus) =>
+  status === 'cancelled'
+    ? { title: 'Booking cancelled', message: `Booking ${enquiry.reference} has been cancelled by KrikoTrip operations.` }
+    : { title: 'Booking updated', message: `Booking ${enquiry.reference} is now ${status.replace(/_/g, ' ')}.` }
+
 export const updateAdminEnquiryStatus = async (
   id: string,
-  input: {
-    status: EnquiryStatus
-    note?: string | null | undefined
-    cancelReason?: string | null | undefined
-  },
+  input: EnquiryStatusTransitionInput,
   adminUserId: string,
   auditContext?: AuditContext,
 ) => {
   await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select()
-      .from(enquiries)
-      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
-      .limit(1)
-      .for('update')
-
-    if (!existing) {
-      throw new AppError('NOT_FOUND', 'Enquiry not found')
-    }
-
-    assertValidTransition(existing.status, input.status, input.cancelReason)
-    const effects = resolveStatusSideEffects(existing.status, input.status)
-    const now = new Date()
-
-    if (effects.shouldCommitCoupon) {
-      await tx
-        .update(couponRedemptions)
-        .set({ status: 'committed', updatedAt: now })
-        .where(eq(couponRedemptions.enquiryId, id))
-    }
-
-    if (effects.shouldReleaseCoupon || effects.shouldReleaseLoyalty) {
-      await releaseCustomerHolds(tx, existing, adminUserId, `Released hold on booking cancellation ${existing.reference}`)
-    }
-
-    if (effects.shouldCommitLoyalty && existing.customerUserId && existing.loyaltyPointsReserved > 0) {
-      await recordLoyaltyTransaction(tx, {
-        customerUserId: existing.customerUserId,
-        enquiryId: id,
-        entryType: 'commit',
-        points: 0,
-        note: `Committed on booking confirmation ${existing.reference}`,
-        createdByUserId: adminUserId,
-      })
-    }
-
-    if (effects.shouldEarnLoyalty && existing.customerUserId) {
-      const [settingsRow] = await tx
-        .select({ loyaltyConfig: systemSettings.loyaltyConfig })
-        .from(systemSettings)
-        .where(eq(systemSettings.id, 1))
-        .limit(1)
-
-      const loyaltyConfig = resolveLoyaltyConfig(settingsRow?.loyaltyConfig)
-      const orderAmountPaise = existing.finalPricePaise ?? existing.estimatePaise ?? 0
-      const earnPoints = calculateEarnPoints(orderAmountPaise, loyaltyConfig)
-
-      if (earnPoints > 0) {
-        await recordLoyaltyTransaction(tx, {
-          customerUserId: existing.customerUserId,
-          enquiryId: id,
-          entryType: 'earn',
-          points: earnPoints,
-          note: `Earned points from completed tour ${existing.reference}`,
-          createdByUserId: adminUserId,
-        })
-      }
-    }
-
-    if (effects.setsConfirmedAt && existing.customerEmail) {
-      const formattedPrice = existing.finalPricePaise
-        ? `₹${(existing.finalPricePaise / 100).toLocaleString('en-IN')}`
-        : null
-
-      await enqueueEmail(tx, {
-        template: 'booking_confirmed_customer',
-        toEmail: existing.customerEmail,
-        payload: {
-          enquiryReference: existing.reference,
-          customerName: existing.customerName,
-          packageName: existing.packageTitleSnapshot || 'Tour Package',
-          travelDate: existing.travelDate,
-          finalPriceFormatted: formattedPrice,
-        },
-      })
-    }
-
-    const updateFields: Partial<InsertEnquiry> = {
-      status: input.status,
-      updatedAt: now,
-    }
-
-    if (effects.setsConfirmedAt) updateFields.confirmedAt = now
-    if (effects.setsCompletedAt) updateFields.completedAt = now
-    if (effects.setsCancelledAt) {
-      updateFields.cancelledAt = now
-      updateFields.cancelReason = input.cancelReason?.trim() || null
-    }
-
-    await tx.update(enquiries).set(updateFields).where(eq(enquiries.id, id))
-
-    await tx.insert(enquiryStatusHistory).values({
-      enquiryId: id,
-      fromStatus: existing.status,
-      toStatus: input.status,
-      actorType: 'super_admin',
-      actorUserId: adminUserId,
-      note: input.note ? input.note.trim() : input.cancelReason || null,
-    })
-
-    await auditLog(tx, {
-      actorUserId: adminUserId,
-      actorType: 'super_admin',
-      action: 'enquiry.status_transition',
-      entityType: 'enquiry',
-      entityId: id,
-      changes: {
-        from: existing.status,
-        to: input.status,
-        cancelReason: input.cancelReason || null,
-        note: input.note || null,
-      },
-      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
-      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
-      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
-    })
+    const existing = await lockEnquiryForUpdate(tx, id)
+    await applyEnquiryStatusTransition(tx, existing, input, { type: 'super_admin', userId: adminUserId }, { auditContext })
+    await notifyVendorOfBookingChange(tx, existing, bookingStatusChangeNotice(existing, input.status))
   })
 
   return await getAdminEnquiryById(id)
@@ -1092,21 +1168,51 @@ export const updateAdminEnquiryPricing = async (
       ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
       ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
     })
+
+    if (existing.vendorPayoutPaise !== quote.vendorPayoutPaise) {
+      await notifyVendorOfBookingChange(tx, existing, {
+        title: 'Booking payout updated',
+        message: `Your payout for booking ${existing.reference} is now ${formatInr(quote.vendorPayoutPaise)}.`,
+      })
+    }
   })
 
   return await getAdminEnquiryById(id)
 }
 
+export type AdminTripDetailsInput = {
+  hotelCategory?: string | null | undefined
+  mealPlan?: string | null | undefined
+  pickupPoint?: string | null | undefined
+  travelDate?: string | null | undefined
+  travellers?: number | undefined
+  adminNotes?: string | null | undefined
+  adults?: number | null | undefined
+  children?: number | null | undefined
+  returnDate?: string | null | undefined
+  originCity?: string | null | undefined
+  budgetPaise?: number | null | undefined
+}
+
+const vendorVisibleTripFields = [
+  'hotelCategory',
+  'mealPlan',
+  'pickupPoint',
+  'travelDate',
+  'travellers',
+  'adults',
+  'children',
+  'returnDate',
+  'originCity',
+  'budgetPaise',
+] as const satisfies ReadonlyArray<keyof AdminTripDetailsInput>
+
+const changesVendorVisibleTripFields = (input: AdminTripDetailsInput) =>
+  vendorVisibleTripFields.some((field) => input[field] !== undefined)
+
 export const updateAdminEnquiryTripDetails = async (
   id: string,
-  input: {
-    hotelCategory?: string | null | undefined
-    mealPlan?: string | null | undefined
-    pickupPoint?: string | null | undefined
-    travelDate?: string | null | undefined
-    travellers?: number | undefined
-    adminNotes?: string | null | undefined
-  },
+  input: AdminTripDetailsInput,
   adminUserId: string,
   auditContext?: AuditContext,
 ) => {
@@ -1136,8 +1242,30 @@ export const updateAdminEnquiryTripDetails = async (
       Object.assign(updates, recalculateEstimateForTravellers(existing, input.travellers))
     }
     if (input.adminNotes !== undefined) updates.adminNotes = input.adminNotes
+    if (input.adults !== undefined) updates.adults = input.adults
+    if (input.children !== undefined) updates.children = input.children
+    if (input.returnDate !== undefined) updates.returnDate = input.returnDate
+    if (input.originCity !== undefined) updates.originCity = input.originCity?.trim() || null
+    if (input.budgetPaise !== undefined) updates.budgetPaise = input.budgetPaise
+
+    assertValidTravellerSplit({
+      travellers: updates.travellers ?? existing.travellers,
+      adults: updates.adults !== undefined ? updates.adults : existing.adults,
+      children: updates.children !== undefined ? updates.children : existing.children,
+    })
+    assertReturnNotBeforeTravel(
+      updates.travelDate !== undefined ? updates.travelDate : existing.travelDate,
+      updates.returnDate !== undefined ? updates.returnDate : existing.returnDate,
+    )
 
     await tx.update(enquiries).set(updates).where(eq(enquiries.id, id))
+
+    if (changesVendorVisibleTripFields(input)) {
+      await notifyVendorOfBookingChange(tx, existing, {
+        title: 'Booking details updated',
+        message: `KrikoTrip operations updated the trip details of booking ${existing.reference}.`,
+      })
+    }
 
     await auditLog(tx, {
       actorUserId: adminUserId,
