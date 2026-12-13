@@ -14,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { idColumn, softDelete, timestamps } from './_columns'
+import { createdAtColumn, idColumn, softDelete, timestamps } from './_columns'
 import { users } from './auth'
 import { destinations } from './catalog'
 import { enquiries } from './enquiries'
@@ -52,6 +52,19 @@ export const vendorPayoutStatusEnum = pgEnum('vendor_payout_status', [
   'cancelled',
 ])
 
+export const vendorAvailabilityEnum = pgEnum('vendor_availability', [
+  'available',
+  'unavailable',
+])
+
+export const vendorNotificationCategoryEnum = pgEnum('vendor_notification_category', [
+  'lead',
+  'booking',
+  'payment',
+  'vendor',
+  'system',
+])
+
 export const vendors = pgTable(
   'vendors',
   {
@@ -73,6 +86,9 @@ export const vendors = pgTable(
       .default('0')
       .notNull(),
     notes: text('notes'),
+    gstNumber: text('gst_number'),
+    maxActiveBookings: integer('max_active_bookings'),
+    availability: vendorAvailabilityEnum('availability').default('available').notNull(),
     ...softDelete(),
     ...timestamps(),
   },
@@ -83,6 +99,10 @@ export const vendors = pgTable(
     index('vendors_category_idx').on(table.category),
     index('vendors_created_at_idx').on(table.createdAt),
     index('vendors_deleted_at_idx').on(table.deletedAt),
+    check(
+      'vendors_max_active_bookings_check',
+      sql`${table.maxActiveBookings} IS NULL OR ${table.maxActiveBookings} > 0`,
+    ),
   ],
 )
 
@@ -189,6 +209,26 @@ export const vendorTourFeedback = pgTable(
   ],
 )
 
+export const vendorNotifications = pgTable(
+  'vendor_notifications',
+  {
+    id: idColumn(),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id, { onDelete: 'cascade' }),
+    category: vendorNotificationCategoryEnum('category').notNull(),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    entityType: text('entity_type'),
+    entityId: uuid('entity_id'),
+    readAt: timestamp('read_at', { withTimezone: true, mode: 'date' }),
+    createdAt: createdAtColumn(),
+  },
+  (table) => [
+    index('vendor_notifications_vendor_id_created_at_idx').on(table.vendorId, table.createdAt.desc()),
+  ],
+)
+
 export type Vendor = typeof vendors.$inferSelect
 export type InsertVendor = typeof vendors.$inferInsert
 export type VendorCategory = (typeof vendorCategoryEnum.enumValues)[number]
@@ -196,6 +236,10 @@ export type VendorStatus = (typeof vendorStatusEnum.enumValues)[number]
 export type VendorPortalRole = (typeof vendorPortalRoleEnum.enumValues)[number]
 export type VendorMemberStatus = (typeof vendorMemberStatusEnum.enumValues)[number]
 export type VendorPayoutStatus = (typeof vendorPayoutStatusEnum.enumValues)[number]
+export type VendorAvailabilitySetting = (typeof vendorAvailabilityEnum.enumValues)[number]
+export type VendorNotificationCategory = (typeof vendorNotificationCategoryEnum.enumValues)[number]
+export type VendorNotification = typeof vendorNotifications.$inferSelect
+export type InsertVendorNotification = typeof vendorNotifications.$inferInsert
 
 export type VendorTerritory = typeof vendorTerritories.$inferSelect
 export type InsertVendorTerritory = typeof vendorTerritories.$inferInsert

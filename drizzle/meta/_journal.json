@@ -162,6 +162,13 @@
       "when": 1796561585601,
       "tag": "0022_vendor_portal_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797139612168,
+      "tag": "0023_vendor_portal_data",
+      "breakpoints": true
     }
   ]
 }

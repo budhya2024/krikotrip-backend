@@ -49,11 +49,13 @@ export const systemSettings = pgTable(
       .$type<{ autoApproveVerified: boolean }>()
       .notNull()
       .default({ autoApproveVerified: false }),
+    vendorResponseHours: integer('vendor_response_hours').notNull().default(24),
     updatedByUserId: uuid('updated_by_user_id'),
     ...timestamps(),
   },
   (table) => [
     check('system_settings_single_row_check', sql`${table.id} = 1`),
+    check('system_settings_vendor_response_hours_check', sql`${table.vendorResponseHours} > 0`),
   ],
 )
 
