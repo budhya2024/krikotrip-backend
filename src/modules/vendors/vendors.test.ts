@@ -283,13 +283,15 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
         .send({
           email: 'operations@coastal-adv.com',
           name: 'Priya Sharma',
-          portalRole: 'vendor_manager',
+          role: 'vendor_manager',
         })
 
       expect(res.status).toBe(201)
-      expect(res.body.data.email).toBe('operations@coastal-adv.com')
-      expect(res.body.data.portalRole).toBe('vendor_manager')
-      expect(res.body.data.status).toBe('invited')
+      expect(res.body.data.member.email).toBe('operations@coastal-adv.com')
+      expect(res.body.data.member.role).toBe('vendor_manager')
+      expect(res.body.data.member.status).toBe('invited')
+      expect(res.body.data.member.invitePending).toBe(true)
+      expect(res.body.data.inviteUrl).toContain('/accept-invite?token=')
     })
 
     it('lists vendor members', async () => {

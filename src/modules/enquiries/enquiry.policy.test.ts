@@ -11,6 +11,8 @@ import {
   isTodayOrLater,
   isValidIsoDate,
   recalculateEstimateForTravellers,
+  assertReturnNotBeforeTravel,
+  assertValidTravellerSplit,
 } from './enquiry.policy'
 
 describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
@@ -230,5 +232,19 @@ describe('enquiry payment, pricing and date rules', () => {
     const snapshot = { unitPricePaise: 100000, baseCostPaise: null, couponDiscountPaise: 10000, loyaltyDiscountPaise: 5000 }
     expect(recalculateEstimateForTravellers(snapshot, 3)).toEqual({ travellers: 3, estimatePaise: 300000, finalPricePaise: 285000 })
     expect(recalculateEstimateForTravellers({ ...snapshot, baseCostPaise: 200000 }, 3)).toEqual({ travellers: 3 })
+  })
+
+  describe('trip detail rules', () => {
+    it('requires adults and children to add up to the travellers when both are set', () => {
+      expect(() => assertValidTravellerSplit({ travellers: 4, adults: 2, children: 2 })).not.toThrow()
+      expect(() => assertValidTravellerSplit({ travellers: 4, adults: 2, children: null })).not.toThrow()
+      expect(() => assertValidTravellerSplit({ travellers: 4, adults: 3, children: 2 })).toThrow(/add up/)
+    })
+
+    it('refuses a return date before the travel date', () => {
+      expect(() => assertReturnNotBeforeTravel('2027-01-05', '2027-01-04')).toThrow(/return date/)
+      expect(() => assertReturnNotBeforeTravel('2027-01-05', '2027-01-05')).not.toThrow()
+      expect(() => assertReturnNotBeforeTravel(null, '2027-01-04')).not.toThrow()
+    })
   })
 })
