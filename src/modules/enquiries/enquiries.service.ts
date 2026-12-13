@@ -355,6 +355,10 @@ export interface CreateCallbackRequestInput {
   pagePath?: string | null | undefined
   packageSlug?: string | null | undefined
   message?: string | null | undefined
+  travelDate?: string | null | undefined
+  travellers?: number | undefined
+  adults?: number | null | undefined
+  children?: number | null | undefined
   customerUserId?: string | null | undefined
   ipHash?: string | null | undefined
 }
@@ -363,6 +367,12 @@ export const createCallbackRequest = async (
   input: CreateCallbackRequestInput,
   auditContext?: AuditContext,
 ) => {
+  const callbackTravellers = input.travellers ?? 1
+  assertValidTravellerSplit({
+    travellers: callbackTravellers,
+    adults: input.adults ?? null,
+    children: input.children ?? null,
+  })
   return await db.transaction(async (tx) => {
     let packageId: string | null = null
     let packageTitle: string | null = null
@@ -407,6 +417,10 @@ export const createCallbackRequest = async (
         phone: input.phone.trim(),
         pagePath: input.pagePath || null,
         message: input.message ? input.message.trim() : null,
+        travelDate: input.travelDate ?? null,
+        travellers: callbackTravellers,
+        adults: input.adults ?? null,
+        children: input.children ?? null,
         status: 'new',
         ipHash: input.ipHash || null,
       })

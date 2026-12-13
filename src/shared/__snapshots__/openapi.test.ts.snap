@@ -37000,6 +37000,30 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "adults": {
+                    "anyOf": [
+                      {
+                        "maximum": 50,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "children": {
+                    "anyOf": [
+                      {
+                        "maximum": 50,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "customerEmail": {
                     "anyOf": [
                       {
@@ -37060,6 +37084,17 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "default": "+91",
                     "pattern": "^\\+\\d{1,4}$",
                     "type": "string",
+                  },
+                  "travelDate": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "travellers": {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer",
                   },
                 },
                 "required": [

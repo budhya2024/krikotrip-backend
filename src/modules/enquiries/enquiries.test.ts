@@ -227,6 +227,37 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     createdEnquiryIds.push(res.body.data.id)
   }, 30000)
 
+  it('stores travel date and guest split sent with a callback request', async () => {
+    const travelDate = new Date(Date.now() + 40 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const res = await request
+      .post('/api/v1/callback-requests')
+      .set(asGuest())
+      .send({
+        customerName: 'Callback Family',
+        phoneCountryCode: '+91',
+        phone: '9123456781',
+        packageSlug: testPackageSlug,
+        travelDate,
+        travellers: 3,
+        adults: 2,
+        children: 1,
+      })
+
+    expect(res.status).toBe(201)
+    createdEnquiryIds.push(res.body.data.id)
+    const [stored] = await db.select().from(enquiries).where(eq(enquiries.id, res.body.data.id))
+    expect(stored?.travelDate).toBe(travelDate)
+    expect(stored?.travellers).toBe(3)
+    expect(stored?.adults).toBe(2)
+    expect(stored?.children).toBe(1)
+
+    const mismatch = await request
+      .post('/api/v1/callback-requests')
+      .set(asGuest())
+      .send({ customerName: 'Callback Mismatch', phoneCountryCode: '+91', phone: '9123456782', travellers: 3, adults: 1, children: 1 })
+    expect(mismatch.status).toBe(400)
+  }, 30000)
+
   it('allows customer to view their bookings via GET /api/v1/me/bookings', async () => {
     const customerAuth = await asCustomer({ userId: testCustomerUserId })
     const res = await request.get('/api/v1/me/bookings').set(customerAuth)

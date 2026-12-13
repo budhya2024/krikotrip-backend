@@ -85,6 +85,10 @@ export const createCallbackRequestBodySchema = z
     pagePath: pagePathSchema,
     packageSlug: z.string().trim().max(200).optional().nullable(),
     message: z.string().trim().max(1000).optional().nullable(),
+    travelDate: upcomingDateSchema.optional().nullable(),
+    travellers: z.coerce.number().int().min(1).max(50).optional(),
+    adults: z.coerce.number().int().min(0).max(50).optional().nullable(),
+    children: z.coerce.number().int().min(0).max(50).optional().nullable(),
   })
   .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
