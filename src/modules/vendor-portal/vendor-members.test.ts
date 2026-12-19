@@ -179,6 +179,22 @@ describe('vendor members and invitations (M19-B2)', () => {
     expect(activeReinvite.status).toBe(409)
   })
 
+  it('returns a disabled member who never accepted to invited, so a new link can be sent', async () => {
+    const email = emailFor('reenable')
+    userEmails.push(email)
+    const invite = await adminInvite(email)
+    const memberId = invite.body.data.member.id
+    const memberPath = `/api/v1/admin/vendors/${vendorId}/members/${memberId}`
+    expect((await request.patch(memberPath).set(await asAdmin()).send({ status: 'disabled' })).body.data.status).toBe('disabled')
+    expect((await request.get(`/api/v1/vendor/invitations/${tokenFromUrl(invite.body.data.inviteUrl)}`)).status).toBe(404)
+    const enabled = await request.patch(memberPath).set(await asAdmin()).send({ status: 'active' })
+    expect(enabled.status).toBe(200)
+    expect(enabled.body.data.status).toBe('invited')
+    const reinvite = await request.post(`${memberPath}/invite`).set(await asAdmin())
+    expect(reinvite.status).toBe(200)
+    expect((await request.get(`/api/v1/vendor/invitations/${tokenFromUrl(reinvite.body.data.inviteUrl)}`)).status).toBe(200)
+  })
+
   it('refuses invites while the vendor has no portal access', async () => {
     const closed = await createVendorFixture({ portalAccess: false })
     vendorIds.push(closed.vendorId)

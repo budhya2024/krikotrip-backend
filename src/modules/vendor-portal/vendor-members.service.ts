@@ -244,17 +244,19 @@ export const updateMember = async (
     await findVendor(tx, vendorId)
     const members = await lockVendorMembers(tx, vendorId)
     const member = findLockedMember(members, memberId)
-    if (input.status === 'active' && member.status !== 'active' && !member.userId) {
+    const activatingWithoutAccount = input.status === 'active' && !member.userId
+    if (activatingWithoutAccount && member.status === 'invited') {
       throw new AppError('CONFLICT', 'This member has not accepted the invite yet')
     }
-    assertMemberChangeAllowed(members, { memberId, role: input.role, status: input.status }, actor)
+    const nextStatus = activatingWithoutAccount ? 'invited' : input.status
+    assertMemberChangeAllowed(members, { memberId, role: input.role, status: nextStatus }, actor)
 
-    const disabling = input.status === 'disabled'
+    const disabling = nextStatus === 'disabled'
     const [updated] = await tx
       .update(vendorMembers)
       .set({
         ...(input.role !== undefined ? { portalRole: input.role } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(nextStatus !== undefined ? { status: nextStatus } : {}),
         ...(disabling ? { inviteTokenHash: null, inviteExpiresAt: null } : {}),
       })
       .where(eq(vendorMembers.id, memberId))
@@ -267,7 +269,7 @@ export const updateMember = async (
       actor,
       'vendor.member_update',
       memberId,
-      { vendorId, fromRole: member.portalRole, toRole: input.role, fromStatus: member.status, toStatus: input.status },
+      { vendorId, fromRole: member.portalRole, toRole: input.role, fromStatus: member.status, toStatus: nextStatus },
       auditContext,
     )
     return toVendorMember(requireRow(updated, 'Failed to update member'), new Date())
