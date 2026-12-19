@@ -28,3 +28,8 @@ export const formatVendorCode = (destinationSlug: string, sequence: number) =>
 
 export const formatVendorRegistrationId = (registeredAt: Date, sequence: number) =>
   `VR-${datePartsInZone(registeredAt).year}-${padNumber(sequence, 4)}`
+
+export const formatReceiptNumber = (createdAt: Date, sequence: number) => {
+  const { year, month } = datePartsInZone(createdAt)
+  return `RCP-${year.slice(-2)}${month}-${padNumber(sequence, 6)}`
+}
