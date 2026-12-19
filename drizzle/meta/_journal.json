@@ -169,6 +169,13 @@
       "when": 1797139612168,
       "tag": "0023_vendor_portal_data",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797698387106,
+      "tag": "0024_offline_payments",
+      "breakpoints": true
     }
   ]
 }
