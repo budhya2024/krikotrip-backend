@@ -80,10 +80,16 @@ export const toPaymentSummary = (
   planOutOfBalance: isPlanOutOfBalance(plan, finalPricePaise),
 })
 
-export const toHandoverView = (handover: VendorCashHandover, viewerUserId: string | null, now: Date) => ({
+export const toHandoverView = (
+  handover: VendorCashHandover,
+  enquiryReference: string | null,
+  viewerUserId: string | null,
+  now: Date,
+) => ({
   id: handover.id,
   vendorId: handover.vendorId,
   enquiryId: handover.enquiryId,
+  enquiryReference,
   amountPaise: handover.amountPaise,
   method: handover.method,
   handedOverAt: handover.handedOverAt.toISOString(),

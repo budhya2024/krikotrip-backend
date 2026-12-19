@@ -173,6 +173,7 @@ export const handoverSchema = z.object({
   id: z.uuid(),
   vendorId: z.uuid(),
   enquiryId: z.uuid().nullable(),
+  enquiryReference: z.string().nullable(),
   amountPaise: z.number().int(),
   method: paymentMethodSchema,
   handedOverAt: z.string(),

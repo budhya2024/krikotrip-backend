@@ -55953,6 +55953,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -56014,6 +56020,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -56418,6 +56425,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -56479,6 +56492,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -56972,6 +56986,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -57033,6 +57053,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -57518,6 +57539,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -57579,6 +57606,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -57993,6 +58021,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -58054,6 +58088,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -60453,6 +60488,12 @@
                                   }
                                 ]
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "amountPaise": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -60514,6 +60555,7 @@
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",

@@ -39100,6 +39100,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -39157,6 +39163,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -39576,6 +39583,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -39633,6 +39646,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -40123,6 +40137,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -40180,6 +40200,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -40620,6 +40641,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -40677,6 +40704,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -41086,6 +41114,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -41143,6 +41177,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",
@@ -61976,6 +62011,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   },
                                 ],
                               },
+                              "enquiryReference": {
+                                "type": [
+                                  "string",
+                                  "null",
+                                ],
+                              },
                               "handedOverAt": {
                                 "type": "string",
                               },
@@ -62033,6 +62074,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "id",
                               "vendorId",
                               "enquiryId",
+                              "enquiryReference",
                               "amountPaise",
                               "method",
                               "handedOverAt",

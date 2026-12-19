@@ -454,7 +454,7 @@ describe('offline payments API (M20-B3, M20-B4, M20-B5)', () => {
       expect(created.status).toBe(201)
       expect(created.body.data.summary.cashHeldPaise).toBe(5_500_000)
       const handover = created.body.data.handovers[0]
-      expect(handover.canEdit).toBe(true)
+      expect(handover).toMatchObject({ canEdit: true, enquiryReference: expect.stringMatching(/^KT-PAY-/) })
       expect(
         (await request.patch(`/api/v1/admin/vendors/${vendorId}/handovers/${handover.id}`).set(opsB).send({ amountPaise: 1 })).status,
       ).toBe(403)

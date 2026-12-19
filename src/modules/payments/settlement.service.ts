@@ -80,8 +80,9 @@ export const getVendorSettlement = async (vendorId: string, viewerUserId: string
         ),
       ),
     db
-      .select()
+      .select({ handover: vendorCashHandovers, enquiryReference: enquiries.reference })
       .from(vendorCashHandovers)
+      .leftJoin(enquiries, eq(enquiries.id, vendorCashHandovers.enquiryId))
       .where(eq(vendorCashHandovers.vendorId, vendorId))
       .orderBy(desc(vendorCashHandovers.handedOverAt)),
     db
@@ -92,7 +93,7 @@ export const getVendorSettlement = async (vendorId: string, viewerUserId: string
 
   const collected = groupSums(ledgerRows.filter((row) => row.kind === 'payment'))
   const refunded = groupSums(ledgerRows.filter((row) => row.kind === 'refund'))
-  const confirmedHandovers = handovers.filter((handover) => handover.status === 'confirmed')
+  const confirmedHandovers = handovers.map((row) => row.handover).filter((handover) => handover.status === 'confirmed')
   const handedOver = groupSums(confirmedHandovers)
   const paidOut = groupSums(payouts)
 
@@ -139,7 +140,7 @@ export const getVendorSettlement = async (vendorId: string, viewerUserId: string
       ...computeVendorSettlement(facts),
     },
     bookings,
-    handovers: handovers.map((handover) => toHandoverView(handover, viewerUserId, now)),
+    handovers: handovers.map((row) => toHandoverView(row.handover, row.enquiryReference, viewerUserId, now)),
   }
 }
 
