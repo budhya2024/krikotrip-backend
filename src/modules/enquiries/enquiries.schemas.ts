@@ -395,6 +395,7 @@ registerRoute({
   summary: 'Get details of a specific customer booking',
   tags: ['Customer Bookings'],
   security: [{ bearerAuth: [] }],
+  request: { params: z.object({ reference: z.string() }) },
   responses: {
     200: {
       description: 'Booking detail',

@@ -48461,7 +48461,16 @@ exports[`openapi matches openapi snapshot 1`] = `
     "/me/bookings/{reference}": {
       "get": {
         "description": undefined,
-        "parameters": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
         "responses": {
           "200": {
             "content": {

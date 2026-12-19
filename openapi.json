@@ -29359,6 +29359,16 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Booking detail",
