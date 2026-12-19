@@ -25,6 +25,8 @@ import '@/modules/reviews/reviews.schemas'
 import '@/modules/vendors/vendors.schemas'
 import '@/modules/vendor-portal/vendor-members.schemas'
 import '@/modules/vendor-portal/vendor-portal.schemas'
+import '@/modules/payments/payments.schemas'
+import '@/modules/dashboard/dashboard.schemas'
 
 const spec = getOpenApiSpec()
 const outputPath = path.resolve(__dirname, '../../openapi.json')

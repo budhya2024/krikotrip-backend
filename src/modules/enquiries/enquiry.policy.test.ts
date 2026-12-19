@@ -7,7 +7,6 @@ import {
   getAllowedTransitions,
   resolveStatusSideEffects,
   assertPricingAllowed,
-  assertValidPayment,
   isTodayOrLater,
   isValidIsoDate,
   recalculateEstimateForTravellers,
@@ -187,32 +186,7 @@ describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
   })
 })
 
-describe('enquiry payment, pricing and date rules', () => {
-  const payment = (overrides: Partial<Parameters<typeof assertValidPayment>[0]>) => () =>
-    assertValidPayment({
-      enquiryStatus: 'confirmed',
-      paymentStatus: 'paid',
-      amountPaidPaise: 100000,
-      finalPricePaise: 100000,
-      ...overrides,
-    })
-
-  it('accepts consistent payments', () => {
-    expect(payment({})).not.toThrow()
-    expect(payment({ paymentStatus: 'partially_paid', amountPaidPaise: 40000 })).not.toThrow()
-    expect(payment({ paymentStatus: 'unpaid', amountPaidPaise: 0, finalPricePaise: null })).not.toThrow()
-    expect(payment({ enquiryStatus: 'cancelled', paymentStatus: 'refunded', amountPaidPaise: 40000 })).not.toThrow()
-  })
-
-  it('rejects inconsistent payments', () => {
-    expect(payment({ paymentStatus: 'unpaid', amountPaidPaise: 1 })).toThrow('no amount paid')
-    expect(payment({ amountPaidPaise: 99999 })).toThrow('fully paid')
-    expect(payment({ amountPaidPaise: 100001 })).toThrow('cannot exceed')
-    expect(payment({ paymentStatus: 'partially_paid', amountPaidPaise: 100000 })).toThrow('partial payment')
-    expect(payment({ finalPricePaise: null })).toThrow('final price')
-    expect(payment({ enquiryStatus: 'cancelled' })).toThrow('cancelled')
-  })
-
+describe('enquiry pricing and date rules', () => {
   it('guards repricing', () => {
     expect(() => assertPricingAllowed('completed', 0, 0)).toThrow('completed')
     expect(() => assertPricingAllowed('pending', 4999, 5000)).toThrow('coupon and loyalty savings')

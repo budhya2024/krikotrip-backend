@@ -4,7 +4,7 @@ import { adminNotifications } from '@/db/schema'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
 
-export type AdminNotificationTab = 'booking-enquiries' | 'contact' | 'reviews' | 'vendors'
+export type AdminNotificationTab = 'booking-enquiries' | 'contact' | 'reviews' | 'vendors' | 'payments'
 
 export interface CreateNotificationInput {
   type: 'booking' | 'review' | 'vendor' | 'contact'

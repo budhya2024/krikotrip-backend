@@ -343,19 +343,6 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(tripRes.body.data.hotelCategory).toBe('4 Star Luxury')
     expect(tripRes.body.data.adminNotes).toBe('VIP customer requested extra heating blankets.')
 
-    const paymentRes = await request
-      .patch(`/api/v1/admin/enquiries/${enquiryId}/payment`)
-      .set(adminAuth)
-      .send({
-        paymentStatus: 'paid',
-        amountPaidPaise: 1805000,
-        paymentMode: 'Net Banking / UPI',
-      })
-
-    expect(paymentRes.status).toBe(200)
-    expect(paymentRes.body.data.paymentStatus).toBe('paid')
-    expect(paymentRes.body.data.amountPaidPaise).toBe(1805000)
-
     const inProgressRes = await request
       .patch(`/api/v1/admin/enquiries/${enquiryId}/status`)
       .set(adminAuth)
@@ -556,21 +543,11 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(lowDiscountRes.status).toBe(400)
     expect(lowDiscountRes.body.error.message).toContain('coupon and loyalty savings')
 
-    const payment = (body: Record<string, unknown>) =>
-      request.patch(`/api/v1/admin/enquiries/${enquiryId}/payment`).set(adminAuth).send(body)
-    const finalPrice = createRes.body.data.finalPricePaise
-    expect((await payment({ paymentStatus: 'unpaid', amountPaidPaise: 1000 })).status).toBe(400)
-    expect((await payment({ paymentStatus: 'paid', amountPaidPaise: 0 })).status).toBe(400)
-    expect((await payment({ paymentStatus: 'partially_paid', amountPaidPaise: finalPrice + 1 })).status).toBe(400)
-    expect((await payment({ paymentStatus: 'partially_paid', amountPaidPaise: 100000 })).status).toBe(200)
-
     const cancelRes = await request
       .patch(`/api/v1/admin/enquiries/${enquiryId}/status`)
       .set(adminAuth)
       .send({ status: 'cancelled', cancelReason: 'Customer changed plans' })
     expect(cancelRes.status).toBe(200)
-    expect((await payment({ paymentStatus: 'paid', amountPaidPaise: finalPrice })).status).toBe(400)
-    expect((await payment({ paymentStatus: 'refunded', amountPaidPaise: 100000 })).status).toBe(200)
 
     const repriceRes = await request
       .put(`/api/v1/admin/enquiries/${enquiryId}/pricing`)

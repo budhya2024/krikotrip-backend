@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { customerPaymentsSchema } from '@/modules/payments/payments.contract'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 import {
   indianMobileIssue,
@@ -119,12 +120,6 @@ export const updateEnquiryTripDetailsBodySchema = z.object({
   budgetPaise: z.number().int().min(0).max(1_000_000_000).optional().nullable(),
 })
 
-export const updateEnquiryPaymentBodySchema = z.object({
-  paymentStatus: enquiryPaymentStatusSchema,
-  amountPaidPaise: z.number().int().min(0),
-  paymentMode: z.string().trim().max(100).optional().nullable(),
-})
-
 export const enquiryNoteBodySchema = z.string().trim().min(1).max(2000)
 
 export const createEnquiryNoteBodySchema = z.object({
@@ -207,7 +202,6 @@ export const customerBookingItemSchema = z.object({
   mealPlan: z.string().optional(),
   pickupPoint: z.string().optional(),
   inclusions: z.array(z.string()).optional(),
-  paymentMode: z.string().optional(),
   paymentStatus: enquiryPaymentStatusSchema,
   appliedCoupon: z
     .object({
@@ -235,7 +229,7 @@ export const customerBookingsListResponseSchema = z.object({
 })
 
 export const customerBookingDetailResponseSchema = z.object({
-  data: customerBookingItemSchema,
+  data: customerBookingItemSchema.extend({ payments: customerPaymentsSchema }),
 })
 
 export const adminEnquiryListItemSchema = z.object({
@@ -268,7 +262,6 @@ export const adminEnquiryListItemSchema = z.object({
   vendorPayoutPaise: z.number().nullable(),
   agencyMarginPaise: z.number().nullable(),
   amountPaidPaise: z.number(),
-  paymentMode: z.string().nullable(),
   hotelCategory: z.string().nullable(),
   mealPlan: z.string().nullable(),
   pickupPoint: z.string().nullable(),
@@ -282,6 +275,7 @@ export const adminEnquiryListItemSchema = z.object({
 })
 
 export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
+  vendorCollectionAllowed: z.boolean(),
   message: z.string().nullable(),
   pagePath: z.string().nullable(),
   adults: z.number().int().nullable(),

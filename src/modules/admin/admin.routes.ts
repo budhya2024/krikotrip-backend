@@ -22,6 +22,11 @@ import { adminEnquiriesRouter } from '@/modules/enquiries/enquiries.routes'
 import { adminReviewsRouter } from '@/modules/reviews/reviews.routes'
 import { adminVendorsRouter } from '@/modules/vendors/vendors.routes'
 import {
+  adminEnquiryPaymentsRouter,
+  adminPaymentsRouter,
+  adminVendorSettlementRouter,
+} from '@/modules/payments/payments.routes'
+import {
   adminAuditLogsRouter,
   adminDashboardRouter,
 } from '@/modules/dashboard/dashboard.routes'
@@ -57,8 +62,11 @@ adminRouter.use('/contact-messages', adminContactRouter)
 adminRouter.use('/newsletter-subscribers', adminNewsletterRouter)
 adminRouter.use('/coupons', adminCouponsRouter)
 adminRouter.use('/customers', adminCustomersRouter)
+adminRouter.use('/enquiries/:enquiryId', adminEnquiryPaymentsRouter)
 adminRouter.use('/enquiries', adminEnquiriesRouter)
+adminRouter.use('/payments', adminPaymentsRouter)
 adminRouter.use('/reviews', adminReviewsRouter)
+adminRouter.use('/vendors/:vendorId', adminVendorSettlementRouter)
 adminRouter.use('/vendors', adminVendorsRouter)
 adminRouter.use('/dashboard', adminDashboardRouter)
 adminRouter.use('/audit-logs', adminAuditLogsRouter)

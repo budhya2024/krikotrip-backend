@@ -25,6 +25,8 @@ export const dashboardSummaryItemSchema = z.object({
   activeTravelers: z.number().int(),
   previousActiveTravelers: z.number().int(),
   travelersChangePercent: z.number(),
+  collectedPaise: z.number().int(),
+  outstandingPaise: z.number().int(),
 })
 
 export const dashboardSummaryResponseSchema = z.object({

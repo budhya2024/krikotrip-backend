@@ -9,6 +9,15 @@ import {
   markVendorNotificationRead,
 } from '@/modules/notifications/vendor-notifications.service'
 import { sendData } from '@/shared/http'
+import { toEntryChanges } from '@/modules/payments/payments.routes'
+import { updatePaymentBodySchema, vendorCollectionBodySchema } from '@/modules/payments/payments.schemas'
+import { getVendorSettlement } from '@/modules/payments/settlement.service'
+import {
+  deleteVendorCollection,
+  getVendorBookingPayments,
+  recordVendorCollection,
+  updateVendorCollection,
+} from '@/modules/payments/vendor-collections.service'
 import {
   acceptInvitationBodySchema,
   inviteMemberBodySchema,
@@ -158,6 +167,29 @@ vendorRouter.patch('/bookings/:id/tour-status', requireLeadManager, async (req, 
 vendorRouter.patch('/bookings/:id/coordinator', requireLeadManager, async (req, res) => {
   const input = coordinatorBodySchema.parse(req.body)
   sendData(res, await updateVendorBookingCoordinator(portalActor(req), parseId(req), input, auditContext(req)))
+})
+
+vendorRouter.get('/bookings/:id/payments', async (req, res) => {
+  sendData(res, await getVendorBookingPayments(portalActor(req), parseId(req)))
+})
+
+vendorRouter.post('/bookings/:id/payments', requireLeadManager, async (req, res) => {
+  const body = vendorCollectionBodySchema.parse(req.body)
+  const input = { ...body, receivedAt: new Date(body.receivedAt) }
+  sendData(res, await recordVendorCollection(portalActor(req), parseId(req), input, auditContext(req)), 201)
+})
+
+vendorRouter.patch('/payments/:id', requireLeadManager, async (req, res) => {
+  const changes = toEntryChanges(updatePaymentBodySchema.parse(req.body))
+  sendData(res, await updateVendorCollection(portalActor(req), parseId(req), changes, auditContext(req)))
+})
+
+vendorRouter.delete('/payments/:id', requireLeadManager, async (req, res) => {
+  sendData(res, await deleteVendorCollection(portalActor(req), parseId(req), auditContext(req)))
+})
+
+vendorRouter.get('/settlement', async (req, res) => {
+  sendData(res, await getVendorSettlement(getVendorMember(req).vendorId, null))
 })
 
 vendorRouter.get('/payouts', async (req, res) => {

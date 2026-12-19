@@ -44,12 +44,14 @@ import { notifyVendor } from '@/modules/notifications/vendor-notifications.servi
 import { AppError } from '@/shared/errors'
 import { formatInr } from '@/shared/money'
 import { requireRow } from '@/shared/rows'
+import { getCustomerPayments } from '@/modules/payments/payments.service'
+import { assertFinalPriceCoversReceived } from '@/modules/payments/payments.policy'
+import { refreshPaymentCache } from '@/modules/payments/payments.repository'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
 import { formatEnquiryReference } from '@/shared/ids'
 import {
   assertPricingAllowed,
   assertReturnNotBeforeTravel,
-  assertValidPayment,
   assertValidTravellerSplit,
   assertValidTransition,
   calculateAdminQuote,
@@ -557,7 +559,6 @@ const toCustomerBooking = (row: CustomerBookingRow) => {
     mealPlan: e.mealPlan || undefined,
     pickupPoint: e.pickupPoint || undefined,
     inclusions: e.inclusionsSnapshot || undefined,
-    paymentMode: e.paymentMode || undefined,
     paymentStatus: e.paymentStatus,
     appliedCoupon:
       e.couponDiscountPaise > 0 && row.couponCode
@@ -631,7 +632,7 @@ export const getCustomerBookingDetail = async (
     throw new AppError('NOT_FOUND', 'Booking not found')
   }
 
-  return toCustomerBooking(row)
+  return { ...toCustomerBooking(row), payments: await getCustomerPayments(row.enquiry.id) }
 }
 
 export interface ListAdminEnquiriesOptions extends AdminEnquiriesFilter {
@@ -766,7 +767,6 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
       vendorPayoutPaise: e.vendorPayoutPaise,
       agencyMarginPaise: e.agencyMarginPaise,
       amountPaidPaise: e.amountPaidPaise,
-      paymentMode: e.paymentMode,
       hotelCategory: e.hotelCategory,
       mealPlan: e.mealPlan,
       pickupPoint: e.pickupPoint,
@@ -867,7 +867,7 @@ export const getAdminEnquiryById = async (id: string) => {
     vendorPayoutPaise: e.vendorPayoutPaise,
     agencyMarginPaise: e.agencyMarginPaise,
     amountPaidPaise: e.amountPaidPaise,
-    paymentMode: e.paymentMode,
+    vendorCollectionAllowed: e.vendorCollectionAllowed,
     hotelCategory: e.hotelCategory,
     mealPlan: e.mealPlan,
     pickupPoint: e.pickupPoint,
@@ -1155,6 +1155,7 @@ export const updateAdminEnquiryPricing = async (
       existing.couponDiscountPaise + existing.loyaltyDiscountPaise,
     )
     const quote = calculateAdminQuote(input)
+    assertFinalPriceCoversReceived(quote.finalPricePaise, existing.amountPaidPaise)
     const now = new Date()
 
     await tx
@@ -1170,6 +1171,7 @@ export const updateAdminEnquiryPricing = async (
         updatedAt: now,
       })
       .where(eq(enquiries.id, id))
+    await refreshPaymentCache(tx, id, quote.finalPricePaise)
 
     await auditLog(tx, {
       actorUserId: adminUserId,
@@ -1272,7 +1274,13 @@ export const updateAdminEnquiryTripDetails = async (
       updates.returnDate !== undefined ? updates.returnDate : existing.returnDate,
     )
 
+    if (updates.finalPricePaise !== undefined && updates.finalPricePaise !== null) {
+      assertFinalPriceCoversReceived(updates.finalPricePaise, existing.amountPaidPaise)
+    }
     await tx.update(enquiries).set(updates).where(eq(enquiries.id, id))
+    if (updates.finalPricePaise !== undefined) {
+      await refreshPaymentCache(tx, id, updates.finalPricePaise)
+    }
 
     if (changesVendorVisibleTripFields(input)) {
       await notifyVendorOfBookingChange(tx, existing, {
@@ -1285,62 +1293,6 @@ export const updateAdminEnquiryTripDetails = async (
       actorUserId: adminUserId,
       actorType: 'super_admin',
       action: 'enquiry.trip_details_updated',
-      entityType: 'enquiry',
-      entityId: id,
-      changes: input,
-      ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
-      ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
-      ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
-    })
-  })
-
-  return await getAdminEnquiryById(id)
-}
-
-export const updateAdminEnquiryPayment = async (
-  id: string,
-  input: {
-    paymentStatus: 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
-    amountPaidPaise: number
-    paymentMode?: string | null | undefined
-  },
-  adminUserId: string,
-  auditContext?: AuditContext,
-) => {
-  await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select()
-      .from(enquiries)
-      .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
-      .limit(1)
-      .for('update')
-
-    if (!existing) {
-      throw new AppError('NOT_FOUND', 'Enquiry not found')
-    }
-
-    assertValidPayment({
-      enquiryStatus: existing.status,
-      paymentStatus: input.paymentStatus,
-      amountPaidPaise: input.amountPaidPaise,
-      finalPricePaise: existing.finalPricePaise,
-    })
-
-    const now = new Date()
-    await tx
-      .update(enquiries)
-      .set({
-        paymentStatus: input.paymentStatus,
-        amountPaidPaise: input.amountPaidPaise,
-        paymentMode: input.paymentMode !== undefined ? input.paymentMode : existing.paymentMode,
-        updatedAt: now,
-      })
-      .where(eq(enquiries.id, id))
-
-    await auditLog(tx, {
-      actorUserId: adminUserId,
-      actorType: 'super_admin',
-      action: 'enquiry.payment_updated',
       entityType: 'enquiry',
       entityId: id,
       changes: input,

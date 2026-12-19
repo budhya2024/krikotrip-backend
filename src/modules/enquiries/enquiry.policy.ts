@@ -185,8 +185,6 @@ export const calculateAdminQuote = (input: AdminQuoteInput): AdminQuoteResult =>
   }
 }
 
-export type EnquiryPaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
-
 export const isClosedEnquiryStatus = (status: EnquiryStatus): boolean =>
   status === 'completed' || status === 'cancelled'
 
@@ -205,37 +203,6 @@ export const assertPricingAllowed = (
       'BAD_REQUEST',
       `Discount must include the customer's coupon and loyalty savings of ${formatRupees(customerSavingsPaise)}`,
     )
-  }
-}
-
-export const assertValidPayment = (input: {
-  enquiryStatus: EnquiryStatus
-  paymentStatus: EnquiryPaymentStatus
-  amountPaidPaise: number
-  finalPricePaise: number | null
-}): void => {
-  const { enquiryStatus, paymentStatus, amountPaidPaise, finalPricePaise } = input
-
-  if (enquiryStatus === 'cancelled' && (paymentStatus === 'paid' || paymentStatus === 'partially_paid')) {
-    throw new AppError('BAD_REQUEST', 'A cancelled enquiry can only be unpaid or refunded')
-  }
-  if (paymentStatus === 'unpaid') {
-    if (amountPaidPaise !== 0) {
-      throw new AppError('BAD_REQUEST', 'An unpaid enquiry must have no amount paid')
-    }
-    return
-  }
-  if (finalPricePaise === null || finalPricePaise <= 0) {
-    throw new AppError('BAD_REQUEST', 'Set the final price before recording a payment')
-  }
-  if (amountPaidPaise > finalPricePaise) {
-    throw new AppError('BAD_REQUEST', `Amount paid cannot exceed the final price of ${formatRupees(finalPricePaise)}`)
-  }
-  if (paymentStatus === 'paid' && amountPaidPaise !== finalPricePaise) {
-    throw new AppError('BAD_REQUEST', `A fully paid enquiry must have ${formatRupees(finalPricePaise)} paid`)
-  }
-  if (paymentStatus === 'partially_paid' && (amountPaidPaise <= 0 || amountPaidPaise >= finalPricePaise)) {
-    throw new AppError('BAD_REQUEST', 'A partial payment must be more than zero and less than the final price')
   }
 }
 

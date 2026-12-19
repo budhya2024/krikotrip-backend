@@ -12,7 +12,6 @@ import {
   createEnquiryNoteBodySchema,
   customerBookingsQuerySchema,
   listAdminEnquiriesQuerySchema,
-  updateEnquiryPaymentBodySchema,
   updateEnquiryPricingBodySchema,
   updateEnquiryStatusBodySchema,
   updateEnquiryTripDetailsBodySchema,
@@ -36,7 +35,6 @@ import {
   getCustomerBookingDetail,
   listAdminEnquiries,
   listCustomerBookings,
-  updateAdminEnquiryPayment,
   updateAdminEnquiryPricing,
   updateAdminEnquiryStatus,
   updateAdminEnquiryTripDetails,
@@ -188,21 +186,6 @@ adminEnquiriesRouter.patch('/:id/trip-details', async (req, res, next) => {
   try {
     const input = updateEnquiryTripDetailsBodySchema.parse(req.body)
     const result = await updateAdminEnquiryTripDetails(
-      req.params.id,
-      input,
-      getPrincipal(req).userId,
-      buildAuditContext(req),
-    )
-    res.json({ data: result })
-  } catch (err) {
-    next(err)
-  }
-})
-
-adminEnquiriesRouter.patch('/:id/payment', async (req, res, next) => {
-  try {
-    const input = updateEnquiryPaymentBodySchema.parse(req.body)
-    const result = await updateAdminEnquiryPayment(
       req.params.id,
       input,
       getPrincipal(req).userId,

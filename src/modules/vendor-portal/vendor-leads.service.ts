@@ -6,6 +6,7 @@ import { canTransition, recalculateEstimateForTravellers } from '@/modules/enqui
 import { insertEnquiryNote, listVendorVisibleNotes, toVendorLeadNote } from '@/modules/enquiries/enquiry-notes.service'
 import { notify } from '@/modules/notifications/notifications.service'
 import { recordVendorLeadResponse } from '@/modules/vendors/vendors.service'
+import { refreshPaymentCache } from '@/modules/payments/payments.repository'
 import { AppError } from '@/shared/errors'
 import { buildPageMeta, toOffset, type PaginationQuery } from '@/shared/pagination'
 import { getVendorBooking } from './vendor-bookings.service'
@@ -161,6 +162,9 @@ export const convertVendorLead = async (
       { type: 'vendor_member', userId: actor.userId },
       { auditContext, extraUpdates },
     )
+    if (filledPrice !== null) {
+      await refreshPaymentCache(tx, enquiry.id, filledPrice)
+    }
     await notify(tx, {
       type: 'booking',
       title: pricing === 'priced' ? 'Vendor confirmed a booking' : 'Vendor confirmed a booking: review pricing',

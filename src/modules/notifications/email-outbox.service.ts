@@ -10,6 +10,7 @@ export interface EnqueueEmailInput {
   template: string
   toEmail: string
   payload: Record<string, unknown>
+  sendAfter?: Date | undefined
 }
 
 export const enqueueEmail = async (
@@ -23,6 +24,7 @@ export const enqueueEmail = async (
       toEmail: input.toEmail.trim().toLowerCase(),
       payload: input.payload,
       status: 'pending',
+      ...(input.sendAfter ? { nextAttemptAt: input.sendAfter } : {}),
     })
     .returning()
   return requireRow(created, 'Failed to enqueue email')

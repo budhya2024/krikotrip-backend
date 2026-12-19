@@ -96,7 +96,6 @@ export const enquiries = pgTable(
     agencyMarginPaise: integer('agency_margin_paise'),
     paymentStatus: enquiryPaymentStatusEnum('payment_status').default('unpaid').notNull(),
     amountPaidPaise: integer('amount_paid_paise').default(0).notNull(),
-    paymentMode: text('payment_mode'),
     vendorCollectionAllowed: boolean('vendor_collection_allowed').default(false).notNull(),
     hotelCategory: text('hotel_category'),
     mealPlan: text('meal_plan'),

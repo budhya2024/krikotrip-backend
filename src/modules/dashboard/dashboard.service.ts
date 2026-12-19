@@ -14,7 +14,7 @@ import {
 } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
-import { destinations, enquiries, tourPackages } from '@/db/schema'
+import { destinations, enquiries, enquiryPayments, tourPackages } from '@/db/schema'
 import {
   calculatePercentageChange,
   generateLeadRatioInsight,
@@ -87,6 +87,34 @@ const sumTravellers = async (
   return Number(row?.total ?? 0)
 }
 
+const sumCollectedPaise = async (start: Date | null, end: Date): Promise<number> => {
+  const [row] = await db
+    .select({
+      total: sql<number>`coalesce(sum(case when ${enquiryPayments.kind} = 'refund' then -${enquiryPayments.amountPaise} else ${enquiryPayments.amountPaise} end), 0)::bigint`,
+    })
+    .from(enquiryPayments)
+    .innerJoin(enquiries, eq(enquiries.id, enquiryPayments.enquiryId))
+    .where(
+      and(
+        isNull(enquiries.deletedAt),
+        eq(enquiryPayments.status, 'confirmed'),
+        lte(enquiryPayments.receivedAt, end),
+        start ? gte(enquiryPayments.receivedAt, start) : undefined,
+      ),
+    )
+  return Number(row?.total ?? 0)
+}
+
+const sumOutstandingPaise = async (): Promise<number> => {
+  const [row] = await db
+    .select({
+      total: sql<number>`coalesce(sum(greatest(${enquiries.finalPricePaise} - ${enquiries.amountPaidPaise}, 0)), 0)::bigint`,
+    })
+    .from(enquiries)
+    .where(and(...bookedEnquiryConditions(), sql`${enquiries.finalPricePaise} is not null`))
+  return Number(row?.total ?? 0)
+}
+
 const countActivePackages = async (): Promise<number> => {
   const [row] = await db
     .select({ count: count() })
@@ -130,6 +158,8 @@ export const getDashboardSummary = async (
     openEnquiries,
     activeTravelers,
     previousActiveTravelers,
+    collectedPaise,
+    outstandingPaise,
   ] = await Promise.all([
     sumBookedRevenuePaise(currentStart, currentEnd),
     previousStart && previousEnd
@@ -139,6 +169,8 @@ export const getDashboardSummary = async (
     countOpenEnquiries(),
     sumTravellers(twelveMonthsAgo, null),
     sumTravellers(twentyFourMonthsAgo, twelveMonthsAgo),
+    sumCollectedPaise(currentStart, currentEnd),
+    sumOutstandingPaise(),
   ])
 
   return {
@@ -159,6 +191,8 @@ export const getDashboardSummary = async (
       activeTravelers,
       previousActiveTravelers,
     ),
+    collectedPaise,
+    outstandingPaise,
   }
 }
 

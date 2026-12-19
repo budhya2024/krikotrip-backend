@@ -210,6 +210,37 @@ export const renderEmailTemplate = (
       return { subject, html, text }
     }
 
+    case 'payment_received_customer': {
+      const name = String(payload.customerName || 'Traveller')
+      const ref = String(payload.enquiryReference || '')
+      const receipt = String(payload.receiptNumber || '')
+      const amount = String(payload.amountFormatted || '')
+      const method = String(payload.methodLabel || '')
+      const receivedBy = String(payload.receivedBy || 'KrikoTrip')
+      const receivedOn = String(payload.receivedOn || '')
+      const balance = payload.balanceFormatted ? String(payload.balanceFormatted) : null
+
+      const subject = `[KrikoTrip] Payment received ${amount} (${receipt})`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Dear <strong>${escapeHtml(name)}</strong>,</p>
+        <p>We have received your payment for booking <strong>${escapeHtml(ref)}</strong>. Thank you!</p>
+        <div class="card">
+          <p><strong>Receipt number:</strong> ${escapeHtml(receipt)}</p>
+          <p><strong>Amount:</strong> ${escapeHtml(amount)}</p>
+          <p><strong>Paid by:</strong> ${escapeHtml(method)}</p>
+          <p><strong>Received by:</strong> ${escapeHtml(receivedBy)}</p>
+          <p><strong>Date:</strong> ${escapeHtml(receivedOn)}</p>
+          ${balance ? `<p><strong>Balance due:</strong> ${escapeHtml(balance)}</p>` : ''}
+        </div>
+        <p>Keep this email as your receipt. You can also see every payment in the Bookings tab of your KrikoTrip account.</p>
+        `,
+      )
+      const text = `Dear ${name},\n\nWe have received your payment for booking ${ref}.\nReceipt: ${receipt}\nAmount: ${amount}\nPaid by: ${method}\nReceived by: ${receivedBy}\nDate: ${receivedOn}\n${balance ? `Balance due: ${balance}\n` : ''}\nThank you,\nKrikoTrip Team`
+      return { subject, html, text }
+    }
+
     default: {
       const subject = `[KrikoTrip] Notification`
       const html = renderBaseLayout(subject, `<p>${escapeHtml(JSON.stringify(payload))}</p>`)
