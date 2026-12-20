@@ -1,88 +1,29 @@
 import { z } from 'zod'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
-import { slugSchema } from '@/shared/slug'
 
-export const galleryAspectValues = ['landscape', 'portrait', 'wide'] as const
-export const galleryAspectSchema = z.enum(galleryAspectValues)
+const optionalTextSchema = z.string().trim().max(200).nullable().optional()
 
-export const publicGalleryCategorySchema = z.object({
-  id: z.string().uuid(),
-  slug: z.string(),
-  name: z.string(),
-  displayOrder: z.number().int(),
-})
-
-export const publicGalleryCategoriesResponseSchema = z.object({
-  data: z.array(publicGalleryCategorySchema),
-})
-
-export const adminGalleryCategorySchema = publicGalleryCategorySchema.extend({
-  createdAt: z.string(),
-  updatedAt: z.string(),
-})
-
-export const adminGalleryCategoriesResponseSchema = z.object({
-  data: z.array(adminGalleryCategorySchema),
-})
-
-export const createGalleryCategoryBodySchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  slug: slugSchema.optional(),
-  displayOrder: z.number().int().default(0),
-})
-
-export const updateGalleryCategoryBodySchema = createGalleryCategoryBodySchema
-
-export const reorderGalleryCategoriesBodySchema = z.object({
-  items: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        displayOrder: z.number().int(),
-      }),
-    )
-    .min(1),
+const paginationMetaSchema = z.object({
+  page: z.number().int(),
+  limit: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
 })
 
 export const publicGalleryItemSchema = z.object({
   id: z.string().uuid(),
-  title: z.string(),
+  title: z.string().nullable(),
   location: z.string().nullable(),
-  category: z.object({
-    id: z.string().uuid(),
-    slug: z.string(),
-    name: z.string(),
-  }),
   imageMediaId: z.string().uuid(),
   imageUrl: z.string(),
-  aspect: galleryAspectSchema,
-  displayOrder: z.number().int(),
 })
 
 export const publicGalleryResponseSchema = z.object({
   data: z.array(publicGalleryItemSchema),
-  meta: z.object({
-    page: z.number().int(),
-    limit: z.number().int(),
-    total: z.number().int(),
-    totalPages: z.number().int(),
-  }),
+  meta: paginationMetaSchema,
 })
 
-export const adminGalleryItemSchema = z.object({
-  id: z.string().uuid(),
-  title: z.string(),
-  location: z.string().nullable(),
-  categoryId: z.string().uuid(),
-  category: z.object({
-    id: z.string().uuid(),
-    slug: z.string(),
-    name: z.string(),
-  }),
-  imageMediaId: z.string().uuid(),
-  imageUrl: z.string(),
-  aspect: galleryAspectSchema,
-  displayOrder: z.number().int(),
+export const adminGalleryItemSchema = publicGalleryItemSchema.extend({
   isActive: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -90,12 +31,7 @@ export const adminGalleryItemSchema = z.object({
 
 export const adminGalleryResponseSchema = z.object({
   data: z.array(adminGalleryItemSchema),
-  meta: z.object({
-    page: z.number().int(),
-    limit: z.number().int(),
-    total: z.number().int(),
-    totalPages: z.number().int(),
-  }),
+  meta: paginationMetaSchema,
 })
 
 export const adminGalleryDetailResponseSchema = z.object({
@@ -103,363 +39,123 @@ export const adminGalleryDetailResponseSchema = z.object({
 })
 
 export const listPublicGalleryQuerySchema = z.object({
-  category: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(24),
 })
 
 export const listAdminGalleryQuerySchema = z.object({
-  q: z.string().trim().optional(),
-  categoryId: z.string().uuid().optional(),
-  isActive: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(24),
 })
 
-export const createGalleryItemBodySchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  location: z.string().trim().max(200).nullable().optional(),
-  categoryId: z.string().uuid(),
+export const saveGalleryItemBodySchema = z.object({
   imageMediaId: z.string().uuid(),
-  aspect: galleryAspectSchema.default('landscape'),
-  displayOrder: z.number().int().default(0),
+  title: optionalTextSchema,
+  location: optionalTextSchema,
   isActive: z.boolean().default(true),
 })
 
-export const updateGalleryItemBodySchema = createGalleryItemBodySchema
-
 export const patchGalleryItemStatusBodySchema = z.object({
   isActive: z.boolean(),
-})
-
-export const reorderGalleryItemsBodySchema = z.object({
-  items: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        displayOrder: z.number().int(),
-      }),
-    )
-    .min(1),
 })
 
 export const galleryIdParamSchema = z.object({
   id: z.string().uuid(),
 })
 
-export type PublicGalleryCategory = z.infer<typeof publicGalleryCategorySchema>
-export type AdminGalleryCategory = z.infer<typeof adminGalleryCategorySchema>
-export type CreateGalleryCategoryInput = z.infer<typeof createGalleryCategoryBodySchema>
-export type UpdateGalleryCategoryInput = z.infer<typeof updateGalleryCategoryBodySchema>
-export type ReorderGalleryCategoriesInput = z.infer<typeof reorderGalleryCategoriesBodySchema>
-
 export type PublicGalleryItem = z.infer<typeof publicGalleryItemSchema>
 export type AdminGalleryItem = z.infer<typeof adminGalleryItemSchema>
-export type CreateGalleryItemInput = z.infer<typeof createGalleryItemBodySchema>
-export type UpdateGalleryItemInput = z.infer<typeof updateGalleryItemBodySchema>
+export type SaveGalleryItemInput = z.infer<typeof saveGalleryItemBodySchema>
 export type ListPublicGalleryQuery = z.infer<typeof listPublicGalleryQuerySchema>
 export type ListAdminGalleryQuery = z.infer<typeof listAdminGalleryQuerySchema>
-export type ReorderGalleryItemsInput = z.infer<typeof reorderGalleryItemsBodySchema>
+
+const unauthorized = { description: 'Unauthorized', schema: errorEnvelopeSchema }
+const notFound = { description: 'Gallery photo not found', schema: errorEnvelopeSchema }
 
 registerRoute({
   method: 'get',
   path: '/gallery',
-  summary: 'List active gallery photos for customer site',
+  summary: 'List visible gallery photos for the customer site, newest first',
   tags: ['Gallery'],
-  request: {
-    query: listPublicGalleryQuerySchema,
-  },
+  request: { query: listPublicGalleryQuerySchema },
   responses: {
-    200: {
-      description: 'Paginated active gallery photos',
-      schema: publicGalleryResponseSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'get',
-  path: '/gallery/categories',
-  summary: 'List gallery categories for customer site',
-  tags: ['Gallery'],
-  responses: {
-    200: {
-      description: 'Gallery categories ordered by display order',
-      schema: publicGalleryCategoriesResponseSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'get',
-  path: '/admin/gallery/categories',
-  summary: 'List all gallery categories (admin)',
-  tags: ['Admin Gallery'],
-  responses: {
-    200: {
-      description: 'List of gallery categories',
-      schema: adminGalleryCategoriesResponseSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'post',
-  path: '/admin/gallery/categories',
-  summary: 'Create gallery category (admin)',
-  tags: ['Admin Gallery'],
-  request: {
-    body: createGalleryCategoryBodySchema,
-  },
-  responses: {
-    201: {
-      description: 'Gallery category created',
-      schema: z.object({ data: adminGalleryCategorySchema }),
-    },
-    400: {
-      description: 'Validation error',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'put',
-  path: '/admin/gallery/categories/reorder',
-  summary: 'Reorder gallery categories (admin)',
-  tags: ['Admin Gallery'],
-  request: {
-    body: reorderGalleryCategoriesBodySchema,
-  },
-  responses: {
-    200: {
-      description: 'Gallery categories reordered',
-      schema: z.object({ data: z.object({ success: z.boolean() }) }),
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'put',
-  path: '/admin/gallery/categories/{id}',
-  summary: 'Update gallery category (admin)',
-  tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-    body: updateGalleryCategoryBodySchema,
-  },
-  responses: {
-    200: {
-      description: 'Gallery category updated',
-      schema: z.object({ data: adminGalleryCategorySchema }),
-    },
-    404: {
-      description: 'Gallery category not found',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'delete',
-  path: '/admin/gallery/categories/{id}',
-  summary: 'Delete gallery category (admin)',
-  tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-  },
-  responses: {
-    204: {
-      description: 'Gallery category deleted',
-    },
-    404: {
-      description: 'Gallery category not found',
-      schema: errorEnvelopeSchema,
-    },
-    409: {
-      description: 'Category still has photos',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    200: { description: 'Paginated visible gallery photos', schema: publicGalleryResponseSchema },
   },
 })
 
 registerRoute({
   method: 'get',
   path: '/admin/gallery',
-  summary: 'List all gallery photos (admin)',
+  summary: 'List gallery photos (admin), newest first',
   tags: ['Admin Gallery'],
-  request: {
-    query: listAdminGalleryQuerySchema,
-  },
+  request: { query: listAdminGalleryQuerySchema },
   responses: {
-    200: {
-      description: 'Paginated gallery photos',
-      schema: adminGalleryResponseSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    200: { description: 'Paginated gallery photos', schema: adminGalleryResponseSchema },
+    401: unauthorized,
   },
 })
 
 registerRoute({
   method: 'post',
   path: '/admin/gallery',
-  summary: 'Create gallery photo (admin)',
+  summary: 'Add a gallery photo (admin)',
   tags: ['Admin Gallery'],
-  request: {
-    body: createGalleryItemBodySchema,
-  },
+  request: { body: saveGalleryItemBodySchema },
   responses: {
-    201: {
-      description: 'Gallery photo created',
-      schema: adminGalleryDetailResponseSchema,
-    },
-    400: {
-      description: 'Validation error',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
-  },
-})
-
-registerRoute({
-  method: 'put',
-  path: '/admin/gallery/reorder',
-  summary: 'Reorder gallery photos (admin)',
-  tags: ['Admin Gallery'],
-  request: {
-    body: reorderGalleryItemsBodySchema,
-  },
-  responses: {
-    200: {
-      description: 'Gallery photos reordered',
-      schema: z.object({ data: z.object({ success: z.boolean() }) }),
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    201: { description: 'Gallery photo added', schema: adminGalleryDetailResponseSchema },
+    400: { description: 'Validation error', schema: errorEnvelopeSchema },
+    401: unauthorized,
   },
 })
 
 registerRoute({
   method: 'get',
   path: '/admin/gallery/{id}',
-  summary: 'Get gallery photo detail (admin)',
+  summary: 'Get a gallery photo (admin)',
   tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-  },
+  request: { params: galleryIdParamSchema },
   responses: {
-    200: {
-      description: 'Gallery photo detail',
-      schema: adminGalleryDetailResponseSchema,
-    },
-    404: {
-      description: 'Gallery photo not found',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    200: { description: 'Gallery photo', schema: adminGalleryDetailResponseSchema },
+    401: unauthorized,
+    404: notFound,
   },
 })
 
 registerRoute({
   method: 'put',
   path: '/admin/gallery/{id}',
-  summary: 'Update gallery photo (admin)',
+  summary: 'Update a gallery photo (admin)',
   tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-    body: updateGalleryItemBodySchema,
-  },
+  request: { params: galleryIdParamSchema, body: saveGalleryItemBodySchema },
   responses: {
-    200: {
-      description: 'Gallery photo updated',
-      schema: adminGalleryDetailResponseSchema,
-    },
-    404: {
-      description: 'Gallery photo not found',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    200: { description: 'Gallery photo updated', schema: adminGalleryDetailResponseSchema },
+    401: unauthorized,
+    404: notFound,
   },
 })
 
 registerRoute({
   method: 'patch',
   path: '/admin/gallery/{id}/status',
-  summary: 'Toggle gallery photo active status (admin)',
+  summary: 'Show or hide a gallery photo (admin)',
   tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-    body: patchGalleryItemStatusBodySchema,
-  },
+  request: { params: galleryIdParamSchema, body: patchGalleryItemStatusBodySchema },
   responses: {
-    200: {
-      description: 'Gallery photo status updated',
-      schema: adminGalleryDetailResponseSchema,
-    },
-    404: {
-      description: 'Gallery photo not found',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    200: { description: 'Gallery photo visibility updated', schema: adminGalleryDetailResponseSchema },
+    401: unauthorized,
+    404: notFound,
   },
 })
 
 registerRoute({
   method: 'delete',
   path: '/admin/gallery/{id}',
-  summary: 'Delete gallery photo (admin)',
+  summary: 'Delete a gallery photo (admin)',
   tags: ['Admin Gallery'],
-  request: {
-    params: galleryIdParamSchema,
-  },
+  request: { params: galleryIdParamSchema },
   responses: {
-    204: {
-      description: 'Gallery photo deleted',
-    },
-    404: {
-      description: 'Gallery photo not found',
-      schema: errorEnvelopeSchema,
-    },
-    401: {
-      description: 'Unauthorized',
-      schema: errorEnvelopeSchema,
-    },
+    204: { description: 'Gallery photo deleted' },
+    401: unauthorized,
+    404: notFound,
   },
 })

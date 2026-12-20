@@ -15701,36 +15701,6 @@ exports[`openapi matches openapi snapshot 1`] = `
         "parameters": [
           {
             "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "type": "string",
-            },
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "required": false,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string",
-            },
-          },
-          {
-            "in": "query",
-            "name": "isActive",
-            "required": false,
-            "schema": {
-              "enum": [
-                "true",
-                "false",
-              ],
-              "type": "string",
-            },
-          },
-          {
-            "in": "query",
             "name": "page",
             "required": true,
             "schema": {
@@ -15745,7 +15715,7 @@ exports[`openapi matches openapi snapshot 1`] = `
             "name": "limit",
             "required": true,
             "schema": {
-              "default": 20,
+              "default": 24,
               "maximum": 100,
               "minimum": 1,
               "type": "integer",
@@ -15763,48 +15733,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
-                          "aspect": {
-                            "enum": [
-                              "landscape",
-                              "portrait",
-                              "wide",
-                            ],
-                            "type": "string",
-                          },
-                          "category": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "id": {
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                                "type": "string",
-                              },
-                              "name": {
-                                "type": "string",
-                              },
-                              "slug": {
-                                "type": "string",
-                              },
-                            },
-                            "required": [
-                              "id",
-                              "slug",
-                              "name",
-                            ],
-                            "type": "object",
-                          },
-                          "categoryId": {
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "type": "string",
-                          },
                           "createdAt": {
                             "type": "string",
-                          },
-                          "displayOrder": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
                           },
                           "id": {
                             "format": "uuid",
@@ -15829,7 +15759,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                             ],
                           },
                           "title": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null",
+                            ],
                           },
                           "updatedAt": {
                             "type": "string",
@@ -15839,12 +15772,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "id",
                           "title",
                           "location",
-                          "categoryId",
-                          "category",
                           "imageMediaId",
                           "imageUrl",
-                          "aspect",
-                          "displayOrder",
                           "isActive",
                           "createdAt",
                           "updatedAt",
@@ -15934,7 +15863,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "List all gallery photos (admin)",
+        "summary": "List gallery photos (admin), newest first",
         "tags": [
           "Admin Gallery",
         ],
@@ -15948,26 +15877,6 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "aspect": {
-                    "default": "landscape",
-                    "enum": [
-                      "landscape",
-                      "portrait",
-                      "wide",
-                    ],
-                    "type": "string",
-                  },
-                  "categoryId": {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string",
-                  },
-                  "displayOrder": {
-                    "default": 0,
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer",
-                  },
                   "imageMediaId": {
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -15989,17 +15898,19 @@ exports[`openapi matches openapi snapshot 1`] = `
                     ],
                   },
                   "title": {
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "type": "string",
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
                   },
                 },
                 "required": [
-                  "title",
-                  "categoryId",
                   "imageMediaId",
-                  "aspect",
-                  "displayOrder",
                   "isActive",
                 ],
                 "type": "object",
@@ -16018,48 +15929,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "aspect": {
-                          "enum": [
-                            "landscape",
-                            "portrait",
-                            "wide",
-                          ],
-                          "type": "string",
-                        },
-                        "category": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                              "type": "string",
-                            },
-                            "name": {
-                              "type": "string",
-                            },
-                            "slug": {
-                              "type": "string",
-                            },
-                          },
-                          "required": [
-                            "id",
-                            "slug",
-                            "name",
-                          ],
-                          "type": "object",
-                        },
-                        "categoryId": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
                         "createdAt": {
                           "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
                         },
                         "id": {
                           "format": "uuid",
@@ -16084,7 +15955,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           ],
                         },
                         "title": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "updatedAt": {
                           "type": "string",
@@ -16094,12 +15968,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "id",
                         "title",
                         "location",
-                        "categoryId",
-                        "category",
                         "imageMediaId",
                         "imageUrl",
-                        "aspect",
-                        "displayOrder",
                         "isActive",
                         "createdAt",
                         "updatedAt",
@@ -16114,7 +15984,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 },
               },
             },
-            "description": "Gallery photo created",
+            "description": "Gallery photo added",
           },
           "400": {
             "content": {
@@ -16190,829 +16060,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Create gallery photo (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-    },
-    "/admin/gallery/categories": {
-      "get": {
-        "description": undefined,
-        "parameters": undefined,
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "createdAt": {
-                            "type": "string",
-                          },
-                          "displayOrder": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "type": "string",
-                          },
-                          "name": {
-                            "type": "string",
-                          },
-                          "slug": {
-                            "type": "string",
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                          },
-                        },
-                        "required": [
-                          "id",
-                          "slug",
-                          "name",
-                          "displayOrder",
-                          "createdAt",
-                          "updatedAt",
-                        ],
-                        "type": "object",
-                      },
-                      "type": "array",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "List of gallery categories",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-        },
-        "security": undefined,
-        "summary": "List all gallery categories (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-      "post": {
-        "description": undefined,
-        "parameters": undefined,
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "displayOrder": {
-                    "default": 0,
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer",
-                  },
-                  "name": {
-                    "maxLength": 100,
-                    "minLength": 1,
-                    "type": "string",
-                  },
-                  "slug": {
-                    "maxLength": 120,
-                    "minLength": 1,
-                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-                    "type": "string",
-                  },
-                },
-                "required": [
-                  "name",
-                  "displayOrder",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "required": true,
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "createdAt": {
-                          "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
-                        },
-                        "id": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
-                        "name": {
-                          "type": "string",
-                        },
-                        "slug": {
-                          "type": "string",
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "id",
-                        "slug",
-                        "name",
-                        "displayOrder",
-                        "createdAt",
-                        "updatedAt",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery category created",
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Validation error",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-        },
-        "security": undefined,
-        "summary": "Create gallery category (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-    },
-    "/admin/gallery/categories/reorder": {
-      "put": {
-        "description": undefined,
-        "parameters": undefined,
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "items": {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
-                        },
-                        "id": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "id",
-                        "displayOrder",
-                      ],
-                      "type": "object",
-                    },
-                    "minItems": 1,
-                    "type": "array",
-                  },
-                },
-                "required": [
-                  "items",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "required": true,
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "success": {
-                          "type": "boolean",
-                        },
-                      },
-                      "required": [
-                        "success",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery categories reordered",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-        },
-        "security": undefined,
-        "summary": "Reorder gallery categories (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-    },
-    "/admin/gallery/categories/{id}": {
-      "delete": {
-        "description": undefined,
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string",
-            },
-          },
-        ],
-        "responses": {
-          "204": {
-            "description": "Gallery category deleted",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery category not found",
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Category still has photos",
-          },
-        },
-        "security": undefined,
-        "summary": "Delete gallery category (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-      "put": {
-        "description": undefined,
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-              "type": "string",
-            },
-          },
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "displayOrder": {
-                    "default": 0,
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer",
-                  },
-                  "name": {
-                    "maxLength": 100,
-                    "minLength": 1,
-                    "type": "string",
-                  },
-                  "slug": {
-                    "maxLength": 120,
-                    "minLength": 1,
-                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-                    "type": "string",
-                  },
-                },
-                "required": [
-                  "name",
-                  "displayOrder",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "required": true,
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "createdAt": {
-                          "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
-                        },
-                        "id": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
-                        "name": {
-                          "type": "string",
-                        },
-                        "slug": {
-                          "type": "string",
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "id",
-                        "slug",
-                        "name",
-                        "displayOrder",
-                        "createdAt",
-                        "updatedAt",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery category updated",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery category not found",
-          },
-        },
-        "security": undefined,
-        "summary": "Update gallery category (admin)",
-        "tags": [
-          "Admin Gallery",
-        ],
-      },
-    },
-    "/admin/gallery/reorder": {
-      "put": {
-        "description": undefined,
-        "parameters": undefined,
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "items": {
-                    "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
-                        },
-                        "id": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "id",
-                        "displayOrder",
-                      ],
-                      "type": "object",
-                    },
-                    "minItems": 1,
-                    "type": "array",
-                  },
-                },
-                "required": [
-                  "items",
-                ],
-                "type": "object",
-              },
-            },
-          },
-          "required": true,
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "success": {
-                          "type": "boolean",
-                        },
-                      },
-                      "required": [
-                        "success",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery photos reordered",
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                        },
-                        "details": {},
-                        "message": {
-                          "type": "string",
-                        },
-                        "requestId": {
-                          "type": "string",
-                        },
-                      },
-                      "required": [
-                        "code",
-                        "message",
-                      ],
-                      "type": "object",
-                    },
-                  },
-                  "required": [
-                    "error",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Unauthorized",
-          },
-        },
-        "security": undefined,
-        "summary": "Reorder gallery photos (admin)",
+        "summary": "Add a gallery photo (admin)",
         "tags": [
           "Admin Gallery",
         ],
@@ -17111,7 +16159,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Delete gallery photo (admin)",
+        "summary": "Delete a gallery photo (admin)",
         "tags": [
           "Admin Gallery",
         ],
@@ -17140,48 +16188,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "aspect": {
-                          "enum": [
-                            "landscape",
-                            "portrait",
-                            "wide",
-                          ],
-                          "type": "string",
-                        },
-                        "category": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                              "type": "string",
-                            },
-                            "name": {
-                              "type": "string",
-                            },
-                            "slug": {
-                              "type": "string",
-                            },
-                          },
-                          "required": [
-                            "id",
-                            "slug",
-                            "name",
-                          ],
-                          "type": "object",
-                        },
-                        "categoryId": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
                         "createdAt": {
                           "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
                         },
                         "id": {
                           "format": "uuid",
@@ -17206,7 +16214,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           ],
                         },
                         "title": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "updatedAt": {
                           "type": "string",
@@ -17216,12 +16227,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "id",
                         "title",
                         "location",
-                        "categoryId",
-                        "category",
                         "imageMediaId",
                         "imageUrl",
-                        "aspect",
-                        "displayOrder",
                         "isActive",
                         "createdAt",
                         "updatedAt",
@@ -17236,7 +16243,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 },
               },
             },
-            "description": "Gallery photo detail",
+            "description": "Gallery photo",
           },
           "401": {
             "content": {
@@ -17312,7 +16319,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Get gallery photo detail (admin)",
+        "summary": "Get a gallery photo (admin)",
         "tags": [
           "Admin Gallery",
         ],
@@ -17337,26 +16344,6 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "aspect": {
-                    "default": "landscape",
-                    "enum": [
-                      "landscape",
-                      "portrait",
-                      "wide",
-                    ],
-                    "type": "string",
-                  },
-                  "categoryId": {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string",
-                  },
-                  "displayOrder": {
-                    "default": 0,
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer",
-                  },
                   "imageMediaId": {
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -17378,17 +16365,19 @@ exports[`openapi matches openapi snapshot 1`] = `
                     ],
                   },
                   "title": {
-                    "maxLength": 200,
-                    "minLength": 1,
-                    "type": "string",
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
                   },
                 },
                 "required": [
-                  "title",
-                  "categoryId",
                   "imageMediaId",
-                  "aspect",
-                  "displayOrder",
                   "isActive",
                 ],
                 "type": "object",
@@ -17407,48 +16396,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "aspect": {
-                          "enum": [
-                            "landscape",
-                            "portrait",
-                            "wide",
-                          ],
-                          "type": "string",
-                        },
-                        "category": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                              "type": "string",
-                            },
-                            "name": {
-                              "type": "string",
-                            },
-                            "slug": {
-                              "type": "string",
-                            },
-                          },
-                          "required": [
-                            "id",
-                            "slug",
-                            "name",
-                          ],
-                          "type": "object",
-                        },
-                        "categoryId": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
                         "createdAt": {
                           "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
                         },
                         "id": {
                           "format": "uuid",
@@ -17473,7 +16422,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           ],
                         },
                         "title": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "updatedAt": {
                           "type": "string",
@@ -17483,12 +16435,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "id",
                         "title",
                         "location",
-                        "categoryId",
-                        "category",
                         "imageMediaId",
                         "imageUrl",
-                        "aspect",
-                        "displayOrder",
                         "isActive",
                         "createdAt",
                         "updatedAt",
@@ -17579,7 +16527,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Update gallery photo (admin)",
+        "summary": "Update a gallery photo (admin)",
         "tags": [
           "Admin Gallery",
         ],
@@ -17629,48 +16577,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
-                        "aspect": {
-                          "enum": [
-                            "landscape",
-                            "portrait",
-                            "wide",
-                          ],
-                          "type": "string",
-                        },
-                        "category": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                              "type": "string",
-                            },
-                            "name": {
-                              "type": "string",
-                            },
-                            "slug": {
-                              "type": "string",
-                            },
-                          },
-                          "required": [
-                            "id",
-                            "slug",
-                            "name",
-                          ],
-                          "type": "object",
-                        },
-                        "categoryId": {
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                          "type": "string",
-                        },
                         "createdAt": {
                           "type": "string",
-                        },
-                        "displayOrder": {
-                          "maximum": 9007199254740991,
-                          "minimum": -9007199254740991,
-                          "type": "integer",
                         },
                         "id": {
                           "format": "uuid",
@@ -17695,7 +16603,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                           ],
                         },
                         "title": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                         "updatedAt": {
                           "type": "string",
@@ -17705,12 +16616,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "id",
                         "title",
                         "location",
-                        "categoryId",
-                        "category",
                         "imageMediaId",
                         "imageUrl",
-                        "aspect",
-                        "displayOrder",
                         "isActive",
                         "createdAt",
                         "updatedAt",
@@ -17725,7 +16632,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 },
               },
             },
-            "description": "Gallery photo status updated",
+            "description": "Gallery photo visibility updated",
           },
           "401": {
             "content": {
@@ -17801,7 +16708,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Toggle gallery photo active status (admin)",
+        "summary": "Show or hide a gallery photo (admin)",
         "tags": [
           "Admin Gallery",
         ],
@@ -47978,14 +46885,6 @@ exports[`openapi matches openapi snapshot 1`] = `
         "parameters": [
           {
             "in": "query",
-            "name": "category",
-            "required": false,
-            "schema": {
-              "type": "string",
-            },
-          },
-          {
-            "in": "query",
             "name": "page",
             "required": true,
             "schema": {
@@ -48018,41 +46917,6 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
-                          "aspect": {
-                            "enum": [
-                              "landscape",
-                              "portrait",
-                              "wide",
-                            ],
-                            "type": "string",
-                          },
-                          "category": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "id": {
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                                "type": "string",
-                              },
-                              "name": {
-                                "type": "string",
-                              },
-                              "slug": {
-                                "type": "string",
-                              },
-                            },
-                            "required": [
-                              "id",
-                              "slug",
-                              "name",
-                            ],
-                            "type": "object",
-                          },
-                          "displayOrder": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -48073,18 +46937,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             ],
                           },
                           "title": {
-                            "type": "string",
+                            "type": [
+                              "string",
+                              "null",
+                            ],
                           },
                         },
                         "required": [
                           "id",
                           "title",
                           "location",
-                          "category",
                           "imageMediaId",
                           "imageUrl",
-                          "aspect",
-                          "displayOrder",
                         ],
                         "type": "object",
                       },
@@ -48131,71 +46995,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                 },
               },
             },
-            "description": "Paginated active gallery photos",
+            "description": "Paginated visible gallery photos",
           },
         },
         "security": undefined,
-        "summary": "List active gallery photos for customer site",
-        "tags": [
-          "Gallery",
-        ],
-      },
-    },
-    "/gallery/categories": {
-      "get": {
-        "description": undefined,
-        "parameters": undefined,
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "additionalProperties": false,
-                        "properties": {
-                          "displayOrder": {
-                            "maximum": 9007199254740991,
-                            "minimum": -9007199254740991,
-                            "type": "integer",
-                          },
-                          "id": {
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "type": "string",
-                          },
-                          "name": {
-                            "type": "string",
-                          },
-                          "slug": {
-                            "type": "string",
-                          },
-                        },
-                        "required": [
-                          "id",
-                          "slug",
-                          "name",
-                          "displayOrder",
-                        ],
-                        "type": "object",
-                      },
-                      "type": "array",
-                    },
-                  },
-                  "required": [
-                    "data",
-                  ],
-                  "type": "object",
-                },
-              },
-            },
-            "description": "Gallery categories ordered by display order",
-          },
-        },
-        "security": undefined,
-        "summary": "List gallery categories for customer site",
+        "summary": "List visible gallery photos for the customer site, newest first",
         "tags": [
           "Gallery",
         ],
