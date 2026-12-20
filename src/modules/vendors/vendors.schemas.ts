@@ -207,6 +207,15 @@ export const adminVendorDetailSchema = adminVendorItemSchema.extend({
   completedTours: z.array(vendorCompletedTourItemSchema),
 })
 
+export const vendorPortalLoginSchema = z.object({
+  vendor: adminVendorDetailSchema,
+  owner: z.object({
+    member: vendorMemberSchema,
+    inviteUrl: z.string().nullable(),
+    emailSent: z.boolean(),
+  }),
+})
+
 export const assignVendorLeadBodySchema = z.object({
   vendorId: z.string().uuid().nullable(),
   note: z.string().max(2000).optional().nullable(),
@@ -345,6 +354,26 @@ registerRoute({
     200: {
       description: 'Vendor portal access updated',
       schema: adminVendorDetailSchema,
+    },
+    404: {
+      description: 'Vendor not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/admin/vendors/{id}/portal-login',
+  summary: 'Approve the vendor, turn on portal login and invite the contact person',
+  tags: ['Vendors'],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+  },
+  responses: {
+    200: {
+      description: 'Vendor ready for portal login, with the owner invite link when they have not joined yet',
+      schema: vendorPortalLoginSchema,
     },
     404: {
       description: 'Vendor not found',

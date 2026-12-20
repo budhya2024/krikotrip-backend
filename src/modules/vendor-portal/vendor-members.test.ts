@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { eq, inArray } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { db } from '@/db/client'
-import { emailOutbox, users, vendorMembers } from '@/db/schema'
+import { emailOutbox, users, vendorMembers, vendors } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
 import {
   createUserFixture,
@@ -195,14 +195,72 @@ describe('vendor members and invitations (M19-B2)', () => {
     expect((await request.get(`/api/v1/vendor/invitations/${tokenFromUrl(reinvite.body.data.inviteUrl)}`)).status).toBe(200)
   })
 
-  it('refuses invites while the vendor has no portal access', async () => {
+  it('refuses invites until the vendor is approved and has portal login', async () => {
     const closed = await createVendorFixture({ portalAccess: false })
-    vendorIds.push(closed.vendorId)
-    const email = emailFor('closed')
+    const pending = await createVendorFixture({ status: 'pending_approval', portalAccess: false })
+    vendorIds.push(closed.vendorId, pending.vendorId)
+    for (const target of [closed.vendorId, pending.vendorId]) {
+      const res = await adminInvite(emailFor(`closed-${target.slice(-6)}`), 'staff', target)
+      expect(res.status).toBe(409)
+      expect(res.body.error.details.reason).toBe('portal_not_ready')
+    }
+  })
+
+  it('tells the invitee on the invite page when portal login was turned off after inviting', async () => {
+    const open = await createVendorFixture()
+    vendorIds.push(open.vendorId)
+    const email = emailFor('switched-off')
     userEmails.push(email)
-    const token = tokenFromUrl((await adminInvite(email, 'staff', closed.vendorId)).body.data.inviteUrl)
+    const token = tokenFromUrl((await adminInvite(email, 'staff', open.vendorId)).body.data.inviteUrl)
+    expect((await request.get(`/api/v1/vendor/invitations/${token}`)).body.data.accessBlockedReason).toBeNull()
+    await db.update(vendors).set({ portalAccess: false }).where(eq(vendors.id, open.vendorId))
+    const preview = await request.get(`/api/v1/vendor/invitations/${token}`)
+    expect(preview.status).toBe(200)
+    expect(preview.body.data.accessBlockedReason).toContain('Portal login is turned off')
     const res = await request.post('/api/v1/vendor/invitations/accept').send({ token, password: 'Long-Enough-Pass' })
     expect(res.status).toBe(403)
+  })
+
+  it('gives portal login in one step: approves, turns on login and invites the contact person', async () => {
+    const pending = await createVendorFixture({ status: 'pending_approval', portalAccess: false })
+    vendorIds.push(pending.vendorId)
+    const setupPath = `/api/v1/admin/vendors/${pending.vendorId}/portal-login`
+    const first = await request.post(setupPath).set(await asAdmin())
+    expect(first.status).toBe(200)
+    const { vendor, owner } = first.body.data
+    userEmails.push(vendor.email)
+    expect(vendor.status).toBe('active')
+    expect(vendor.portalAccess).toBe(true)
+    expect(owner.member).toMatchObject({ email: vendor.email, role: 'vendor_admin', status: 'invited' })
+    expect(typeof owner.emailSent).toBe('boolean')
+    const token = tokenFromUrl(owner.inviteUrl)
+    expect((await request.get(`/api/v1/vendor/invitations/${token}`)).body.data.accessBlockedReason).toBeNull()
+    const accepted = await request.post('/api/v1/vendor/invitations/accept').send({ token, password: 'Long-Enough-Pass' })
+    expect(accepted.status).toBe(200)
+
+    const again = await request.post(setupPath).set(await asAdmin())
+    expect(again.status).toBe(200)
+    expect(again.body.data.owner.inviteUrl).toBeNull()
+    expect(again.body.data.owner.member.status).toBe('active')
+  })
+
+  it('brings back a suspended vendor and a disabled owner who never joined', async () => {
+    const open = await createVendorFixture()
+    vendorIds.push(open.vendorId)
+    const setupPath = `/api/v1/admin/vendors/${open.vendorId}/portal-login`
+    const first = (await request.post(setupPath).set(await asAdmin())).body.data
+    userEmails.push(first.vendor.email)
+    const ownerPath = `/api/v1/admin/vendors/${open.vendorId}/members/${first.owner.member.id}`
+    expect((await request.patch(ownerPath).set(await asAdmin()).send({ status: 'disabled' })).status).toBe(200)
+    expect(
+      (await request.patch(`/api/v1/admin/vendors/${open.vendorId}/status`).set(await asAdmin()).send({ status: 'suspended' })).status,
+    ).toBe(200)
+
+    const again = await request.post(setupPath).set(await asAdmin())
+    expect(again.status).toBe(200)
+    expect(again.body.data.vendor).toMatchObject({ status: 'active', portalAccess: true })
+    expect(again.body.data.owner.member.status).toBe('invited')
+    const token = tokenFromUrl(again.body.data.owner.inviteUrl)
     expect((await request.get(`/api/v1/vendor/invitations/${token}`)).status).toBe(200)
   })
 

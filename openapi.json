@@ -38532,6 +38532,632 @@
         }
       }
     },
+    "/admin/vendors/{id}/portal-login": {
+      "post": {
+        "summary": "Approve the vendor, turn on portal login and invite the contact person",
+        "tags": [
+          "Vendors"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vendor ready for portal login, with the owner invite link when they have not joined yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vendor": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "registrationId": {
+                          "type": "string"
+                        },
+                        "businessName": {
+                          "type": "string"
+                        },
+                        "contactPerson": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "tour_operator",
+                            "resort_hotel",
+                            "transport_fleet",
+                            "adventure_guide"
+                          ]
+                        },
+                        "location": {
+                          "type": "string"
+                        },
+                        "commissionPercent": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending_approval",
+                            "active",
+                            "suspended"
+                          ]
+                        },
+                        "portalAccess": {
+                          "type": "boolean"
+                        },
+                        "ratingAvg": {
+                          "type": "number"
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "gstNumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "maxActiveBookings": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "availability": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "unavailable"
+                          ]
+                        },
+                        "territories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "slug"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "assignedDestinations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "toursCompleted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPayoutDisbursed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "allowedTransitions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "pending_approval",
+                              "active",
+                              "suspended"
+                            ]
+                          }
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "vendor_admin",
+                                  "vendor_manager",
+                                  "staff"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "invited",
+                                  "active",
+                                  "disabled"
+                                ]
+                              },
+                              "invitePending": {
+                                "type": "boolean"
+                              },
+                              "inviteExpiresAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "lastSeenAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "portalRole": {
+                                "type": "string",
+                                "enum": [
+                                  "vendor_admin",
+                                  "vendor_manager",
+                                  "staff"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "email",
+                              "role",
+                              "status",
+                              "invitePending",
+                              "inviteExpiresAt",
+                              "lastSeenAt",
+                              "createdAt",
+                              "portalRole"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "recentPayouts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "vendorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "enquiryId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "amountPaise": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "pending",
+                                  "processing",
+                                  "paid",
+                                  "failed",
+                                  "cancelled"
+                                ]
+                              },
+                              "reference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "paidAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "notes": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "vendorId",
+                              "enquiryId",
+                              "amountPaise",
+                              "status",
+                              "reference",
+                              "paidAt",
+                              "notes",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "completedTours": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "customerName": {
+                                "type": "string"
+                              },
+                              "destinationName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "travelDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "travellers": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "finalPricePaise": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "vendorPayoutPaise": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "completedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "rating": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "feedback": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "payoutStatus": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending",
+                                      "processing",
+                                      "paid",
+                                      "failed",
+                                      "cancelled"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "payoutAmountPaise": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reference",
+                              "customerName",
+                              "destinationName",
+                              "travelDate",
+                              "travellers",
+                              "finalPricePaise",
+                              "vendorPayoutPaise",
+                              "completedAt",
+                              "rating",
+                              "feedback",
+                              "payoutStatus",
+                              "payoutAmountPaise"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "registrationId",
+                        "businessName",
+                        "contactPerson",
+                        "email",
+                        "phone",
+                        "category",
+                        "location",
+                        "commissionPercent",
+                        "status",
+                        "portalAccess",
+                        "ratingAvg",
+                        "notes",
+                        "gstNumber",
+                        "maxActiveBookings",
+                        "availability",
+                        "territories",
+                        "assignedDestinations",
+                        "toursCompleted",
+                        "totalPayoutDisbursed",
+                        "createdAt",
+                        "updatedAt",
+                        "allowedTransitions",
+                        "members",
+                        "recentPayouts",
+                        "completedTours"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "member": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "vendor_admin",
+                                "vendor_manager",
+                                "staff"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "invited",
+                                "active",
+                                "disabled"
+                              ]
+                            },
+                            "invitePending": {
+                              "type": "boolean"
+                            },
+                            "inviteExpiresAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "lastSeenAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "email",
+                            "role",
+                            "status",
+                            "invitePending",
+                            "inviteExpiresAt",
+                            "lastSeenAt",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "inviteUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "emailSent": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "member",
+                        "inviteUrl",
+                        "emailSent"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "vendor",
+                    "owner"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vendor not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/vendors/{id}/territories": {
       "put": {
         "summary": "Update assigned vendor destination territories",
@@ -40325,11 +40951,15 @@
                         },
                         "inviteUrl": {
                           "type": "string"
+                        },
+                        "emailSent": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "member",
-                        "inviteUrl"
+                        "inviteUrl",
+                        "emailSent"
                       ],
                       "additionalProperties": false
                     }
@@ -41021,11 +41651,15 @@
                         },
                         "inviteUrl": {
                           "type": "string"
+                        },
+                        "emailSent": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "member",
-                        "inviteUrl"
+                        "inviteUrl",
+                        "emailSent"
                       ],
                       "additionalProperties": false
                     }
@@ -41437,11 +42071,15 @@
                         },
                         "inviteUrl": {
                           "type": "string"
+                        },
+                        "emailSent": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "member",
-                        "inviteUrl"
+                        "inviteUrl",
+                        "emailSent"
                       ],
                       "additionalProperties": false
                     }
@@ -42103,11 +42741,15 @@
                         },
                         "inviteUrl": {
                           "type": "string"
+                        },
+                        "emailSent": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "member",
-                        "inviteUrl"
+                        "inviteUrl",
+                        "emailSent"
                       ],
                       "additionalProperties": false
                     }
@@ -42285,6 +42927,12 @@
                         },
                         "requiresPassword": {
                           "type": "boolean"
+                        },
+                        "accessBlockedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -42293,7 +42941,8 @@
                         "email",
                         "role",
                         "expiresAt",
-                        "requiresPassword"
+                        "requiresPassword",
+                        "accessBlockedReason"
                       ],
                       "additionalProperties": false
                     }

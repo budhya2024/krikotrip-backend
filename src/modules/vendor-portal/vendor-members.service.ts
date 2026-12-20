@@ -29,6 +29,7 @@ import {
   assertKeepsActiveAdmin,
   assertMemberInvitable,
   assertNotSelfRemoval,
+  assertVendorReadyForInvites,
   buildInviteUrl,
   generateInviteToken,
   hashInviteToken,
@@ -97,7 +98,12 @@ const writeMemberAudit = (
 
 const findVendor = async (executor: typeof db | DbTransaction, vendorId: string) => {
   const [vendor] = await executor
-    .select({ id: vendors.id, businessName: vendors.businessName })
+    .select({
+      id: vendors.id,
+      businessName: vendors.businessName,
+      status: vendors.status,
+      portalAccess: vendors.portalAccess,
+    })
     .from(vendors)
     .where(and(eq(vendors.id, vendorId), isNull(vendors.deletedAt)))
     .limit(1)
@@ -148,7 +154,7 @@ const issueInvite = async (
       },
     })
   }
-  return { member, inviteUrl }
+  return { member, inviteUrl, emailSent: emailDeliveryEnabled() }
 }
 
 export const listMembers = async (vendorId: string) => {
@@ -171,6 +177,7 @@ export const inviteMember = async (
   const email = normalizeEmail(input.email)
   return db.transaction(async (tx) => {
     const vendor = await findVendor(tx, vendorId)
+    assertVendorReadyForInvites(vendor)
     const [duplicate] = await tx
       .select({ id: vendorMembers.id })
       .from(vendorMembers)
@@ -198,7 +205,7 @@ export const inviteMember = async (
       { vendorId, email, name: invite.member.name, role: invite.member.portalRole },
       auditContext,
     )
-    return { member: toVendorMember(invite.member, now), inviteUrl: invite.inviteUrl }
+    return { member: toVendorMember(invite.member, now), inviteUrl: invite.inviteUrl, emailSent: invite.emailSent }
   })
 }
 
@@ -210,13 +217,62 @@ export const reinviteMember = async (
 ) =>
   db.transaction(async (tx) => {
     const vendor = await findVendor(tx, vendorId)
+    assertVendorReadyForInvites(vendor)
     const member = findLockedMember(await lockVendorMembers(tx, vendorId), memberId)
     assertMemberInvitable(member.status)
     const now = new Date()
     const invite = await issueInvite(tx, { member, vendorName: vendor.businessName, now })
     await writeMemberAudit(tx, actor, 'vendor.member_reinvite', memberId, { vendorId }, auditContext)
-    return { member: toVendorMember(invite.member, now), inviteUrl: invite.inviteUrl }
+    return { member: toVendorMember(invite.member, now), inviteUrl: invite.inviteUrl, emailSent: invite.emailSent }
   })
+
+export interface VendorOwnerContact {
+  vendorId: string
+  vendorName: string
+  email: string
+  name: string
+}
+
+const reopenOwnerMembership = async (tx: DbTransaction, owner: VendorMemberRow): Promise<VendorMemberRow> => {
+  if (owner.status !== 'disabled') return owner
+  const [reopened] = await tx
+    .update(vendorMembers)
+    .set({ status: owner.userId ? 'active' : 'invited' })
+    .where(eq(vendorMembers.id, owner.id))
+    .returning()
+  return requireRow(reopened, 'Failed to reopen the owner membership')
+}
+
+const findOrCreateOwner = async (
+  tx: DbTransaction,
+  members: readonly VendorMemberRow[],
+  contact: VendorOwnerContact,
+): Promise<VendorMemberRow> => {
+  const email = normalizeEmail(contact.email)
+  const existing = members.find((member) => normalizeEmail(member.email) === email)
+  if (existing) return reopenOwnerMembership(tx, existing)
+  const [created] = await tx
+    .insert(vendorMembers)
+    .values({ vendorId: contact.vendorId, name: contact.name.trim(), email, portalRole: 'vendor_admin', status: 'invited' })
+    .returning()
+  return requireRow(created, 'Failed to add the owner member')
+}
+
+export const inviteVendorOwner = async (
+  tx: DbTransaction,
+  contact: VendorOwnerContact,
+  actor: MemberActor,
+  auditContext?: AuditContext,
+) => {
+  const owner = await findOrCreateOwner(tx, await lockVendorMembers(tx, contact.vendorId), contact)
+  const now = new Date()
+  if (owner.status === 'active') {
+    return { member: toVendorMember(owner, now), inviteUrl: null, emailSent: false }
+  }
+  const invite = await issueInvite(tx, { member: owner, vendorName: contact.vendorName, now })
+  await writeMemberAudit(tx, actor, 'vendor.member_reinvite', owner.id, { vendorId: contact.vendorId }, auditContext)
+  return { member: toVendorMember(invite.member, now), inviteUrl: invite.inviteUrl, emailSent: invite.emailSent }
+}
 
 const assertMemberChangeAllowed = (
   members: readonly VendorMemberRow[],
@@ -345,11 +401,12 @@ export const getInvitationPreview = async (token: string) => {
     role: invitation.member.portalRole,
     expiresAt: invitation.member.inviteExpiresAt?.toISOString() ?? null,
     requiresPassword: existingUser !== null,
+    accessBlockedReason: vendorDenialFor(invitation),
   }
 }
 
-const assertVendorOpenForMember = (invitation: InvitationRow) => {
-  const denial = vendorAccessDenialReason({
+const vendorDenialFor = (invitation: InvitationRow): string | null =>
+  vendorAccessDenialReason({
     vendorId: invitation.member.vendorId,
     memberId: invitation.member.id,
     role: invitation.member.portalRole,
@@ -358,6 +415,9 @@ const assertVendorOpenForMember = (invitation: InvitationRow) => {
     portalAccess: invitation.portalAccess,
     vendorDeleted: invitation.vendorDeletedAt !== null,
   })
+
+const assertVendorOpenForMember = (invitation: InvitationRow) => {
+  const denial = vendorDenialFor(invitation)
   if (denial) {
     throw new AppError('FORBIDDEN', denial)
   }

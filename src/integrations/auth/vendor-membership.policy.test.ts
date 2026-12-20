@@ -24,12 +24,12 @@ describe('vendor membership policy', () => {
   })
 
   it('explains each reason access is denied', () => {
-    expect(vendorAccessDenialReason(candidate({ memberStatus: 'disabled' }))).toBe('Your vendor membership is not active')
-    expect(vendorAccessDenialReason(candidate({ memberStatus: 'invited' }))).toBe('Your vendor membership is not active')
-    expect(vendorAccessDenialReason(candidate({ vendorStatus: 'suspended' }))).toBe('Your vendor account is not active')
-    expect(vendorAccessDenialReason(candidate({ vendorStatus: 'pending_approval' }))).toBe('Your vendor account is not active')
-    expect(vendorAccessDenialReason(candidate({ vendorDeleted: true }))).toBe('Your vendor account is not active')
-    expect(vendorAccessDenialReason(candidate({ portalAccess: false }))).toBe('Portal access is not enabled for your vendor')
+    expect(vendorAccessDenialReason(candidate({ memberStatus: 'disabled' }))).toBe('Your access to this partner account is turned off. Please contact your account admin.')
+    expect(vendorAccessDenialReason(candidate({ memberStatus: 'invited' }))).toBe('Your access to this partner account is turned off. Please contact your account admin.')
+    expect(vendorAccessDenialReason(candidate({ vendorStatus: 'suspended' }))).toBe('Your partner account is not approved or is suspended. Please contact KrikoTrip.')
+    expect(vendorAccessDenialReason(candidate({ vendorStatus: 'pending_approval' }))).toBe('Your partner account is not approved or is suspended. Please contact KrikoTrip.')
+    expect(vendorAccessDenialReason(candidate({ vendorDeleted: true }))).toBe('Your partner account is not approved or is suspended. Please contact KrikoTrip.')
+    expect(vendorAccessDenialReason(candidate({ portalAccess: false }))).toBe('Portal login is turned off for your business. Please contact KrikoTrip.')
   })
 
   it('picks the usable membership and reports the most relevant denial otherwise', () => {
@@ -43,7 +43,7 @@ describe('vendor membership policy', () => {
 
     expect(
       decideVendorMembership([candidate({ memberStatus: 'disabled' }), candidate({ portalAccess: false })]),
-    ).toEqual({ allowed: false, reason: 'Portal access is not enabled for your vendor' })
+    ).toEqual({ allowed: false, reason: 'Portal login is turned off for your business. Please contact KrikoTrip.' })
   })
 
   it('checks roles only when a role list is given', () => {

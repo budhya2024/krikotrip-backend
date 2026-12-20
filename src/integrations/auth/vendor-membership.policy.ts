@@ -20,9 +20,9 @@ export type VendorMembershipDecision =
 export const noVendorMembershipReason = 'This account is not a member of any vendor'
 
 export const vendorAccessDenialReason = (candidate: VendorMembershipCandidate): string | null => {
-  if (candidate.memberStatus !== 'active') return 'Your vendor membership is not active'
-  if (candidate.vendorDeleted || candidate.vendorStatus !== 'active') return 'Your vendor account is not active'
-  if (!candidate.portalAccess) return 'Portal access is not enabled for your vendor'
+  if (candidate.memberStatus !== 'active') return 'Your access to this partner account is turned off. Please contact your account admin.'
+  if (candidate.vendorDeleted || candidate.vendorStatus !== 'active') return 'Your partner account is not approved or is suspended. Please contact KrikoTrip.'
+  if (!candidate.portalAccess) return 'Portal login is turned off for your business. Please contact KrikoTrip.'
   return null
 }
 

@@ -83,7 +83,7 @@ describe('vendor identity (M19-B1)', () => {
     await db.update(vendors).set({ status: 'active', portalAccess: false }).where(eq(vendors.id, vendorId))
     const portalOff = await signIn()
     expect(portalOff.status).toBe(403)
-    expect(portalOff.body.error.message).toBe('Portal access is not enabled for your vendor')
+    expect(portalOff.body.error.message).toBe('Portal login is turned off for your business. Please contact KrikoTrip.')
 
     await db.update(vendors).set({ portalAccess: true }).where(eq(vendors.id, vendorId))
     await db.update(vendorMembers).set({ status: 'disabled' }).where(eq(vendorMembers.id, memberId))

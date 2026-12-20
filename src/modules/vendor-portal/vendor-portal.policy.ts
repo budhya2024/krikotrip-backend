@@ -4,6 +4,7 @@ import type {
   VendorAvailabilitySetting,
   VendorMemberStatus,
   VendorPortalRole,
+  VendorStatus,
 } from '@/db/schema/vendors'
 import { datePartsInZone } from '@/shared/clock'
 import { AppError } from '@/shared/errors'
@@ -252,6 +253,14 @@ export const resolveInvitationState = (member: InvitableMember, now: Date): Invi
 
 export const isInvitePending = (member: InvitableMember, now: Date): boolean =>
   resolveInvitationState(member, now) === 'valid'
+
+export const PORTAL_NOT_READY_MESSAGE = 'Give this vendor portal login before inviting people'
+
+export const assertVendorReadyForInvites = (vendor: { status: VendorStatus; portalAccess: boolean }): void => {
+  if (vendor.status !== 'active' || !vendor.portalAccess) {
+    throw new AppError('CONFLICT', PORTAL_NOT_READY_MESSAGE, { reason: 'portal_not_ready' })
+  }
+}
 
 export const assertMemberInvitable = (status: VendorMemberStatus): void => {
   if (status !== 'invited') {

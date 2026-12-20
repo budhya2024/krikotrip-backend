@@ -35,12 +35,13 @@ export const invitationPreviewSchema = z.object({
   role: vendorPortalRoleSchema,
   expiresAt: z.string().nullable(),
   requiresPassword: z.boolean(),
+  accessBlockedReason: z.string().nullable(),
 })
 
 const memberResponseSchema = z.object({ data: vendorMemberSchema })
 const memberListResponseSchema = z.object({ data: z.array(vendorMemberSchema) })
 const memberInviteResponseSchema = z.object({
-  data: z.object({ member: vendorMemberSchema, inviteUrl: z.string() }),
+  data: z.object({ member: vendorMemberSchema, inviteUrl: z.string(), emailSent: z.boolean() }),
 })
 const memberDeletedResponseSchema = z.object({ data: z.object({ deleted: z.literal(true) }) })
 

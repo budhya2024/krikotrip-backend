@@ -29,7 +29,7 @@ import {
 } from '@/db/schema'
 import { notify } from '@/modules/notifications/notifications.service'
 import { notifyVendor } from '@/modules/notifications/vendor-notifications.service'
-import { listMembers } from '@/modules/vendor-portal/vendor-members.service'
+import { inviteVendorOwner, listMembers } from '@/modules/vendor-portal/vendor-members.service'
 import { auditLog } from '@/modules/audit/audit.service'
 import { AppError } from '@/shared/errors'
 import { formatInr } from '@/shared/money'
@@ -605,50 +605,97 @@ export const updateAdminVendor = async (
   return getAdminVendorById(id)
 }
 
+type VendorRow = typeof vendors.$inferSelect
+
+const findLiveVendor = async (executor: typeof db | DbTransaction, id: string, lock = false): Promise<VendorRow> => {
+  const query = executor
+    .select()
+    .from(vendors)
+    .where(and(eq(vendors.id, id), isNull(vendors.deletedAt)))
+    .limit(1)
+  const [existing] = lock ? await query.for('update') : await query
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Vendor not found')
+  }
+  return existing
+}
+
+const auditFields = (auditContext: AuditContext | undefined) => ({
+  ip: auditContext?.ip ?? null,
+  userAgent: auditContext?.userAgent ?? null,
+  requestId: auditContext?.requestId ?? null,
+})
+
+const applyVendorStatus = async (
+  tx: DbTransaction,
+  existing: VendorRow,
+  status: VendorStatus,
+  actorUserId: string,
+  auditContext: AuditContext | undefined,
+) => {
+  assertValidVendorTransition(existing.status, status)
+  await tx
+    .update(vendors)
+    .set(status === 'suspended' ? { status, portalAccess: false } : { status })
+    .where(eq(vendors.id, existing.id))
+  await auditLog(tx, {
+    actorUserId,
+    actorType: 'super_admin',
+    action: 'vendor.status_change',
+    entityType: 'vendor',
+    entityId: existing.id,
+    changes: { fromStatus: existing.status, toStatus: status },
+    ...auditFields(auditContext),
+  })
+  await notifyVendor(tx, {
+    vendorId: existing.id,
+    category: 'vendor',
+    title: 'Account status updated',
+    message: `Your partner account status changed from ${existing.status.replace(/_/g, ' ')} to ${status.replace(/_/g, ' ')}.`,
+    entityType: 'vendor',
+    entityId: existing.id,
+  })
+}
+
+const applyPortalAccess = async (
+  tx: DbTransaction,
+  existing: VendorRow,
+  portalAccess: boolean,
+  actorUserId: string,
+  auditContext: AuditContext | undefined,
+) => {
+  await tx.update(vendors).set({ portalAccess }).where(eq(vendors.id, existing.id))
+  await auditLog(tx, {
+    actorUserId,
+    actorType: 'super_admin',
+    action: 'vendor.portal_access',
+    entityType: 'vendor',
+    entityId: existing.id,
+    changes: { fromPortalAccess: existing.portalAccess, toPortalAccess: portalAccess },
+    ...auditFields(auditContext),
+  })
+  await notifyVendor(tx, {
+    vendorId: existing.id,
+    category: 'vendor',
+    title: portalAccess ? 'Portal access enabled' : 'Portal access disabled',
+    message: portalAccess
+      ? 'Your team can now sign in to the KrikoTrip partner portal.'
+      : 'Portal access for your team has been turned off by KrikoTrip operations.',
+    entityType: 'vendor',
+    entityId: existing.id,
+  })
+}
+
 export const updateAdminVendorStatus = async (
   id: string,
   status: VendorStatus,
   actorUserId: string,
   auditContext?: AuditContext,
 ) => {
-  const [existing] = await db
-    .select()
-    .from(vendors)
-    .where(and(eq(vendors.id, id), isNull(vendors.deletedAt)))
-    .limit(1)
-
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Vendor not found')
-  }
-
-  assertValidVendorTransition(existing.status, status)
-
   await db.transaction(async (tx) => {
-    await tx
-      .update(vendors)
-      .set(status === 'suspended' ? { status, portalAccess: false } : { status })
-      .where(eq(vendors.id, id))
-    await auditLog(tx, {
-      actorUserId,
-      actorType: 'super_admin',
-      action: 'vendor.status_change',
-      entityType: 'vendor',
-      entityId: id,
-      changes: { fromStatus: existing.status, toStatus: status },
-      ip: auditContext?.ip ?? null,
-      userAgent: auditContext?.userAgent ?? null,
-      requestId: auditContext?.requestId ?? null,
-    })
-    await notifyVendor(tx, {
-      vendorId: id,
-      category: 'vendor',
-      title: 'Account status updated',
-      message: `Your partner account status changed from ${existing.status.replace(/_/g, ' ')} to ${status.replace(/_/g, ' ')}.`,
-      entityType: 'vendor',
-      entityId: id,
-    })
+    const existing = await findLiveVendor(tx, id, true)
+    await applyVendorStatus(tx, existing, status, actorUserId, auditContext)
   })
-
   return getAdminVendorById(id)
 }
 
@@ -658,45 +705,37 @@ export const updateAdminVendorPortalAccess = async (
   actorUserId: string,
   auditContext?: AuditContext,
 ) => {
-  const [existing] = await db
-    .select()
-    .from(vendors)
-    .where(and(eq(vendors.id, id), isNull(vendors.deletedAt)))
-    .limit(1)
-
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Vendor not found')
-  }
-  if (portalAccess && existing.status !== 'active') {
-    throw new AppError('BAD_REQUEST', 'Activate the vendor before giving portal access')
-  }
-
   await db.transaction(async (tx) => {
-    await tx.update(vendors).set({ portalAccess }).where(eq(vendors.id, id))
-    await auditLog(tx, {
-      actorUserId,
-      actorType: 'super_admin',
-      action: 'vendor.portal_access',
-      entityType: 'vendor',
-      entityId: id,
-      changes: { fromPortalAccess: existing.portalAccess, toPortalAccess: portalAccess },
-      ip: auditContext?.ip ?? null,
-      userAgent: auditContext?.userAgent ?? null,
-      requestId: auditContext?.requestId ?? null,
-    })
-    await notifyVendor(tx, {
-      vendorId: id,
-      category: 'vendor',
-      title: portalAccess ? 'Portal access enabled' : 'Portal access disabled',
-      message: portalAccess
-        ? 'Your team can now sign in to the KrikoTrip partner portal.'
-        : 'Portal access for your team has been turned off by KrikoTrip operations.',
-      entityType: 'vendor',
-      entityId: id,
-    })
+    const existing = await findLiveVendor(tx, id, true)
+    if (portalAccess && existing.status !== 'active') {
+      throw new AppError('BAD_REQUEST', 'Approve the vendor before turning on portal login')
+    }
+    await applyPortalAccess(tx, existing, portalAccess, actorUserId, auditContext)
   })
-
   return getAdminVendorById(id)
+}
+
+export const giveAdminVendorPortalLogin = async (
+  id: string,
+  actorUserId: string,
+  auditContext?: AuditContext,
+) => {
+  const invite = await db.transaction(async (tx) => {
+    const existing = await findLiveVendor(tx, id, true)
+    if (existing.status !== 'active') {
+      await applyVendorStatus(tx, existing, 'active', actorUserId, auditContext)
+    }
+    if (!existing.portalAccess) {
+      await applyPortalAccess(tx, existing, true, actorUserId, auditContext)
+    }
+    return inviteVendorOwner(
+      tx,
+      { vendorId: id, vendorName: existing.businessName, email: existing.email, name: existing.contactPerson },
+      { type: 'super_admin', userId: actorUserId },
+      auditContext,
+    )
+  })
+  return { vendor: await getAdminVendorById(id), owner: invite }
 }
 
 export const updateAdminVendorTerritories = async (

@@ -21,6 +21,7 @@ import {
   listVendorPayouts,
   updateAdminVendor,
   updateAdminVendorPortalAccess,
+  giveAdminVendorPortalLogin,
   updateAdminVendorStatus,
   updateAdminVendorTerritories,
   updateVendorPayout,
@@ -112,6 +113,16 @@ adminVendorsRouter.patch('/:id/status', async (req, res, next) => {
       buildAuditContext(req),
     )
     res.json({ data: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+adminVendorsRouter.post('/:id/portal-login', async (req, res, next) => {
+  try {
+    const principal = getPrincipal(req)
+    const { id } = vendorIdParamsSchema.parse(req.params)
+    res.json({ data: await giveAdminVendorPortalLogin(id, principal.userId, buildAuditContext(req)) })
   } catch (error) {
     next(error)
   }
