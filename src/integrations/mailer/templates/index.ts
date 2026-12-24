@@ -190,23 +190,73 @@ export const renderEmailTemplate = (
       const vendorName = String(payload.vendorName || 'your company')
       const memberName = String(payload.memberName || 'Partner')
       const inviteUrl = String(payload.inviteUrl || '')
+      const loginEmail = payload.email ? String(payload.email) : null
+      const portalUrl = payload.portalUrl ? String(payload.portalUrl) : null
+      const hasExistingAccount = payload.hasExistingAccount === true
       const expiresAt = payload.expiresAt ? new Date(String(payload.expiresAt)) : null
       const expiryText = expiresAt && !Number.isNaN(expiresAt.getTime())
         ? expiresAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
         : null
+      const emailSuffix = loginEmail ? ` (${loginEmail})` : ''
+      const portalName = portalUrl ?? 'the KrikoTrip partner portal'
+      const buttonLabel = hasExistingAccount ? 'Join the partner portal' : 'Set your password'
+      const intro = hasExistingAccount
+        ? `KrikoTrip has added you to the ${vendorName} partner portal. Your email${emailSuffix} already has a KrikoTrip account, so you do not need a new password.`
+        : `KrikoTrip has created a partner portal account for ${vendorName}. Your account does not have a password yet. Set one now to start receiving and managing leads.`
+      const steps = hasExistingAccount
+        ? [
+            `Click ${buttonLabel}.`,
+            'Enter the password you already use for KrikoTrip, then click Sign In and Join.',
+            `Next time, sign in at ${portalName} with your email${emailSuffix} and that same password.`,
+          ]
+        : [
+            `Click ${buttonLabel}.`,
+            'Enter your name and choose a password (at least 8 characters), then click Set Password and Sign In.',
+            `Next time, sign in at ${portalName} with your email${emailSuffix} and that password.`,
+          ]
+      const expiryNote = expiryText
+        ? `This link works once and expires on ${expiryText} (IST). If it has expired, ask KrikoTrip to send you a new one.`
+        : 'This link works once. If it has expired, ask KrikoTrip to send you a new one.'
 
-      const subject = `[KrikoTrip] You are invited to the ${vendorName} partner portal`
+      const linkPortal = (stepHtml: string) =>
+        portalUrl
+          ? stepHtml.replace(escapeHtml(portalUrl), `<a href="${escapeHtml(portalUrl)}">${escapeHtml(portalUrl)}</a>`)
+          : stepHtml
+
+      const subject = hasExistingAccount
+        ? `[KrikoTrip] You have been added to the ${vendorName} partner portal`
+        : `[KrikoTrip] Set your password for the ${vendorName} partner portal`
       const html = renderBaseLayout(
         subject,
         `
         <p>Hi <strong>${escapeHtml(memberName)}</strong>,</p>
-        <p>You have been invited to join <strong>${escapeHtml(vendorName)}</strong> on the KrikoTrip partner portal, where you can respond to leads and manage bookings.</p>
-        <p><a href="${escapeHtml(inviteUrl)}" class="btn">Accept invitation</a></p>
-        ${expiryText ? `<p>This link expires on ${escapeHtml(expiryText)} (IST).</p>` : ''}
-        <p>If you were not expecting this invitation, you can ignore this email.</p>
+        <p>${escapeHtml(intro)}</p>
+        <p><a href="${escapeHtml(inviteUrl)}" class="btn">${buttonLabel}</a></p>
+        <div class="card">
+          <p style="margin:0 0 8px;font-weight:600;">How it works</p>
+          <ol style="margin:0;padding-left:20px;">
+            ${steps.map((step) => `<li>${linkPortal(escapeHtml(step))}</li>`).join('')}
+          </ol>
+        </div>
+        <p>${escapeHtml(expiryNote)}</p>
+        <p style="font-size:13px;color:#64748b;">Button not working? Copy this link into your browser:<br><a href="${escapeHtml(inviteUrl)}">${escapeHtml(inviteUrl)}</a></p>
+        <p style="font-size:13px;color:#64748b;">If you were not expecting this email, you can ignore it.</p>
         `,
       )
-      const text = `Hi ${memberName},\n\nYou have been invited to join ${vendorName} on the KrikoTrip partner portal.\nAccept the invitation: ${inviteUrl}\n${expiryText ? `This link expires on ${expiryText} (IST).\n` : ''}\nIf you were not expecting this invitation, you can ignore this email.`
+      const text = [
+        `Hi ${memberName},`,
+        '',
+        intro,
+        '',
+        `${buttonLabel}: ${inviteUrl}`,
+        '',
+        'How it works:',
+        ...steps.map((step, index) => `${index + 1}. ${step}`),
+        '',
+        expiryNote,
+        '',
+        'If you were not expecting this email, you can ignore it.',
+      ].join('\n')
       return { subject, html, text }
     }
 

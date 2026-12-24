@@ -24,13 +24,34 @@ describe('email templates', () => {
     const email = renderEmailTemplate('vendor_invitation', {
       vendorName: 'Coastal <Tours>',
       memberName: 'Asha',
+      email: 'asha@coastal.example',
+      portalUrl: 'https://vendor.example.com',
       inviteUrl: 'http://localhost:5175/accept-invite?token=abc&x=1',
       expiresAt: '2026-12-16T10:00:00.000Z',
     })
     expect(email.subject).toContain('Coastal <Tours>')
+    expect(email.subject).toContain('Set your password')
+    expect(email.html).toContain('>Set your password</a>')
+    expect(email.html).toContain('asha@coastal.example')
+    expect(email.html).toContain('href="https://vendor.example.com"')
+    expect(email.text).toContain('Set your password: http://localhost:5175/accept-invite?token=abc&x=1')
     expect(email.html).toContain('Coastal &lt;Tours&gt;')
     expect(email.html).toContain('href="http://localhost:5175/accept-invite?token=abc&amp;x=1"')
     expect(email.text).toContain('http://localhost:5175/accept-invite?token=abc&x=1')
     expect(email.text).toContain('expires on')
+  })
+
+  it('tells an invitee who already has an account to use their existing password', () => {
+    const email = renderEmailTemplate('vendor_invitation', {
+      vendorName: 'Coastal Tours',
+      memberName: 'Asha',
+      email: 'asha@coastal.example',
+      hasExistingAccount: true,
+      inviteUrl: 'http://localhost:5175/accept-invite?token=abc',
+    })
+    expect(email.subject).toContain('added to the Coastal Tours partner portal')
+    expect(email.html).toContain('>Join the partner portal</a>')
+    expect(email.html).toContain('do not need a new password')
+    expect(email.html).not.toContain('Set your password')
   })
 })

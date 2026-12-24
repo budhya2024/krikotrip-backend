@@ -143,12 +143,16 @@ const issueInvite = async (
   const member = requireRow(updated, 'Failed to issue the invite')
   const inviteUrl = buildInviteUrl(env.VENDOR_PORTAL_URL, token)
   if (emailDeliveryEnabled()) {
+    const existingUser = await findUserRecordByEmail(tx, member.email)
     await enqueueEmail(tx, {
       template: 'vendor_invitation',
       toEmail: member.email,
       payload: {
         vendorName: input.vendorName,
         memberName: member.name,
+        email: member.email,
+        hasExistingAccount: existingUser !== null,
+        portalUrl: env.VENDOR_PORTAL_URL,
         inviteUrl,
         expiresAt: inviteExpiresAt.toISOString(),
       },
