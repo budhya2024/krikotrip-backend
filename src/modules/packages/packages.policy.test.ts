@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { buildAdminPackageFacets, type PackageFacetRow } from './packages.policy'
+import { buildAdminPackageFacets, buildCardPhotoUrls, CARD_PHOTO_LIMIT, type PackageFacetRow } from './packages.policy'
 
 const rows: PackageFacetRow[] = [
   { status: 'published', destinationId: 'kashmir', category: 'luxury' },
@@ -31,5 +31,20 @@ describe('buildAdminPackageFacets', () => {
     const facets = buildAdminPackageFacets(rows, { status: 'published' })
     expect(facets.destination).toEqual({ kashmir: 2, goa: 1 })
     expect(facets.category).toEqual({ luxury: 2, family: 1 })
+  })
+})
+
+describe('buildCardPhotoUrls', () => {
+  it('puts the cover first and skips a gallery copy of it', () => {
+    expect(buildCardPhotoUrls('cover.jpg', ['a.jpg', 'cover.jpg', 'b.jpg'])).toEqual(['cover.jpg', 'a.jpg', 'b.jpg'])
+  })
+
+  it('uses the gallery alone when there is no cover', () => {
+    expect(buildCardPhotoUrls(null, ['a.jpg'])).toEqual(['a.jpg'])
+  })
+
+  it('stops at the card photo limit', () => {
+    const gallery = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg']
+    expect(buildCardPhotoUrls('cover.jpg', gallery)).toHaveLength(CARD_PHOTO_LIMIT)
   })
 })

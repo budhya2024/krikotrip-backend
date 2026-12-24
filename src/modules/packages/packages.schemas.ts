@@ -105,6 +105,7 @@ export const publicPackageItemSchema = z.object({
   badgeLabel: z.string().nullable(),
   shortDescription: z.string(),
   coverImageUrl: z.string().nullable(),
+  photoUrls: z.array(z.string()),
   ratingAvg: z.number(),
   reviewsCount: z.number().int(),
   themes: z.array(

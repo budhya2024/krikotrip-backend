@@ -6423,6 +6423,12 @@
                               "null"
                             ]
                           },
+                          "photoUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "ratingAvg": {
                             "type": "number"
                           },
@@ -6477,6 +6483,7 @@
                           "badgeLabel",
                           "shortDescription",
                           "coverImageUrl",
+                          "photoUrls",
                           "ratingAvg",
                           "reviewsCount",
                           "themes"
@@ -6729,6 +6736,12 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "ratingAvg": {
                           "type": "number"
@@ -7088,6 +7101,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -7325,6 +7339,12 @@
                               "null"
                             ]
                           },
+                          "photoUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "ratingAvg": {
                             "type": "number"
                           },
@@ -7379,6 +7399,7 @@
                           "badgeLabel",
                           "shortDescription",
                           "coverImageUrl",
+                          "photoUrls",
                           "ratingAvg",
                           "reviewsCount",
                           "themes"
@@ -7901,6 +7922,12 @@
                             "null"
                           ]
                         },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "ratingAvg": {
                           "type": "number"
                         },
@@ -8319,6 +8346,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -8968,6 +8996,12 @@
                             "null"
                           ]
                         },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "ratingAvg": {
                           "type": "number"
                         },
@@ -9386,6 +9420,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -9622,6 +9657,12 @@
                             "null"
                           ]
                         },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "ratingAvg": {
                           "type": "number"
                         },
@@ -10040,6 +10081,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -10753,6 +10795,12 @@
                             "null"
                           ]
                         },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "ratingAvg": {
                           "type": "number"
                         },
@@ -11171,6 +11219,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -11397,6 +11446,12 @@
                             "null"
                           ]
                         },
+                        "photoUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "ratingAvg": {
                           "type": "number"
                         },
@@ -11815,6 +11870,7 @@
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",

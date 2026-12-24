@@ -52,3 +52,10 @@ export const buildAdminPackageFacets = (
 
   return { status, destination, category }
 }
+
+export const CARD_PHOTO_LIMIT = 4
+
+export const buildCardPhotoUrls = (coverImageUrl: string | null, galleryUrls: readonly string[]): string[] => {
+  const urls = coverImageUrl ? [coverImageUrl, ...galleryUrls] : [...galleryUrls]
+  return Array.from(new Set(urls)).slice(0, CARD_PHOTO_LIMIT)
+}

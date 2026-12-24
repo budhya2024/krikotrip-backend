@@ -19,7 +19,7 @@ import { contentChanged } from '@/modules/content/content-change.service'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
 import { releasedSlug, slugify } from '@/shared/slug'
-import { buildAdminPackageFacets, type AdminPackageFacets } from './packages.policy'
+import { buildAdminPackageFacets, buildCardPhotoUrls, type AdminPackageFacets } from './packages.policy'
 
 const equalsIgnoreCase = (column: AnyPgColumn, value: string): SQL => sql`lower(${column}) = lower(${value})`
 import type {
@@ -224,62 +224,7 @@ export const listPublicPackages = async (
     .limit(query.limit)
     .offset(offset)
 
-  if (rows.length === 0) {
-    return { data: [], total }
-  }
-
-  const packageIds = rows.map((r) => r.id)
-  const themeRows = await db
-    .select({
-      packageId: packageThemes.packageId,
-      themeId: travelThemes.id,
-      themeSlug: travelThemes.slug,
-      themeName: travelThemes.name,
-    })
-    .from(packageThemes)
-    .innerJoin(travelThemes, eq(packageThemes.themeId, travelThemes.id))
-    .where(inArray(packageThemes.packageId, packageIds))
-
-  const themesByPkgId = new Map<string, { id: string; slug: string; name: string }[]>()
-  for (const tr of themeRows) {
-    const list = themesByPkgId.get(tr.packageId) ?? []
-    list.push({ id: tr.themeId, slug: tr.themeSlug, name: tr.themeName })
-    themesByPkgId.set(tr.packageId, list)
-  }
-
-  const data: PublicPackageItem[] = rows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    subtitle: row.subtitle,
-    locationLabel: row.locationLabel,
-    country: row.country,
-    destination: {
-      id: row.destinationId,
-      slug: row.destinationSlug,
-      name: row.destinationName,
-      region: row.destinationRegion ?? '',
-    },
-    days: row.days,
-    nights: row.nights,
-    travelType: row.travelType,
-    category: row.category,
-    pricePaise: Number(row.pricePaise),
-    originalPricePaise:
-      row.originalPricePaise !== null && row.originalPricePaise !== undefined
-        ? Number(row.originalPricePaise)
-        : null,
-    seatsAvailable: row.seatsAvailable ?? 0,
-    isFeatured: row.isFeatured,
-    featuredRank: row.featuredRank,
-    badgeLabel: row.badgeLabel,
-    shortDescription: row.shortDescription,
-    coverImageUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
-    ratingAvg: Number(row.ratingAvg),
-    reviewsCount: row.reviewsCount,
-    themes: themesByPkgId.get(row.id) ?? [],
-  }))
-
+  const data = await formatPublicItems(rows)
   return { data, total }
 }
 
@@ -455,6 +400,7 @@ export const getPublicPackageBySlug = async (slug: string): Promise<PublicPackag
     }
   }
 
+  const coverImageUrl = resolveMediaUrl(pkg.coverObjectKey, pkg.coverExternalUrl)
   return {
     id: pkg.id,
     slug: pkg.slug,
@@ -493,7 +439,8 @@ export const getPublicPackageBySlug = async (slug: string): Promise<PublicPackag
       amenities: pkg.hotelAmenities,
     },
     tripFacts: pkg.tripFacts as TripFacts | null,
-    coverImageUrl: resolveMediaUrl(pkg.coverObjectKey, pkg.coverExternalUrl),
+    coverImageUrl,
+    photoUrls: buildCardPhotoUrls(coverImageUrl, gallery.map((photo) => photo.url)),
     gallery,
     itinerary,
     faqs: faqRows,
@@ -658,11 +605,7 @@ type PackageRowItem = {
   reviewsCount: number
 }
 
-const formatPublicItems = async (rows: PackageRowItem[]): Promise<PublicPackageItem[]> => {
-  if (rows.length === 0) {
-    return []
-  }
-  const packageIds = rows.map((r) => r.id)
+const loadThemesByPackageId = async (packageIds: string[]) => {
   const themeRows = await db
     .select({
       packageId: packageThemes.packageId,
@@ -680,39 +623,78 @@ const formatPublicItems = async (rows: PackageRowItem[]): Promise<PublicPackageI
     list.push({ id: tr.themeId, slug: tr.themeSlug, name: tr.themeName })
     themesByPkgId.set(tr.packageId, list)
   }
+  return themesByPkgId
+}
 
-  return rows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    subtitle: row.subtitle,
-    locationLabel: row.locationLabel,
-    country: row.country,
-    destination: {
-      id: row.destinationId,
-      slug: row.destinationSlug,
-      name: row.destinationName,
-      region: row.destinationRegion ?? '',
-    },
-    days: row.days,
-    nights: row.nights,
-    travelType: row.travelType,
-    category: row.category,
-    pricePaise: Number(row.pricePaise),
-    originalPricePaise:
-      row.originalPricePaise !== null && row.originalPricePaise !== undefined
-        ? Number(row.originalPricePaise)
-        : null,
-    seatsAvailable: row.seatsAvailable ?? 0,
-    isFeatured: row.isFeatured,
-    featuredRank: row.featuredRank,
-    badgeLabel: row.badgeLabel,
-    shortDescription: row.shortDescription,
-    coverImageUrl: resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl),
-    ratingAvg: Number(row.ratingAvg),
-    reviewsCount: row.reviewsCount,
-    themes: themesByPkgId.get(row.id) ?? [],
-  }))
+const loadGalleryUrlsByPackageId = async (packageIds: string[]) => {
+  const galleryRows = await db
+    .select({
+      packageId: packageMedia.packageId,
+      objectKey: mediaAssets.objectKey,
+      externalUrl: mediaAssets.externalUrl,
+    })
+    .from(packageMedia)
+    .innerJoin(mediaAssets, eq(packageMedia.mediaId, mediaAssets.id))
+    .where(inArray(packageMedia.packageId, packageIds))
+    .orderBy(asc(packageMedia.packageId), asc(packageMedia.sortOrder))
+
+  const urlsByPkgId = new Map<string, string[]>()
+  for (const row of galleryRows) {
+    const url = resolveMediaUrl(row.objectKey, row.externalUrl)
+    if (!url) continue
+    const list = urlsByPkgId.get(row.packageId) ?? []
+    list.push(url)
+    urlsByPkgId.set(row.packageId, list)
+  }
+  return urlsByPkgId
+}
+
+const formatPublicItems = async (rows: PackageRowItem[]): Promise<PublicPackageItem[]> => {
+  if (rows.length === 0) {
+    return []
+  }
+  const packageIds = rows.map((r) => r.id)
+  const [themesByPkgId, galleryUrlsByPkgId] = await Promise.all([
+    loadThemesByPackageId(packageIds),
+    loadGalleryUrlsByPackageId(packageIds),
+  ])
+
+  return rows.map((row) => {
+    const coverImageUrl = resolveMediaUrl(row.coverObjectKey, row.coverExternalUrl)
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      subtitle: row.subtitle,
+      locationLabel: row.locationLabel,
+      country: row.country,
+      destination: {
+        id: row.destinationId,
+        slug: row.destinationSlug,
+        name: row.destinationName,
+        region: row.destinationRegion ?? '',
+      },
+      days: row.days,
+      nights: row.nights,
+      travelType: row.travelType,
+      category: row.category,
+      pricePaise: Number(row.pricePaise),
+      originalPricePaise:
+        row.originalPricePaise !== null && row.originalPricePaise !== undefined
+          ? Number(row.originalPricePaise)
+          : null,
+      seatsAvailable: row.seatsAvailable ?? 0,
+      isFeatured: row.isFeatured,
+      featuredRank: row.featuredRank,
+      badgeLabel: row.badgeLabel,
+      shortDescription: row.shortDescription,
+      coverImageUrl,
+      photoUrls: buildCardPhotoUrls(coverImageUrl, galleryUrlsByPkgId.get(row.id) ?? []),
+      ratingAvg: Number(row.ratingAvg),
+      reviewsCount: row.reviewsCount,
+      themes: themesByPkgId.get(row.id) ?? [],
+    }
+  })
 }
 
 export const listAdminPackages = async (
@@ -1041,6 +1023,7 @@ export const getAdminPackageById = async (id: string): Promise<AdminPackageDetai
     }
   }
 
+  const coverImageUrl = resolveMediaUrl(pkg.coverObjectKey, pkg.coverExternalUrl)
   return {
     id: pkg.id,
     slug: pkg.slug,
@@ -1081,7 +1064,8 @@ export const getAdminPackageById = async (id: string): Promise<AdminPackageDetai
     },
     tripFacts: pkg.tripFacts as TripFacts | null,
     coverMediaId: pkg.coverMediaId,
-    coverImageUrl: resolveMediaUrl(pkg.coverObjectKey, pkg.coverExternalUrl),
+    coverImageUrl,
+    photoUrls: buildCardPhotoUrls(coverImageUrl, gallery.map((photo) => photo.url)),
     galleryMediaIds: galleryRows.map((g) => g.id),
     gallery,
     itinerary,

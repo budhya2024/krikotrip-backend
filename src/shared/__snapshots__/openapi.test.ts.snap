@@ -20238,6 +20238,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -20427,6 +20433,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -20888,6 +20895,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -21077,6 +21090,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -21990,6 +22004,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -22179,6 +22199,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -22647,6 +22668,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -22836,6 +22863,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -23292,6 +23320,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -23481,6 +23515,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -49095,6 +49130,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                               },
                             ],
                           },
+                          "photoUrls": {
+                            "items": {
+                              "type": "string",
+                            },
+                            "type": "array",
+                          },
                           "pricePaise": {
                             "maximum": 9007199254740991,
                             "minimum": -9007199254740991,
@@ -49185,6 +49226,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "badgeLabel",
                           "shortDescription",
                           "coverImageUrl",
+                          "photoUrls",
                           "ratingAvg",
                           "reviewsCount",
                           "themes",
@@ -49638,6 +49680,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "overview": {
                           "type": "string",
                         },
+                        "photoUrls": {
+                          "items": {
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
                         "pricePaise": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -49802,6 +49850,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "badgeLabel",
                         "shortDescription",
                         "coverImageUrl",
+                        "photoUrls",
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
@@ -50004,6 +50053,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                               },
                             ],
                           },
+                          "photoUrls": {
+                            "items": {
+                              "type": "string",
+                            },
+                            "type": "array",
+                          },
                           "pricePaise": {
                             "maximum": 9007199254740991,
                             "minimum": -9007199254740991,
@@ -50094,6 +50149,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "badgeLabel",
                           "shortDescription",
                           "coverImageUrl",
+                          "photoUrls",
                           "ratingAvg",
                           "reviewsCount",
                           "themes",
