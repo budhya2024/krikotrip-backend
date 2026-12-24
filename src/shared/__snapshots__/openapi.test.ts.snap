@@ -19812,6 +19812,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "maxLength": 100,
                             "type": "string",
                           },
+                          "endingPoint": {
+                            "maxLength": 200,
+                            "type": "string",
+                          },
                           "groupSize": {
                             "maxLength": 100,
                             "type": "string",
@@ -19822,6 +19826,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                           },
                           "meals": {
                             "maxLength": 100,
+                            "type": "string",
+                          },
+                          "petPolicy": {
+                            "maxLength": 100,
+                            "type": "string",
+                          },
+                          "startingPoint": {
+                            "maxLength": 200,
                             "type": "string",
                           },
                           "transport": {
@@ -19882,6 +19894,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "string",
                             "null",
                           ],
+                        },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
                         },
                         "category": {
                           "enum": [
@@ -20385,6 +20402,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -20395,6 +20416,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -20437,6 +20466,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -20540,6 +20570,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "category": {
                           "enum": [
                             "adventure",
@@ -21042,6 +21077,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -21052,6 +21091,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -21094,6 +21141,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -21578,6 +21626,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "maxLength": 100,
                             "type": "string",
                           },
+                          "endingPoint": {
+                            "maxLength": 200,
+                            "type": "string",
+                          },
                           "groupSize": {
                             "maxLength": 100,
                             "type": "string",
@@ -21588,6 +21640,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                           },
                           "meals": {
                             "maxLength": 100,
+                            "type": "string",
+                          },
+                          "petPolicy": {
+                            "maxLength": 100,
+                            "type": "string",
+                          },
+                          "startingPoint": {
+                            "maxLength": 200,
                             "type": "string",
                           },
                           "transport": {
@@ -21648,6 +21708,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "string",
                             "null",
                           ],
+                        },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
                         },
                         "category": {
                           "enum": [
@@ -22151,6 +22216,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -22161,6 +22230,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -22203,6 +22280,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -22313,6 +22391,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "category": {
                           "enum": [
                             "adventure",
@@ -22815,6 +22898,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -22825,6 +22912,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -22867,6 +22962,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -22965,6 +23061,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "category": {
                           "enum": [
                             "adventure",
@@ -23467,6 +23568,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -23477,6 +23582,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -23519,6 +23632,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -49360,6 +49474,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "bookedTripsCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "category": {
                           "enum": [
                             "adventure",
@@ -49805,6 +49924,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "maxLength": 100,
                                   "type": "string",
                                 },
+                                "endingPoint": {
+                                  "maxLength": 200,
+                                  "type": "string",
+                                },
                                 "groupSize": {
                                   "maxLength": 100,
                                   "type": "string",
@@ -49815,6 +49938,14 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 },
                                 "meals": {
                                   "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "petPolicy": {
+                                  "maxLength": 100,
+                                  "type": "string",
+                                },
+                                "startingPoint": {
+                                  "maxLength": 200,
                                   "type": "string",
                                 },
                                 "transport": {
@@ -49854,6 +49985,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",

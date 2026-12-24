@@ -61,6 +61,9 @@ export interface TripFacts {
   meals?: string | undefined
   transport?: string | undefined
   departureTime?: string | undefined
+  petPolicy?: string | undefined
+  startingPoint?: string | undefined
+  endingPoint?: string | undefined
 }
 
 export const destinations = pgTable('destinations', {

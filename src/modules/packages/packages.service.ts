@@ -3,6 +3,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { db } from '@/db/client'
 import {
   destinations,
+  enquiries,
   itineraryDayMedia,
   itineraryDays,
   mediaAssets,
@@ -16,6 +17,7 @@ import {
 import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { contentChanged } from '@/modules/content/content-change.service'
+import { BOOKED_ENQUIRY_STATUSES } from '@/modules/enquiries/enquiry.policy'
 import { AppError } from '@/shared/errors'
 import { requireRow } from '@/shared/rows'
 import { releasedSlug, slugify } from '@/shared/slug'
@@ -296,7 +298,7 @@ export const getPublicPackageBySlug = async (slug: string): Promise<PublicPackag
     throw new AppError('NOT_FOUND', 'Package not found')
   }
 
-  const [themeRows, galleryRows, dayRows, faqRows] = await Promise.all([
+  const [themeRows, galleryRows, dayRows, faqRows, bookedTripsCount] = await Promise.all([
     db
       .select({
         id: travelThemes.id,
@@ -344,6 +346,8 @@ export const getPublicPackageBySlug = async (slug: string): Promise<PublicPackag
       .from(packageFaqs)
       .where(eq(packageFaqs.packageId, pkg.id))
       .orderBy(asc(packageFaqs.sortOrder)),
+
+    countBookedTrips(pkg.id),
   ])
 
   const dayIds = dayRows.map((d) => d.id)
@@ -441,6 +445,7 @@ export const getPublicPackageBySlug = async (slug: string): Promise<PublicPackag
     tripFacts: pkg.tripFacts as TripFacts | null,
     coverImageUrl,
     photoUrls: buildCardPhotoUrls(coverImageUrl, gallery.map((photo) => photo.url)),
+    bookedTripsCount,
     gallery,
     itinerary,
     faqs: faqRows,
@@ -603,6 +608,14 @@ type PackageRowItem = {
   coverExternalUrl: string | null
   ratingAvg: string | null
   reviewsCount: number
+}
+
+const countBookedTrips = async (packageId: string): Promise<number> => {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(enquiries)
+    .where(and(eq(enquiries.packageId, packageId), inArray(enquiries.status, [...BOOKED_ENQUIRY_STATUSES])))
+  return row?.total ?? 0
 }
 
 const loadThemesByPackageId = async (packageIds: string[]) => {
@@ -919,7 +932,7 @@ export const getAdminPackageById = async (id: string): Promise<AdminPackageDetai
     throw new AppError('NOT_FOUND', 'Package not found')
   }
 
-  const [themeRows, galleryRows, dayRows, faqRows] = await Promise.all([
+  const [themeRows, galleryRows, dayRows, faqRows, bookedTripsCount] = await Promise.all([
     db
       .select({
         id: travelThemes.id,
@@ -967,6 +980,8 @@ export const getAdminPackageById = async (id: string): Promise<AdminPackageDetai
       .from(packageFaqs)
       .where(eq(packageFaqs.packageId, pkg.id))
       .orderBy(asc(packageFaqs.sortOrder)),
+
+    countBookedTrips(pkg.id),
   ])
 
   const dayIds = dayRows.map((d) => d.id)
@@ -1066,6 +1081,7 @@ export const getAdminPackageById = async (id: string): Promise<AdminPackageDetai
     coverMediaId: pkg.coverMediaId,
     coverImageUrl,
     photoUrls: buildCardPhotoUrls(coverImageUrl, gallery.map((photo) => photo.url)),
+    bookedTripsCount,
     galleryMediaIds: galleryRows.map((g) => g.id),
     gallery,
     itinerary,

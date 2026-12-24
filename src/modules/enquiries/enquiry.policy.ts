@@ -8,6 +8,8 @@ export type EnquiryStatus =
   | 'completed'
   | 'cancelled'
 
+export const BOOKED_ENQUIRY_STATUSES = ['confirmed', 'completed'] as const satisfies readonly EnquiryStatus[]
+
 export type EnquirySource =
   | 'package_booking'
   | 'callback_request'

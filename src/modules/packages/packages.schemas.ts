@@ -34,6 +34,9 @@ export const tripFactsSchema = z
     meals: z.string().trim().max(100).optional(),
     transport: z.string().trim().max(100).optional(),
     departureTime: z.string().trim().max(100).optional(),
+    petPolicy: z.string().trim().max(100).optional(),
+    startingPoint: z.string().trim().max(200).optional(),
+    endingPoint: z.string().trim().max(200).optional(),
   })
   .nullable()
   .optional()
@@ -118,6 +121,7 @@ export const publicPackageItemSchema = z.object({
 })
 
 export const publicPackageDetailSchema = publicPackageItemSchema.extend({
+  bookedTripsCount: z.number().int(),
   overview: z.string(),
   highlights: z.array(z.string()),
   inclusions: z.array(z.string()),

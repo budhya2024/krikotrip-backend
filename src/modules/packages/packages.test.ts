@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { destinations, mediaAssets, tourPackages, travelThemes } from '@/db/schema'
+import { destinations, enquiries, mediaAssets, tourPackages, travelThemes } from '@/db/schema'
 import { requireRow } from '@/shared/rows'
 import { createTestApp } from '@/testing/app'
 import {
@@ -145,6 +145,9 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
           groupSize: '2-12 travelers',
           languages: 'English, Hindi',
           bestSeason: 'Oct - May',
+          petPolicy: 'Pets not allowed',
+          startingPoint: 'Bhuntar Airport (KUU)',
+          endingPoint: 'Manali Bus Stand',
         },
         themeIds: [testThemeId],
         coverMediaId: testCoverMediaId,
@@ -243,6 +246,10 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
     expect(res.body.data.id).toBe(createdPackageId)
     expect(res.body.data.hotel.name).toBe('The Himalayan Resort & Spa')
     expect(res.body.data.tripFacts.groupSize).toBe('2-12 travelers')
+    expect(res.body.data.tripFacts.petPolicy).toBe('Pets not allowed')
+    expect(res.body.data.tripFacts.startingPoint).toBe('Bhuntar Airport (KUU)')
+    expect(res.body.data.tripFacts.endingPoint).toBe('Manali Bus Stand')
+    expect(res.body.data.bookedTripsCount).toBe(0)
     expect(res.body.data.itinerary[0].dayNumber).toBe(1)
   })
 
@@ -369,6 +376,36 @@ describe('tour packages module (M4-B2, M4-B3)', () => {
     expect(res.body.data.hotel.name).toBe('The Grand Himalayan')
     expect(res.body.data.itinerary).toHaveLength(1)
     expect(res.body.data.faqs).toHaveLength(1)
+  })
+
+  it('counts only confirmed and completed enquiries as booked trips', async () => {
+    const statuses = ['confirmed', 'completed', 'new', 'cancelled'] as const
+    const inserted = await db
+      .insert(enquiries)
+      .values(
+        statuses.map((status, index) => ({
+          reference: `KT-PKGTEST-${testSuffix}-${index}`,
+          packageId: createdPackageId,
+          customerName: 'Booked Count Tester',
+          phone: '9876543210',
+          status,
+        })),
+      )
+      .returning({ id: enquiries.id })
+
+    try {
+      const res = await request.get(`/api/v1/packages/${createdPackageSlug}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.data.bookedTripsCount).toBe(2)
+    } finally {
+      await db.delete(enquiries).where(
+        inArray(
+          enquiries.id,
+          inserted.map((row) => row.id),
+        ),
+      )
+    }
   })
 
   it('returns related packages on /packages/:slug/related', async () => {

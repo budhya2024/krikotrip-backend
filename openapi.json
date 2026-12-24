@@ -6776,6 +6776,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -6871,6 +6876,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -7105,6 +7122,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -7961,6 +7979,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -8056,6 +8079,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -8350,6 +8385,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -8624,6 +8660,18 @@
                           "departureTime": {
                             "type": "string",
                             "maxLength": 100
+                          },
+                          "petPolicy": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "startingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "endingPoint": {
+                            "type": "string",
+                            "maxLength": 200
                           }
                         },
                         "additionalProperties": false
@@ -9035,6 +9083,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -9130,6 +9183,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -9424,6 +9489,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -9696,6 +9762,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -9791,6 +9862,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -10085,6 +10168,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -10395,6 +10479,18 @@
                           "departureTime": {
                             "type": "string",
                             "maxLength": 100
+                          },
+                          "petPolicy": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "startingPoint": {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          "endingPoint": {
+                            "type": "string",
+                            "maxLength": 200
                           }
                         },
                         "additionalProperties": false
@@ -10834,6 +10930,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -10929,6 +11030,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -11223,6 +11336,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
@@ -11485,6 +11599,11 @@
                             "additionalProperties": false
                           }
                         },
+                        "bookedTripsCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "overview": {
                           "type": "string"
                         },
@@ -11580,6 +11699,18 @@
                                 "departureTime": {
                                   "type": "string",
                                   "maxLength": 100
+                                },
+                                "petPolicy": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "startingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "endingPoint": {
+                                  "type": "string",
+                                  "maxLength": 200
                                 }
                               },
                               "additionalProperties": false
@@ -11874,6 +12005,7 @@
                         "ratingAvg",
                         "reviewsCount",
                         "themes",
+                        "bookedTripsCount",
                         "overview",
                         "highlights",
                         "inclusions",
