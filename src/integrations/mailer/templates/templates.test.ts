@@ -20,7 +20,7 @@ describe('email templates', () => {
     expect(email.text).toContain('<img src=x onerror=alert(1)>')
   })
 
-  it('renders the vendor invitation with an escaped link and expiry', () => {
+  it('renders the vendor invitation with the set-password link as its only links', () => {
     const email = renderEmailTemplate('vendor_invitation', {
       vendorName: 'Coastal <Tours>',
       memberName: 'Asha',
@@ -33,7 +33,9 @@ describe('email templates', () => {
     expect(email.subject).toContain('Set your password')
     expect(email.html).toContain('>Set your password</a>')
     expect(email.html).toContain('asha@coastal.example')
-    expect(email.html).toContain('href="https://vendor.example.com"')
+    expect(email.html).toContain('sign in at https://vendor.example.com')
+    expect(email.html).not.toContain('href="https://vendor.example.com"')
+    expect(email.html.match(/<a href=/g)).toHaveLength(2)
     expect(email.text).toContain('Set your password: http://localhost:5175/accept-invite?token=abc&x=1')
     expect(email.html).toContain('Coastal &lt;Tours&gt;')
     expect(email.html).toContain('href="http://localhost:5175/accept-invite?token=abc&amp;x=1"')

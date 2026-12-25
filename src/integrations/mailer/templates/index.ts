@@ -218,11 +218,6 @@ export const renderEmailTemplate = (
         ? `This link works once and expires on ${expiryText} (IST). If it has expired, ask KrikoTrip to send you a new one.`
         : 'This link works once. If it has expired, ask KrikoTrip to send you a new one.'
 
-      const linkPortal = (stepHtml: string) =>
-        portalUrl
-          ? stepHtml.replace(escapeHtml(portalUrl), `<a href="${escapeHtml(portalUrl)}">${escapeHtml(portalUrl)}</a>`)
-          : stepHtml
-
       const subject = hasExistingAccount
         ? `[KrikoTrip] You have been added to the ${vendorName} partner portal`
         : `[KrikoTrip] Set your password for the ${vendorName} partner portal`
@@ -235,7 +230,7 @@ export const renderEmailTemplate = (
         <div class="card">
           <p style="margin:0 0 8px;font-weight:600;">How it works</p>
           <ol style="margin:0;padding-left:20px;">
-            ${steps.map((step) => `<li>${linkPortal(escapeHtml(step))}</li>`).join('')}
+            ${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}
           </ol>
         </div>
         <p>${escapeHtml(expiryNote)}</p>
