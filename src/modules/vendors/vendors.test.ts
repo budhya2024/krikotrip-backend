@@ -134,7 +134,7 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
           commissionPercent: 12.5,
           status: 'pending_approval',
           portalAccess: false,
-          destinationIds: [testDestinationId],
+          destinationId: testDestinationId,
           notes: 'Specializes in water sports and spice plantation tours',
         })
 
@@ -172,9 +172,34 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
           category: 'tour_operator',
           location: 'Goa',
           commissionPercent: 150,
+          destinationId: testDestinationId,
         })
 
       expect(res.status).toBe(400)
+    })
+
+    it('requires exactly one destination for a new vendor', async () => {
+      const auth = await asAdmin()
+      const vendorBody = {
+        businessName: 'Destinationless Tours',
+        contactPerson: 'Asha Rao',
+        email: 'asha.rao@destinationless.example',
+        phone: '+91 98765 43210',
+        category: 'tour_operator',
+        location: 'Goa',
+      }
+      const withoutDestination = await request.post('/api/v1/admin/vendors').set(auth).send(vendorBody)
+      expect(withoutDestination.status).toBe(400)
+      const withList = await request
+        .post('/api/v1/admin/vendors')
+        .set(auth)
+        .send({ ...vendorBody, destinationIds: [testDestinationId, testDestinationId2] })
+      expect(withList.status).toBe(400)
+      const withMissingDestination = await request
+        .post('/api/v1/admin/vendors')
+        .set(auth)
+        .send({ ...vendorBody, destinationId: '01a2ff00-0000-7000-8000-00000000beef' })
+      expect(withMissingDestination.status).toBe(400)
     })
   })
 
@@ -260,17 +285,16 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
       expect(res.body.data.portalAccess).toBe(true)
     })
 
-    it('updates territories', async () => {
+    it('moves the vendor to a different single destination', async () => {
       const auth = await asAdmin()
       const res = await request
         .put(`/api/v1/admin/vendors/${testVendorId}/territories`)
         .set(auth)
-        .send({ destinationIds: [testDestinationId, testDestinationId2] })
+        .send({ destinationId: testDestinationId2 })
 
       expect(res.status).toBe(200)
-      expect(res.body.data.territories.length).toBe(2)
-      expect(res.body.data.assignedDestinations).toContain('Goa Vendor Territory')
-      expect(res.body.data.assignedDestinations).toContain('Kerala Vendor Territory')
+      expect(res.body.data.territories.length).toBe(1)
+      expect(res.body.data.assignedDestinations).toEqual(['Kerala Vendor Territory'])
     })
   })
 
@@ -491,12 +515,12 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
       const territories = await request
         .put(`/api/v1/admin/vendors/${testVendorId}/territories`)
         .set(auth)
-        .send({ destinationIds: [testDestinationId, testDestinationId] })
-      expect(territories.status).toBe(200)
+        .send({ destinationIds: [testDestinationId, testDestinationId2] })
+      expect(territories.status).toBe(400)
       const missingTerritory = await request
         .put(`/api/v1/admin/vendors/${testVendorId}/territories`)
         .set(auth)
-        .send({ destinationIds: ['01a2ff00-0000-7000-8000-00000000beef'] })
+        .send({ destinationId: '01a2ff00-0000-7000-8000-00000000beef' })
       expect(missingTerritory.status).toBe(400)
 
       expect((await request.patch(`/api/v1/admin/vendors/${testVendorId}`).set(auth).send({})).status).toBe(400)

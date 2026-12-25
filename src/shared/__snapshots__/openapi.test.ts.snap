@@ -32785,14 +32785,10 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "minLength": 1,
                     "type": "string",
                   },
-                  "destinationIds": {
-                    "default": [],
-                    "items": {
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string",
-                    },
-                    "type": "array",
+                  "destinationId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
                   },
                   "email": {
                     "format": "email",
@@ -32876,7 +32872,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                   "status",
                   "portalAccess",
                   "portalRole",
-                  "destinationIds",
+                  "destinationId",
                 ],
                 "type": "object",
               },
@@ -38272,17 +38268,14 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "destinationIds": {
-                    "items": {
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "type": "string",
-                    },
-                    "type": "array",
+                  "destinationId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string",
                   },
                 },
                 "required": [
-                  "destinationIds",
+                  "destinationId",
                 ],
                 "type": "object",
               },
@@ -38805,7 +38798,7 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         },
         "security": undefined,
-        "summary": "Update assigned vendor destination territories",
+        "summary": "Set the single destination a vendor covers",
         "tags": [
           "Vendors",
         ],

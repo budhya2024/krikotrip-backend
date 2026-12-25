@@ -150,7 +150,7 @@ adminVendorsRouter.put('/:id/territories', async (req, res, next) => {
     const input = updateAdminVendorTerritoriesBodySchema.parse(req.body)
     const result = await updateAdminVendorTerritories(
       req.params.id,
-      input.destinationIds,
+      input.destinationId,
       principal.userId,
       buildAuditContext(req),
     )

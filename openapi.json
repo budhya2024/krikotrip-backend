@@ -36025,14 +36025,10 @@
                       "staff"
                     ]
                   },
-                  "destinationIds": {
-                    "default": [],
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    }
+                  "destinationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "notes": {
                     "anyOf": [
@@ -36080,7 +36076,7 @@
                   "status",
                   "portalAccess",
                   "portalRole",
-                  "destinationIds"
+                  "destinationId"
                 ],
                 "additionalProperties": false
               }
@@ -39100,7 +39096,7 @@
     },
     "/admin/vendors/{id}/territories": {
       "put": {
-        "summary": "Update assigned vendor destination territories",
+        "summary": "Set the single destination a vendor covers",
         "tags": [
           "Vendors"
         ],
@@ -39637,17 +39633,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "destinationIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    }
+                  "destinationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "required": [
-                  "destinationIds"
+                  "destinationId"
                 ],
                 "additionalProperties": false
               }

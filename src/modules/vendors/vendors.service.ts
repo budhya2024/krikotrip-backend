@@ -74,7 +74,7 @@ export interface CreateAdminVendorInput {
   status?: VendorStatus | undefined
   portalAccess?: boolean | undefined
   portalRole?: VendorPortalRole | undefined
-  destinationIds?: string[] | undefined
+  destinationId: string
   notes?: string | null | undefined
   gstNumber?: string | null | undefined
   maxActiveBookings?: number | null | undefined
@@ -129,17 +129,15 @@ export interface RecordVendorTourFeedbackInput {
   feedback?: string | null | undefined
 }
 
-const resolveTerritoryIds = async (tx: DbTransaction, destinationIds: readonly string[]): Promise<string[]> => {
-  const uniqueIds = [...new Set(destinationIds)]
-  if (uniqueIds.length === 0) return []
-  const found = await tx
+const assertTerritoryExists = async (tx: DbTransaction, destinationId: string): Promise<void> => {
+  const [found] = await tx
     .select({ id: destinations.id })
     .from(destinations)
-    .where(and(inArray(destinations.id, uniqueIds), isNull(destinations.deletedAt)))
-  if (found.length !== uniqueIds.length) {
-    throw new AppError('BAD_REQUEST', 'One or more selected destinations no longer exist')
+    .where(and(eq(destinations.id, destinationId), isNull(destinations.deletedAt)))
+    .limit(1)
+  if (!found) {
+    throw new AppError('BAD_REQUEST', 'The selected destination no longer exists')
   }
-  return uniqueIds
 }
 
 export const buildVendorTerritoriesMap = async (vendorIds: string[]) => {
@@ -447,15 +445,8 @@ export const createAdminVendor = async (
       throw new AppError('INTERNAL', 'Failed to create vendor')
     }
 
-    const territoryIds = await resolveTerritoryIds(tx, input.destinationIds ?? [])
-    if (territoryIds.length > 0) {
-      await tx.insert(vendorTerritories).values(
-        territoryIds.map((destinationId) => ({
-          vendorId: createdVendor.id,
-          destinationId,
-        })),
-      )
-    }
+    await assertTerritoryExists(tx, input.destinationId)
+    await tx.insert(vendorTerritories).values({ vendorId: createdVendor.id, destinationId: input.destinationId })
 
     const [invitedMember] = await tx
       .insert(vendorMembers)
@@ -740,7 +731,7 @@ export const giveAdminVendorPortalLogin = async (
 
 export const updateAdminVendorTerritories = async (
   id: string,
-  destinationIds: string[],
+  destinationId: string,
   actorUserId: string,
   auditContext?: AuditContext,
 ) => {
@@ -755,23 +746,16 @@ export const updateAdminVendorTerritories = async (
   }
 
   await db.transaction(async (tx) => {
-    const territoryIds = await resolveTerritoryIds(tx, destinationIds)
+    await assertTerritoryExists(tx, destinationId)
     await tx.delete(vendorTerritories).where(eq(vendorTerritories.vendorId, id))
-    if (territoryIds.length > 0) {
-      await tx.insert(vendorTerritories).values(
-        territoryIds.map((destinationId) => ({
-          vendorId: id,
-          destinationId,
-        })),
-      )
-    }
+    await tx.insert(vendorTerritories).values({ vendorId: id, destinationId })
     await auditLog(tx, {
       actorUserId,
       actorType: 'super_admin',
       action: 'vendor.territories_update',
       entityType: 'vendor',
       entityId: id,
-      changes: { destinationIds },
+      changes: { destinationId },
       ip: auditContext?.ip ?? null,
       userAgent: auditContext?.userAgent ?? null,
       requestId: auditContext?.requestId ?? null,

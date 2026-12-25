@@ -109,7 +109,7 @@ export const createAdminVendorBodySchema = z.object({
   status: z.enum(['pending_approval', 'active']).default('pending_approval'),
   portalAccess: z.boolean().default(false),
   portalRole: vendorPortalRoleSchema.default('vendor_admin'),
-  destinationIds: z.array(z.string().uuid()).optional().default([]),
+  destinationId: z.string().uuid(),
   notes: z.string().max(4000).optional().nullable(),
   gstNumber: gstNumberSchema.optional().nullable(),
   maxActiveBookings: maxActiveBookingsSchema.optional().nullable(),
@@ -137,7 +137,7 @@ export const updateAdminVendorPortalAccessBodySchema = z.object({
 })
 
 export const updateAdminVendorTerritoriesBodySchema = z.object({
-  destinationIds: z.array(z.string().uuid()),
+  destinationId: z.string().uuid(),
 })
 
 export const vendorMemberSchema = z.object({
@@ -385,7 +385,7 @@ registerRoute({
 registerRoute({
   method: 'put',
   path: '/admin/vendors/{id}/territories',
-  summary: 'Update assigned vendor destination territories',
+  summary: 'Set the single destination a vendor covers',
   tags: ['Vendors'],
   request: {
     params: z.object({ id: z.string().uuid() }),
