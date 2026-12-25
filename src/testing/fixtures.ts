@@ -105,6 +105,10 @@ export const createVendorFixture = async (options: VendorFixtureOptions = {}): P
   return { vendorId: created.id, businessName }
 }
 
+export const addVendorTerritory = async (vendorId: string, destinationId: string) => {
+  await db.insert(vendorTerritories).values({ vendorId, destinationId })
+}
+
 export interface UserFixture {
   userId: string
   email: string

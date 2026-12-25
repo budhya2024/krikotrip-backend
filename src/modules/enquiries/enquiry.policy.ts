@@ -1,3 +1,4 @@
+import type { EnquiryVendorLeadStatus } from '@/db/schema/enquiries'
 import { AppError } from '@/shared/errors'
 
 export type EnquiryStatus =
@@ -193,6 +194,18 @@ export const calculateAdminQuote = (input: AdminQuoteInput): AdminQuoteResult =>
 
 export const isClosedEnquiryStatus = (status: EnquiryStatus): boolean =>
   status === 'completed' || status === 'cancelled'
+
+export type CustomerBookingStatusLabel = 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled'
+
+export const customerBookingStatusLabel = (
+  status: EnquiryStatus,
+  vendorLeadStatus: EnquiryVendorLeadStatus,
+): CustomerBookingStatusLabel => {
+  if (status === 'cancelled') return 'Cancelled'
+  if (status === 'completed') return 'Completed'
+  if (status === 'confirmed' || vendorLeadStatus === 'accepted') return 'Confirmed'
+  return 'Pending'
+}
 
 const formatRupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN')}`
 

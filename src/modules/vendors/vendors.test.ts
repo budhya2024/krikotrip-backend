@@ -400,7 +400,7 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
       createdEnquiryIds.push(created.id)
     }, 30000)
 
-    it('assigns enquiry to vendor', async () => {
+    it('assigns enquiry to vendor, who owns it at once', async () => {
       const auth = await asAdmin()
       const res = await request
         .put(`/api/v1/admin/enquiries/${testEnquiryId}/vendor-assignment`)
@@ -412,7 +412,10 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
 
       expect(res.status).toBe(200)
       expect(res.body.data.assignedVendorId).toBe(testVendorId)
-      expect(res.body.data.vendorLeadStatus).toBe('sent_to_vendor')
+      expect(res.body.data.vendorLeadStatus).toBe('accepted')
+
+      const [stored] = await db.select().from(enquiries).where(eq(enquiries.id, testEnquiryId))
+      expect(stored?.status).toBe('in_progress')
 
       const notif = await db
         .select()
@@ -421,19 +424,14 @@ describe('Vendors Module (M15-B1 to M15-B4)', () => {
       expect(notif.length).toBeGreaterThanOrEqual(1)
     })
 
-    it('records vendor response accepted: moves enquiry from new to in_progress', async () => {
+    it('no longer lets admin record a vendor response on its behalf', async () => {
       const auth = await asAdmin()
       const res = await request
         .put(`/api/v1/admin/enquiries/${testEnquiryId}/vendor-response`)
         .set(auth)
-        .send({
-          decision: 'accepted',
-          note: 'Vendor confirmed boat and guide availability',
-        })
+        .send({ decision: 'accepted' })
 
-      expect(res.status).toBe(200)
-      expect(res.body.data.vendorLeadStatus).toBe('accepted')
-      expect(res.body.data.status).toBe('in_progress')
+      expect(res.status).toBe(404)
     })
 
     it('completes the enquiry and appears under vendor completed tours', async () => {

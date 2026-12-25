@@ -58,6 +58,7 @@ export const adminSettingsSchema = z.object({
   reviewConfig: z.object({
     autoApproveVerified: z.boolean(),
   }),
+  vendorCancelCutoffDays: z.number().int(),
   updatedByUserId: z.string().uuid().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -125,6 +126,7 @@ export const updateAdminSettingsBodySchema = z.object({
   reviewConfig: z.object({
     autoApproveVerified: z.boolean(),
   }).optional(),
+  vendorCancelCutoffDays: z.number().int().min(0).max(30).optional(),
 })
 
 export type HomeStatItem = z.infer<typeof homeStatItemSchema>

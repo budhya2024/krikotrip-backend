@@ -14,12 +14,10 @@ import {
   inviteExpiryFrom,
   isInvitePending,
   leadResponseNoteIssue,
-  redactLeadContact,
   resolveDashboardRange,
   resolveInvitationState,
   resolveLeadSource,
   resolvePayoutProgress,
-  resolvePortalLeadStatus,
   resolveResponseDeadline,
   resolveReturnDate,
   resolveTourStatus,
@@ -30,20 +28,6 @@ import {
 
 describe('vendor portal policy', () => {
   describe('lead status', () => {
-    it('maps vendor lead states to portal statuses', () => {
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'sent_to_vendor', enquiryStatus: 'new', confirmedAt: null })).toBe('new')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'declined', enquiryStatus: 'new', confirmedAt: null })).toBe('rejected')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'accepted', enquiryStatus: 'in_progress', confirmedAt: null })).toBe('accepted')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'unassigned', enquiryStatus: 'new', confirmedAt: null })).toBeNull()
-    })
-
-    it('treats confirmed, completed or previously confirmed enquiries as converted', () => {
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'accepted', enquiryStatus: 'confirmed', confirmedAt: new Date() })).toBe('converted')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'accepted', enquiryStatus: 'completed', confirmedAt: null })).toBe('converted')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'accepted', enquiryStatus: 'cancelled', confirmedAt: new Date() })).toBe('converted')
-      expect(resolvePortalLeadStatus({ vendorLeadStatus: 'accepted', enquiryStatus: 'cancelled', confirmedAt: null })).toBe('accepted')
-    })
-
     it('only converts accepted leads', () => {
       expect(() => assertLeadConvertible('accepted')).not.toThrow()
       expect(() => assertLeadConvertible('new')).toThrow(/Only accepted leads/)
@@ -62,33 +46,6 @@ describe('vendor portal policy', () => {
       expect(leadResponseNoteIssue('accepted', null)).toBeNull()
       expect(leadResponseNoteIssue('declined', ' no ')).toMatch(/at least 5/)
       expect(leadResponseNoteIssue('declined', 'Fully booked')).toBeNull()
-    })
-  })
-
-  describe('redaction', () => {
-    const contact = {
-      name: 'Asha  Menon Rao',
-      email: 'asha@example.com',
-      phone: '9876543210',
-      phoneCountryCode: '+91',
-      message: 'Vegetarian meals please',
-    }
-
-    it('shows only the first name until the lead is accepted', () => {
-      for (const status of ['new', 'rejected'] as const) {
-        expect(redactLeadContact(contact, status)).toEqual({
-          name: 'Asha',
-          email: null,
-          phone: null,
-          phoneCountryCode: null,
-          message: null,
-        })
-      }
-    })
-
-    it('shows full contact details once accepted or converted', () => {
-      expect(redactLeadContact(contact, 'accepted')).toEqual(contact)
-      expect(redactLeadContact(contact, 'converted')).toEqual(contact)
     })
   })
 

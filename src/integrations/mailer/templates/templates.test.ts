@@ -56,4 +56,43 @@ describe('email templates', () => {
     expect(email.html).toContain('do not need a new password')
     expect(email.html).not.toContain('Set your password')
   })
+
+  const tripPayload = {
+    vendorName: 'Coastal <Tours>',
+    enquiryReference: 'KT-2612-0001',
+    destinationName: 'Kerala',
+    travelDate: '2027-01-02',
+    travellers: 4,
+    durationLabel: '5-6 days',
+    portalUrl: 'https://vendor.example.com',
+  }
+
+  it('offers a lead with the trip summary and a portal link but no guest contact', () => {
+    const email = renderEmailTemplate('vendor_lead_offered', tripPayload)
+    expect(email.subject).toBe('[KrikoTrip] New Kerala lead KT-2612-0001')
+    expect(email.html).toContain('Coastal &lt;Tours&gt;')
+    expect(email.html).toContain('href="https://vendor.example.com"')
+    expect(email.html).toContain('<strong>Travellers:</strong> 4')
+    expect(email.html).toContain('<strong>Duration:</strong> 5-6 days')
+    expect(email.text).toContain('Travel date: 2027-01-02')
+    expect(email.text).toContain('Open the partner portal: https://vendor.example.com')
+  })
+
+  it('leaves out trip facts that are missing', () => {
+    const email = renderEmailTemplate('vendor_lead_offered', { ...tripPayload, destinationName: null, durationLabel: null })
+    expect(email.subject).toBe('[KrikoTrip] New lead KT-2612-0001')
+    expect(email.html).not.toContain('Destination:')
+    expect(email.text).not.toContain('Duration:')
+  })
+
+  it('tells a vendor a trip was assigned to them or moved away', () => {
+    const assigned = renderEmailTemplate('vendor_lead_assigned', tripPayload)
+    expect(assigned.subject).toBe('[KrikoTrip] Trip KT-2612-0001 has been assigned to you')
+    expect(assigned.html).toContain('href="https://vendor.example.com"')
+
+    const removed = renderEmailTemplate('vendor_lead_removed', tripPayload)
+    expect(removed.subject).toBe('[KrikoTrip] Trip KT-2612-0001 has been moved')
+    expect(removed.text).toContain('no longer need to work on it')
+    expect(removed.html).not.toContain('<a href=')
+  })
 })

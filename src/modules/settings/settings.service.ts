@@ -79,6 +79,7 @@ const serializeAdminSettings = (row: SystemSettings): AdminSettings => ({
   homeStats: (row.homeStats as AdminSettings['homeStats']) ?? [],
   loyaltyConfig: (row.loyaltyConfig as Record<string, unknown>) ?? {},
   reviewConfig: row.reviewConfig ?? { autoApproveVerified: false },
+  vendorCancelCutoffDays: row.vendorCancelCutoffDays,
   updatedByUserId: row.updatedByUserId,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),

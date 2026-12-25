@@ -6,7 +6,6 @@ import type {
   VendorPortalRole,
   VendorStatus,
 } from '@/db/schema/vendors'
-import type { EnquiryStatus, EnquiryVendorLeadStatus } from '@/db/schema/enquiries'
 
 export type {
   VendorCategory,
@@ -97,78 +96,6 @@ export const assertValidTourRating = (rating: number): void => {
       'BAD_REQUEST',
       'Tour rating must be an integer between 1 and 5',
     )
-  }
-}
-
-export interface VendorLeadAssignmentResult {
-  vendorLeadStatus: EnquiryVendorLeadStatus
-  assignedVendorId: string | null
-}
-
-export const resolveVendorLeadAssignment = (
-  vendorId: string | null,
-): VendorLeadAssignmentResult => {
-  if (!vendorId) {
-    return {
-      vendorLeadStatus: 'unassigned',
-      assignedVendorId: null,
-    }
-  }
-
-  return {
-    vendorLeadStatus: 'sent_to_vendor',
-    assignedVendorId: vendorId,
-  }
-}
-
-export interface VendorLeadResponseInput {
-  currentEnquiryStatus: EnquiryStatus
-  currentVendorLeadStatus: EnquiryVendorLeadStatus
-  decision: 'accepted' | 'declined'
-  assignedVendorId: string | null
-}
-
-export interface VendorLeadResponseResult {
-  nextEnquiryStatus: EnquiryStatus
-  nextVendorLeadStatus: EnquiryVendorLeadStatus
-  statusChanged: boolean
-}
-
-export const resolveVendorLeadResponse = (
-  input: VendorLeadResponseInput,
-): VendorLeadResponseResult => {
-  if (!input.assignedVendorId) {
-    throw new AppError(
-      'BAD_REQUEST',
-      'Cannot record vendor response for an unassigned enquiry',
-    )
-  }
-
-  if (input.currentVendorLeadStatus !== 'sent_to_vendor') {
-    throw new AppError(
-      'CONFLICT',
-      `Cannot respond to lead with current lead status '${input.currentVendorLeadStatus}'`,
-    )
-  }
-
-  if (input.decision === 'accepted') {
-    const shouldMoveToInProgress =
-      input.currentEnquiryStatus === 'new' ||
-      input.currentEnquiryStatus === 'pending'
-
-    return {
-      nextEnquiryStatus: shouldMoveToInProgress
-        ? 'in_progress'
-        : input.currentEnquiryStatus,
-      nextVendorLeadStatus: 'accepted',
-      statusChanged: shouldMoveToInProgress,
-    }
-  }
-
-  return {
-    nextEnquiryStatus: input.currentEnquiryStatus,
-    nextVendorLeadStatus: 'declined',
-    statusChanged: false,
   }
 }
 

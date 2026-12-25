@@ -16,7 +16,7 @@ import {
 } from './vendor-portal.policy'
 import {
   bookingScope,
-  countLeadRows,
+  countBookingRows,
   findPortalVendor,
   leadSearchCondition,
   loadItineraryTitles,
@@ -51,7 +51,7 @@ export const listVendorBookings = async (vendorId: string, query: ListVendorBook
     leadSearchCondition(query.q),
   )
   const [[totalRow], rows] = await Promise.all([
-    countLeadRows().where(where),
+    countBookingRows().where(where),
     selectBookingRows(vendorId)
       .where(where)
       .orderBy(sql`${enquiries.travelDate} desc nulls last`, desc(enquiries.confirmedAt))

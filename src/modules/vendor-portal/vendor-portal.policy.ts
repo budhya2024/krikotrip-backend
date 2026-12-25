@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import type { EnquirySource, EnquiryStatus, EnquiryVendorLeadStatus } from '@/db/schema/enquiries'
+import type { EnquirySource, EnquiryStatus } from '@/db/schema/enquiries'
 import type {
   VendorAvailabilitySetting,
   VendorMemberStatus,
@@ -8,8 +8,8 @@ import type {
 } from '@/db/schema/vendors'
 import { datePartsInZone } from '@/shared/clock'
 import { AppError } from '@/shared/errors'
+import type { PortalLeadStatus } from './lead-offer.policy'
 
-export type PortalLeadStatus = 'new' | 'accepted' | 'rejected' | 'converted'
 export type PortalTourStatus = 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
 export type PortalAvailability = 'available' | 'near_capacity' | 'unavailable'
 export type PortalLeadSource = 'website' | 'callback' | 'phone' | 'other'
@@ -33,41 +33,6 @@ const convertedEnquiryStatuses: ReadonlySet<EnquiryStatus> = new Set(['confirmed
 
 export const isConvertedEnquiry = (status: EnquiryStatus, confirmedAt: Date | null): boolean =>
   convertedEnquiryStatuses.has(status) || confirmedAt !== null
-
-export const resolvePortalLeadStatus = (input: {
-  vendorLeadStatus: EnquiryVendorLeadStatus
-  enquiryStatus: EnquiryStatus
-  confirmedAt: Date | null
-}): PortalLeadStatus | null => {
-  switch (input.vendorLeadStatus) {
-    case 'sent_to_vendor':
-      return 'new'
-    case 'declined':
-      return 'rejected'
-    case 'accepted':
-      return isConvertedEnquiry(input.enquiryStatus, input.confirmedAt) ? 'converted' : 'accepted'
-    case 'unassigned':
-      return null
-  }
-}
-
-export const canSeeCustomerContact = (status: PortalLeadStatus): boolean =>
-  status === 'accepted' || status === 'converted'
-
-export const firstNameOf = (fullName: string): string => fullName.trim().split(/\s+/)[0] ?? ''
-
-export interface LeadContact {
-  name: string
-  email: string | null
-  phone: string | null
-  phoneCountryCode: string | null
-  message: string | null
-}
-
-export const redactLeadContact = (contact: LeadContact, status: PortalLeadStatus): LeadContact => {
-  if (canSeeCustomerContact(status)) return contact
-  return { name: firstNameOf(contact.name), email: null, phone: null, phoneCountryCode: null, message: null }
-}
 
 export const resolveResponseDeadline = (assignedAt: Date | null, responseHours: number): Date | null =>
   assignedAt ? new Date(assignedAt.getTime() + responseHours * millisecondsPerHour) : null

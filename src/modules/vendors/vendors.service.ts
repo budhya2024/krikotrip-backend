@@ -14,20 +14,17 @@ import { db, type DbTransaction } from '@/db/client'
 import {
   destinations,
   enquiries,
-  enquiryStatusHistory,
   vendorMembers,
   vendorPayouts,
   vendors,
   vendorTerritories,
   vendorTourFeedback,
-  type Enquiry,
-  type EnquiryVendorLeadStatus,
   type VendorCategory,
   type VendorPayoutStatus,
   type VendorPortalRole,
   type VendorStatus,
 } from '@/db/schema'
-import { notify } from '@/modules/notifications/notifications.service'
+import { withdrawVendorOpenOffers } from '@/modules/enquiries/lead-offers.service'
 import { notifyVendor } from '@/modules/notifications/vendor-notifications.service'
 import { inviteVendorOwner, listMembers } from '@/modules/vendor-portal/vendor-members.service'
 import { auditLog } from '@/modules/audit/audit.service'
@@ -44,8 +41,6 @@ import {
   formatRegistrationId,
   formatVendorCode,
   getAllowedVendorTransitions,
-  resolveVendorLeadAssignment,
-  resolveVendorLeadResponse,
 } from './vendors.policy'
 
 export interface AuditContext {
@@ -109,20 +104,6 @@ export interface UpdateVendorPayoutInput {
   paidAt?: string | null | undefined
   notes?: string | null | undefined
 }
-
-export interface AssignVendorLeadInput {
-  vendorId: string | null
-  note?: string | null | undefined
-}
-
-export interface RecordVendorLeadResponseInput {
-  decision: 'accepted' | 'declined'
-  note?: string | null | undefined
-}
-
-export type VendorLeadResponseActor =
-  | { type: 'super_admin'; userId: string }
-  | { type: 'vendor_member'; userId: string; vendorId: string }
 
 export interface RecordVendorTourFeedbackInput {
   rating: number
@@ -629,6 +610,12 @@ const applyVendorStatus = async (
     .update(vendors)
     .set(status === 'suspended' ? { status, portalAccess: false } : { status })
     .where(eq(vendors.id, existing.id))
+  if (status !== 'active') {
+    await withdrawVendorOpenOffers(tx, existing.id, {
+      actorUserId,
+      reason: `vendor status changed to ${status.replace(/_/g, ' ')}`,
+    })
+  }
   await auditLog(tx, {
     actorUserId,
     actorType: 'super_admin',
@@ -656,6 +643,9 @@ const applyPortalAccess = async (
   auditContext: AuditContext | undefined,
 ) => {
   await tx.update(vendors).set({ portalAccess }).where(eq(vendors.id, existing.id))
+  if (!portalAccess) {
+    await withdrawVendorOpenOffers(tx, existing.id, { actorUserId, reason: 'portal access turned off' })
+  }
   await auditLog(tx, {
     actorUserId,
     actorType: 'super_admin',
@@ -749,6 +739,11 @@ export const updateAdminVendorTerritories = async (
     await assertTerritoryExists(tx, destinationId)
     await tx.delete(vendorTerritories).where(eq(vendorTerritories.vendorId, id))
     await tx.insert(vendorTerritories).values({ vendorId: id, destinationId })
+    await withdrawVendorOpenOffers(tx, id, {
+      actorUserId,
+      reason: 'vendor moved to another destination',
+      keepDestinationId: destinationId,
+    })
     await auditLog(tx, {
       actorUserId,
       actorType: 'super_admin',
@@ -810,6 +805,7 @@ export const deleteAdminVendor = async (
       .update(vendors)
       .set({ deletedAt: new Date(), portalAccess: false })
       .where(eq(vendors.id, id))
+    await withdrawVendorOpenOffers(tx, id, { actorUserId, reason: 'vendor deleted' })
 
     await auditLog(tx, {
       actorUserId,
@@ -1134,248 +1130,6 @@ export const listVendorCompletedTours = async (vendorId: string) => {
       feedback: feedback ? feedback.feedback : null,
       payoutStatus: payout ? payout.status : null,
       payoutAmountPaise: payout ? payout.amountPaise : null,
-    }
-  })
-}
-
-const closedEnquiryStatuses = new Set<string>(['completed', 'cancelled'])
-const activeLeadStatuses = new Set<EnquiryVendorLeadStatus>(['sent_to_vendor', 'accepted'])
-
-const lockEnquiry = async (tx: DbTransaction, enquiryId: string) => {
-  const [enquiry] = await tx
-    .select()
-    .from(enquiries)
-    .where(and(eq(enquiries.id, enquiryId), isNull(enquiries.deletedAt)))
-    .limit(1)
-    .for('update')
-
-  if (!enquiry) {
-    throw new AppError('NOT_FOUND', 'Enquiry not found')
-  }
-  return enquiry
-}
-
-const assertEnquiryOpenForVendorChanges = (enquiry: Enquiry) => {
-  if (closedEnquiryStatuses.has(enquiry.status)) {
-    throw new AppError('BAD_REQUEST', `Vendor changes are not allowed on a ${enquiry.status} enquiry`)
-  }
-}
-
-const notifyLeadAssignmentChange = async (
-  tx: DbTransaction,
-  enquiry: Enquiry,
-  nextVendorId: string | null,
-) => {
-  const previousVendorId = activeLeadStatuses.has(enquiry.vendorLeadStatus) ? enquiry.assignedVendorId : null
-  if (previousVendorId && previousVendorId !== nextVendorId) {
-    await notifyVendor(tx, {
-      vendorId: previousVendorId,
-      category: 'lead',
-      title: 'Lead withdrawn',
-      message: `Lead ${enquiry.reference} has been withdrawn from your queue by KrikoTrip operations.`,
-      entityType: 'enquiry',
-      entityId: enquiry.id,
-    })
-  }
-  if (nextVendorId) {
-    const resent = previousVendorId === nextVendorId
-    await notifyVendor(tx, {
-      vendorId: nextVendorId,
-      category: 'lead',
-      title: resent ? 'Lead sent again' : 'New lead assigned',
-      message: resent
-        ? `Lead ${enquiry.reference} was sent to you again. Please respond before the deadline.`
-        : `Lead ${enquiry.reference} has been assigned to you. Please respond before the deadline.`,
-      entityType: 'enquiry',
-      entityId: enquiry.id,
-    })
-  }
-}
-
-export const assignVendorLead = async (
-  enquiryId: string,
-  input: AssignVendorLeadInput,
-  actorUserId: string,
-  auditContext?: AuditContext,
-) => {
-  if (input.vendorId) {
-    const [vendor] = await db
-      .select()
-      .from(vendors)
-      .where(and(eq(vendors.id, input.vendorId), isNull(vendors.deletedAt)))
-      .limit(1)
-
-    if (!vendor) {
-      throw new AppError('NOT_FOUND', 'Vendor not found')
-    }
-    if (vendor.status !== 'active') {
-      throw new AppError('BAD_REQUEST', 'Only active vendors can be assigned bookings')
-    }
-  }
-
-  const assignment = resolveVendorLeadAssignment(input.vendorId)
-
-  return db.transaction(async (tx) => {
-    const enquiry = await lockEnquiry(tx, enquiryId)
-    assertEnquiryOpenForVendorChanges(enquiry)
-    const [updated] = await tx
-      .update(enquiries)
-      .set({
-        assignedVendorId: assignment.assignedVendorId,
-        vendorLeadStatus: assignment.vendorLeadStatus,
-        vendorAssignedAt: assignment.assignedVendorId ? new Date() : null,
-        vendorRespondedAt: null,
-        vendorResponseNote: input.note?.trim() || null,
-      })
-      .where(eq(enquiries.id, enquiryId))
-      .returning()
-
-    if (!updated) {
-      throw new AppError('INTERNAL', 'Failed to assign vendor to enquiry')
-    }
-
-    await tx.insert(enquiryStatusHistory).values({
-      enquiryId,
-      fromStatus: enquiry.status,
-      toStatus: enquiry.status,
-      actorType: 'super_admin',
-      actorUserId,
-      note: input.vendorId
-        ? `Assigned lead to vendor: ${input.note || ''}`.trim()
-        : 'Unassigned vendor from lead',
-    })
-
-    if (input.vendorId) {
-      await notify(tx, {
-        type: 'vendor',
-        title: 'Lead assigned to vendor',
-        body: `Lead ${enquiry.reference} assigned to partner vendor`,
-        entityType: 'enquiry',
-        entityId: enquiry.id,
-        targetTab: 'booking-enquiries',
-      })
-    }
-
-    await notifyLeadAssignmentChange(tx, enquiry, assignment.assignedVendorId)
-
-    await auditLog(tx, {
-      actorUserId,
-      actorType: 'super_admin',
-      action: 'enquiry.vendor_assignment',
-      entityType: 'enquiry',
-      entityId: enquiryId,
-      changes: {
-        fromVendorId: enquiry.assignedVendorId,
-        toVendorId: assignment.assignedVendorId,
-        vendorLeadStatus: assignment.vendorLeadStatus,
-        note: input.note,
-      },
-      ip: auditContext?.ip ?? null,
-      userAgent: auditContext?.userAgent ?? null,
-      requestId: auditContext?.requestId ?? null,
-    })
-
-    return {
-      id: updated.id,
-      assignedVendorId: updated.assignedVendorId,
-      vendorLeadStatus: updated.vendorLeadStatus,
-    }
-  })
-}
-
-const historyActorType = (actor: VendorLeadResponseActor) => (actor.type === 'vendor_member' ? 'vendor' : 'super_admin')
-
-export const recordVendorLeadResponse = async (
-  enquiryId: string,
-  input: RecordVendorLeadResponseInput,
-  actor: VendorLeadResponseActor,
-  auditContext?: AuditContext,
-) => {
-  return db.transaction(async (tx) => {
-    const enquiry = await lockEnquiry(tx, enquiryId)
-    if (actor.type === 'vendor_member' && enquiry.assignedVendorId !== actor.vendorId) {
-      throw new AppError('NOT_FOUND', 'Lead not found')
-    }
-    assertEnquiryOpenForVendorChanges(enquiry)
-    const result = resolveVendorLeadResponse({
-      currentEnquiryStatus: enquiry.status,
-      currentVendorLeadStatus: enquiry.vendorLeadStatus,
-      decision: input.decision,
-      assignedVendorId: enquiry.assignedVendorId,
-    })
-
-    const updates: Partial<typeof enquiries.$inferInsert> = {
-      vendorLeadStatus: result.nextVendorLeadStatus,
-      vendorRespondedAt: new Date(),
-      vendorResponseNote: input.note?.trim() || null,
-    }
-
-    if (result.statusChanged) {
-      updates.status = result.nextEnquiryStatus
-    }
-
-    const [updated] = await tx
-      .update(enquiries)
-      .set(updates)
-      .where(eq(enquiries.id, enquiryId))
-      .returning()
-
-    if (!updated) {
-      throw new AppError('INTERNAL', 'Failed to update enquiry')
-    }
-
-    if (result.statusChanged) {
-      await tx.insert(enquiryStatusHistory).values({
-        enquiryId,
-        fromStatus: enquiry.status,
-        toStatus: result.nextEnquiryStatus,
-        actorType: historyActorType(actor),
-        actorUserId: actor.userId,
-        note: `Vendor accepted lead: moved to in_progress`,
-      })
-    }
-
-    await notify(tx, {
-      type: 'vendor',
-      title:
-        input.decision === 'accepted'
-          ? 'Vendor accepted lead'
-          : 'Vendor declined lead',
-      body:
-        input.decision === 'accepted'
-          ? `Partner vendor accepted lead for enquiry ${enquiry.reference}`
-          : `Partner vendor declined lead for enquiry ${enquiry.reference}. Please reassign.`,
-      entityType: 'enquiry',
-      entityId: enquiry.id,
-      targetTab: 'booking-enquiries',
-    })
-
-    await auditLog(tx, {
-      actorUserId: actor.userId,
-      actorType: actor.type,
-      action: 'enquiry.vendor_response',
-      entityType: 'enquiry',
-      entityId: enquiryId,
-      changes: {
-        decision: input.decision,
-        statusChanged: result.statusChanged,
-        fromStatus: enquiry.status,
-        toStatus: updated.status,
-        vendorLeadStatus: updated.vendorLeadStatus,
-        note: input.note,
-      },
-      ip: auditContext?.ip ?? null,
-      userAgent: auditContext?.userAgent ?? null,
-      requestId: auditContext?.requestId ?? null,
-    })
-
-    return {
-      id: updated.id,
-      status: updated.status,
-      vendorLeadStatus: updated.vendorLeadStatus,
-      vendorRespondedAt: updated.vendorRespondedAt
-        ? updated.vendorRespondedAt.toISOString()
-        : null,
     }
   })
 }

@@ -1,36 +1,54 @@
-import { and, asc, eq, gte, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { db, type DbTransaction } from '@/db/client'
 import {
   destinations,
   enquiries,
+  enquiryVendorOffers,
   itineraryDays,
-  systemSettings,
   tourPackages,
   vendorMembers,
   vendorPayouts,
   vendors,
 } from '@/db/schema'
+import { vendorPaymentsRecordedSql } from '@/modules/enquiries/lead-offers.repository'
 import { AppError } from '@/shared/errors'
-import type { PortalLeadStatus, PortalTourStatus } from './vendor-portal.policy'
+import type { PortalLeadStatus } from './lead-offer.policy'
+import type { PortalTourStatus } from './vendor-portal.policy'
 
-export const leadScope = (vendorId: string): SQL =>
-  sql`${enquiries.assignedVendorId} = ${vendorId} and ${enquiries.vendorLeadStatus} <> 'unassigned' and ${enquiries.deletedAt} is null`
+export const liveLeadCondition: SQL = sql`${enquiries.deletedAt} is null`
+
+export const offerOfVendor = (vendorId: string) =>
+  and(eq(enquiryVendorOffers.enquiryId, enquiries.id), eq(enquiryVendorOffers.vendorId, vendorId))
 
 export const convertedCondition: SQL = sql`(${enquiries.status} in ('confirmed', 'completed') or ${enquiries.confirmedAt} is not null)`
 
-export const bookingScope = (vendorId: string): SQL =>
-  sql`${leadScope(vendorId)} and ${enquiries.vendorLeadStatus} = 'accepted' and ${convertedCondition}`
+export const ownedLeadScope = (vendorId: string): SQL =>
+  sql`${enquiries.assignedVendorId} = ${vendorId} and ${enquiries.vendorLeadStatus} = 'accepted' and ${liveLeadCondition}`
+
+export const bookingScope = (vendorId: string): SQL => sql`${ownedLeadScope(vendorId)} and ${convertedCondition}`
+
+const closedEnquiryCondition: SQL = sql`(${enquiries.status} in ('completed', 'cancelled'))`
+
+const takenByAnotherVendorCondition: SQL = sql`(${enquiries.vendorLeadStatus} = 'accepted' and ${enquiries.assignedVendorId} is not null and ${enquiries.assignedVendorId} <> ${enquiryVendorOffers.vendorId})`
 
 export const leadStatusCondition = (status: PortalLeadStatus): SQL => {
   switch (status) {
     case 'new':
-      return eq(enquiries.vendorLeadStatus, 'sent_to_vendor')
-    case 'rejected':
-      return eq(enquiries.vendorLeadStatus, 'declined')
+      return sql`${enquiryVendorOffers.status} = 'open' and not ${closedEnquiryCondition}`
     case 'accepted':
-      return sql`${enquiries.vendorLeadStatus} = 'accepted' and not ${convertedCondition}`
+      return sql`${enquiryVendorOffers.status} = 'accepted' and not ${convertedCondition}`
     case 'converted':
-      return sql`${enquiries.vendorLeadStatus} = 'accepted' and ${convertedCondition}`
+      return sql`${enquiryVendorOffers.status} = 'accepted' and ${convertedCondition}`
+    case 'rejected':
+      return sql`${enquiryVendorOffers.status} = 'declined'`
+    case 'taken':
+      return sql`${enquiryVendorOffers.status} = 'closed' and ${takenByAnotherVendorCondition}`
+    case 'closed':
+      return sql`((${enquiryVendorOffers.status} = 'closed' and not ${takenByAnotherVendorCondition}) or (${enquiryVendorOffers.status} = 'open' and ${closedEnquiryCondition}))`
+    case 'cancelled':
+      return sql`${enquiryVendorOffers.status} = 'cancelled'`
+    case 'reassigned':
+      return sql`${enquiryVendorOffers.status} = 'removed'`
   }
 }
 
@@ -59,9 +77,9 @@ export const leadSearchCondition = (q: string | undefined): SQL | undefined => {
   )
 }
 
-export const leadDateSql = sql<Date>`coalesce(${enquiries.vendorAssignedAt}, ${enquiries.createdAt})`
+export const leadDateSql = sql<Date>`${enquiryVendorOffers.sentAt}`
 
-const leadSelection = {
+const enquirySelection = {
   enquiry: enquiries,
   destinationName: destinations.name,
   packageTitle: tourPackages.title,
@@ -70,21 +88,44 @@ const leadSelection = {
   transportMode: sql<string | null>`${tourPackages.tripFacts}->>'transport'`,
 }
 
-export const selectLeadRows = (executor: typeof db | DbTransaction = db) =>
-  executor
-    .select(leadSelection)
+export const selectLeadRows = (vendorId: string) =>
+  db
+    .select({
+      ...enquirySelection,
+      offer: enquiryVendorOffers,
+      vendorPaymentsRecorded: vendorPaymentsRecordedSql(vendorId),
+    })
     .from(enquiries)
+    .innerJoin(enquiryVendorOffers, offerOfVendor(vendorId))
     .leftJoin(destinations, eq(destinations.id, enquiries.destinationId))
     .leftJoin(tourPackages, eq(tourPackages.id, enquiries.packageId))
     .$dynamic()
 
-export const countLeadRows = () =>
+export const countLeadRows = (vendorId: string) =>
+  db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(enquiries)
+    .innerJoin(enquiryVendorOffers, offerOfVendor(vendorId))
+    .leftJoin(destinations, eq(destinations.id, enquiries.destinationId))
+    .leftJoin(tourPackages, eq(tourPackages.id, enquiries.packageId))
+    .$dynamic()
+
+export const countBookingRows = () =>
   db
     .select({ total: sql<number>`count(*)::int` })
     .from(enquiries)
     .leftJoin(destinations, eq(destinations.id, enquiries.destinationId))
     .leftJoin(tourPackages, eq(tourPackages.id, enquiries.packageId))
     .$dynamic()
+
+export const countVendorLeads = async (vendorId: string) => {
+  const [row] = await db
+    .select({ total: count() })
+    .from(enquiries)
+    .innerJoin(enquiryVendorOffers, offerOfVendor(vendorId))
+    .where(liveLeadCondition)
+  return Number(row?.total ?? 0)
+}
 
 export type LeadRow = Awaited<ReturnType<typeof selectLeadRows>>[number]
 
@@ -97,7 +138,7 @@ export const payoutPaidSql = (vendorId: string) => sql<number>`coalesce((
 
 export const selectBookingRows = (vendorId: string) =>
   db
-    .select({ ...leadSelection, payoutPaidPaise: payoutPaidSql(vendorId) })
+    .select({ ...enquirySelection, payoutPaidPaise: payoutPaidSql(vendorId) })
     .from(enquiries)
     .leftJoin(destinations, eq(destinations.id, enquiries.destinationId))
     .leftJoin(tourPackages, eq(tourPackages.id, enquiries.packageId))
@@ -106,16 +147,17 @@ export const selectBookingRows = (vendorId: string) =>
 export type BookingRow = Awaited<ReturnType<typeof selectBookingRows>>[number]
 
 export const lockVendorLead = async (tx: DbTransaction, vendorId: string, enquiryId: string) => {
-  const [enquiry] = await tx
-    .select()
+  const [lead] = await tx
+    .select({ enquiry: enquiries, offer: enquiryVendorOffers })
     .from(enquiries)
-    .where(and(eq(enquiries.id, enquiryId), leadScope(vendorId)))
+    .innerJoin(enquiryVendorOffers, offerOfVendor(vendorId))
+    .where(and(eq(enquiries.id, enquiryId), liveLeadCondition))
     .limit(1)
     .for('update')
-  if (!enquiry) {
+  if (!lead) {
     throw new AppError('NOT_FOUND', 'Lead not found')
   }
-  return enquiry
+  return lead
 }
 
 export const findPortalVendor = async (vendorId: string) => {
@@ -128,15 +170,6 @@ export const findPortalVendor = async (vendorId: string) => {
     throw new AppError('NOT_FOUND', 'Vendor not found')
   }
   return vendor
-}
-
-export const loadVendorResponseHours = async (): Promise<number> => {
-  const [settings] = await db
-    .select({ vendorResponseHours: systemSettings.vendorResponseHours })
-    .from(systemSettings)
-    .where(eq(systemSettings.id, 1))
-    .limit(1)
-  return settings?.vendorResponseHours ?? 24
 }
 
 export const findPortalMember = async (executor: typeof db | DbTransaction, memberId: string) => {
@@ -162,12 +195,18 @@ export const loadItineraryTitles = async (packageIds: ReadonlyArray<string | nul
   return titles
 }
 
-export const responseTimeWindowCondition = (vendorId: string, since: Date): SQL | undefined =>
-  and(
-    eq(enquiries.assignedVendorId, vendorId),
-    isNull(enquiries.deletedAt),
-    isNotNull(enquiries.vendorAssignedAt),
-    isNotNull(enquiries.vendorRespondedAt),
-    gte(enquiries.vendorRespondedAt, since),
-    ne(enquiries.vendorLeadStatus, 'unassigned'),
-  )
+export const loadOfferResponseTimes = (vendorId: string, since: Date) =>
+  db
+    .select({ assignedAt: enquiryVendorOffers.sentAt, respondedAt: enquiryVendorOffers.respondedAt })
+    .from(enquiryVendorOffers)
+    .innerJoin(enquiries, eq(enquiries.id, enquiryVendorOffers.enquiryId))
+    .where(
+      and(
+        eq(enquiryVendorOffers.vendorId, vendorId),
+        inArray(enquiryVendorOffers.status, ['accepted', 'declined']),
+        eq(enquiryVendorOffers.assignedByAdmin, false),
+        isNotNull(enquiryVendorOffers.respondedAt),
+        gte(enquiryVendorOffers.respondedAt, since),
+        isNull(enquiries.deletedAt),
+      ),
+    )

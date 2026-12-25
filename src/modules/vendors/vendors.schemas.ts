@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { vendorLeadStatusSchema } from '@/modules/enquiries/enquiries.schemas'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 
 export const vendorCategorySchema = z.enum([
@@ -218,11 +219,6 @@ export const vendorPortalLoginSchema = z.object({
 
 export const assignVendorLeadBodySchema = z.object({
   vendorId: z.string().uuid().nullable(),
-  note: z.string().max(2000).optional().nullable(),
-})
-
-export const recordVendorLeadResponseBodySchema = z.object({
-  decision: z.enum(['accepted', 'declined']),
   note: z.string().max(2000).optional().nullable(),
 })
 
@@ -495,7 +491,7 @@ registerRoute({
 registerRoute({
   method: 'put',
   path: '/admin/enquiries/{id}/vendor-assignment',
-  summary: 'Assign or reassign an enquiry to a vendor',
+  summary: 'Give a lead to a vendor at once (no acceptance needed), reassign it, or remove the partner with vendorId null',
   tags: ['Enquiries'],
   request: {
     params: z.object({ id: z.string().uuid() }),
@@ -505,33 +501,15 @@ registerRoute({
     200: {
       description: 'Vendor assigned',
       schema: z.object({
-        id: z.string().uuid(),
-        assignedVendorId: z.string().uuid().nullable(),
-        vendorLeadStatus: z.string(),
+        data: z.object({
+          id: z.string().uuid(),
+          assignedVendorId: z.string().uuid().nullable(),
+          vendorLeadStatus: vendorLeadStatusSchema,
+        }),
       }),
     },
-  },
-})
-
-registerRoute({
-  method: 'put',
-  path: '/admin/enquiries/{id}/vendor-response',
-  summary: 'Record vendor lead response (on behalf of vendor or direct)',
-  tags: ['Enquiries'],
-  request: {
-    params: z.object({ id: z.string().uuid() }),
-    body: recordVendorLeadResponseBodySchema,
-  },
-  responses: {
-    200: {
-      description: 'Vendor lead response recorded',
-      schema: z.object({
-        id: z.string().uuid(),
-        status: z.string(),
-        vendorLeadStatus: z.string(),
-        vendorRespondedAt: z.string().nullable(),
-      }),
-    },
+    400: { description: 'Vendor is not active or the enquiry is closed', schema: errorEnvelopeSchema },
+    404: { description: 'Enquiry or vendor not found', schema: errorEnvelopeSchema },
   },
 })
 

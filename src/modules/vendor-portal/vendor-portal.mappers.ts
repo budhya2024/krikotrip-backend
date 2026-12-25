@@ -1,43 +1,72 @@
 import type { Vendor } from '@/db/schema'
-import { AppError } from '@/shared/errors'
+import type { LeadSettings } from '@/modules/enquiries/lead-offers.repository'
+import {
+  vendorCancelBlock,
+  isOwnedPortalStatus,
+  lastVendorCancelDate,
+  redactLeadContact,
+  resolvePortalLeadStatus,
+  type PortalLeadStatus,
+} from './lead-offer.policy'
 import type { BookingRow, LeadRow } from './vendor-portal.repository'
 import {
-  redactLeadContact,
   resolveLeadSource,
   resolvePayoutProgress,
-  resolvePortalLeadStatus,
   resolveResponseDeadline,
   resolveReturnDate,
   resolveTourStatus,
-  type PortalLeadStatus,
 } from './vendor-portal.policy'
+
+type TripRow = Pick<LeadRow, 'enquiry' | 'packageNights' | 'packageTitle'>
 
 const isoOrNull = (value: Date | null): string | null => (value ? value.toISOString() : null)
 
-const portalStatusOf = (row: LeadRow): PortalLeadStatus => {
-  const status = resolvePortalLeadStatus({
-    vendorLeadStatus: row.enquiry.vendorLeadStatus,
-    enquiryStatus: row.enquiry.status,
-    confirmedAt: row.enquiry.confirmedAt,
-  })
-  if (!status) {
-    throw new AppError('NOT_FOUND', 'Lead not found')
-  }
-  return status
+export interface LeadViewContext {
+  settings: LeadSettings
+  today: string
 }
 
-const returnDateOf = (row: LeadRow): string | null =>
+export const portalStatusOf = (lead: Pick<LeadRow, 'enquiry' | 'offer'>): PortalLeadStatus =>
+  resolvePortalLeadStatus({
+    vendorId: lead.offer.vendorId,
+    offerStatus: lead.offer.status,
+    enquiryStatus: lead.enquiry.status,
+    confirmedAt: lead.enquiry.confirmedAt,
+    vendorLeadStatus: lead.enquiry.vendorLeadStatus,
+    assignedVendorId: lead.enquiry.assignedVendorId,
+  })
+
+const cancellationOf = (row: LeadRow, status: PortalLeadStatus, context: LeadViewContext) => {
+  if (!isOwnedPortalStatus(status)) return { canCancel: false, cancelUntil: null, cancelBlockedReason: null }
+  const travelDate = row.enquiry.travelDate
+  const cancelBlockedReason = vendorCancelBlock({
+    enquiryStatus: row.enquiry.status,
+    tripStartedAt: row.enquiry.tripStartedAt,
+    hasVendorPayments: row.vendorPaymentsRecorded,
+    travelDate,
+    cutoffDays: context.settings.vendorCancelCutoffDays,
+    today: context.today,
+  })
+  return {
+    canCancel: cancelBlockedReason === null,
+    cancelUntil: travelDate ? lastVendorCancelDate(travelDate, context.settings.vendorCancelCutoffDays) : null,
+    cancelBlockedReason,
+  }
+}
+
+const returnDateOf = (row: TripRow): string | null =>
   resolveReturnDate({
     returnDate: row.enquiry.returnDate,
     travelDate: row.enquiry.travelDate,
     packageNights: row.packageNights,
   })
 
-const packageTitleOf = (row: LeadRow): string | null => row.enquiry.packageTitleSnapshot ?? row.packageTitle
+const packageTitleOf = (row: TripRow): string | null => row.enquiry.packageTitleSnapshot ?? row.packageTitle
 
-export const toVendorLead = (row: LeadRow, responseHours: number) => {
-  const enquiry = row.enquiry
+export const toVendorLead = (row: LeadRow, context: LeadViewContext) => {
+  const { enquiry, offer } = row
   const status = portalStatusOf(row)
+  const cancellation = cancellationOf(row, status, context)
   const contact = redactLeadContact(
     {
       name: enquiry.customerName,
@@ -77,10 +106,15 @@ export const toVendorLead = (row: LeadRow, responseHours: number) => {
     mealPlan: enquiry.mealPlan,
     pickupPoint: enquiry.pickupPoint,
     source: resolveLeadSource(enquiry.source),
-    assignedAt: isoOrNull(enquiry.vendorAssignedAt),
-    responseDeadline: isoOrNull(resolveResponseDeadline(enquiry.vendorAssignedAt, responseHours)),
-    respondedAt: isoOrNull(enquiry.vendorRespondedAt),
-    rejectionReason: status === 'rejected' ? enquiry.vendorResponseNote : null,
+    assignedAt: offer.sentAt.toISOString(),
+    responseDeadline:
+      status === 'new' ? isoOrNull(resolveResponseDeadline(offer.sentAt, context.settings.vendorResponseHours)) : null,
+    respondedAt: isoOrNull(offer.respondedAt),
+    rejectionReason: status === 'rejected' ? offer.note : null,
+    cancelReason: status === 'cancelled' ? offer.note : null,
+    canCancel: cancellation.canCancel,
+    cancelUntil: cancellation.cancelUntil,
+    cancelBlockedReason: cancellation.cancelBlockedReason,
     createdAt: enquiry.createdAt.toISOString(),
   }
 }

@@ -44,6 +44,7 @@ import {
 import { getVendorDashboard } from './vendor-dashboard.service'
 import {
   addVendorLeadNote,
+  cancelVendorLead,
   convertVendorLead,
   getVendorLead,
   listVendorLeads,
@@ -52,6 +53,7 @@ import {
 import { listVendorPortalPayouts } from './vendor-payouts.service'
 import {
   addLeadNoteBodySchema,
+  cancelLeadBodySchema,
   convertLeadBodySchema,
   coordinatorBodySchema,
   idParamsSchema,
@@ -143,6 +145,11 @@ vendorRouter.post('/leads/:id/notes', async (req, res) => {
 vendorRouter.put('/leads/:id/response', requireLeadManager, async (req, res) => {
   const input = leadResponseBodySchema.parse(req.body)
   sendData(res, await respondToVendorLead(portalActor(req), parseId(req), input, auditContext(req)))
+})
+
+vendorRouter.post('/leads/:id/cancel', requireLeadManager, async (req, res) => {
+  const input = cancelLeadBodySchema.parse(req.body)
+  sendData(res, await cancelVendorLead(portalActor(req), parseId(req), input.reason, auditContext(req)))
 })
 
 vendorRouter.post('/leads/:id/convert', requireLeadManager, async (req, res) => {

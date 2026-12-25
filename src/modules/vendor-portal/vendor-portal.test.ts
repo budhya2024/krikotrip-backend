@@ -8,13 +8,16 @@ import {
   emailOutbox,
   enquiries,
   enquiryStatusHistory,
+  enquiryVendorOffers,
   itineraryDays,
   tourPackages,
   vendorNotifications,
+  type EnquiryVendorOfferStatus,
   type InsertEnquiry,
 } from '@/db/schema'
 import { createTestApp } from '@/testing/app'
 import {
+  addVendorTerritory,
   createPackageFixture,
   createUserFixture,
   createVendorFixture,
@@ -49,7 +52,6 @@ const forbiddenLeadKeys = [
   'ipHash',
   'amountPaidPaise',
   'paymentMode',
-  'cancelReason',
   'baseCostPaise',
 ]
 
@@ -76,7 +78,12 @@ describe('vendor portal API (M19-B3)', () => {
   let operationsUserId = ''
   const asOperations = () => asAdmin({ userId: operationsUserId })
 
-  const insertLead = async (values: Partial<InsertEnquiry> = {}) => {
+  const insertLead = async (
+    values: Partial<InsertEnquiry> = {},
+    offers?: ReadonlyArray<{ vendorId: string; status: EnquiryVendorOfferStatus }>,
+  ) => {
+    const owned = values.vendorLeadStatus === 'accepted'
+    const ownerId = owned ? values.assignedVendorId ?? vendorId : null
     const [created] = await db
       .insert(enquiries)
       .values({
@@ -98,14 +105,24 @@ describe('vendor portal API (M19-B3)', () => {
         markupPercent: '10',
         adminNotes: 'Internal only',
         ipHash: 'hashed-ip',
-        assignedVendorId: vendorId,
         vendorLeadStatus: 'sent_to_vendor',
-        vendorAssignedAt: new Date(),
         ...values,
+        assignedVendorId: ownerId,
+        vendorAssignedAt: owned ? new Date() : null,
       })
       .returning({ id: enquiries.id, reference: enquiries.reference })
     if (!created) throw new Error('Failed to insert lead')
     enquiryIds.push(created.id)
+    const defaultOffers =
+      ownerId !== null
+        ? [{ vendorId: ownerId, status: 'accepted' as const }]
+        : values.vendorLeadStatus === 'unassigned'
+          ? []
+          : [{ vendorId, status: 'open' as const }]
+    const leadOffers = offers ?? defaultOffers
+    if (leadOffers.length > 0) {
+      await db.insert(enquiryVendorOffers).values(leadOffers.map((offer) => ({ enquiryId: created.id, ...offer })))
+    }
     return created
   }
 
@@ -142,6 +159,7 @@ describe('vendor portal API (M19-B3)', () => {
     vendorId = (await createVendorFixture()).vendorId
     otherVendorId = (await createVendorFixture()).vendorId
     vendorIds.push(vendorId, otherVendorId)
+    await addVendorTerritory(vendorId, pkg.destinationId)
     adminAuth = await createMember('admin', vendorId, 'vendor_admin')
     managerAuth = await createMember('manager', vendorId, 'vendor_manager')
     staffAuth = await createMember('staff', vendorId, 'staff')
@@ -193,7 +211,7 @@ describe('vendor portal API (M19-B3)', () => {
 
     beforeAll(async () => {
       newLeadId = (await insertLead()).id
-      otherLeadId = (await insertLead({ assignedVendorId: otherVendorId })).id
+      otherLeadId = (await insertLead({}, [{ vendorId: otherVendorId, status: 'open' }])).id
     })
 
     it('redacts contact details and never returns pricing or internal fields before accept', async () => {
@@ -203,11 +221,14 @@ describe('vendor portal API (M19-B3)', () => {
       const lead = list.body.data.find((item: { id: string }) => item.id === newLeadId)
       expect(lead).toMatchObject({
         status: 'new',
-        customerName: 'Asha',
+        customerName: null,
         customerEmail: null,
         customerPhone: null,
         phoneCountryCode: null,
         message: null,
+        canCancel: false,
+        cancelUntil: null,
+        cancelReason: null,
         destination: expect.stringContaining('Fixture Destination'),
         packageCategory: 'luxury',
         returnDate: addDaysToIsoDate(futureDate, 2),
@@ -229,30 +250,18 @@ describe('vendor portal API (M19-B3)', () => {
       expect((await request.post(`/api/v1/vendor/leads/${otherLeadId}/convert`).set(adminAuth).send({})).status).toBe(404)
     })
 
-    it('shares vendor-visible operations notes and accepts vendor notes', async () => {
+    it('hides notes from vendors who do not own the lead', async () => {
       const admin = await asOperations()
       await request.post(`/api/v1/admin/enquiries/${newLeadId}/notes`).set(admin).send({ body: 'Hidden ops note', visibleToVendor: false })
-      const visible = await request
-        .post(`/api/v1/admin/enquiries/${newLeadId}/notes`)
-        .set(admin)
-        .send({ body: 'Customer prefers a sea view' })
-      expect(visible.status).toBe(201)
-      expect(visible.body.data).toMatchObject({ role: 'operations', visibleToVendor: true })
-
-      const vendorNote = await request.post(`/api/v1/vendor/leads/${newLeadId}/notes`).set(staffAuth).send({ body: 'Rooms on hold' })
-      expect(vendorNote.status).toBe(201)
-      expect(vendorNote.body.data).toMatchObject({ role: 'vendor', authorName: 'Fixture Member', body: 'Rooms on hold' })
+      const early = await request.post(`/api/v1/admin/enquiries/${newLeadId}/notes`).set(admin).send({ body: 'Customer prefers a sea view' })
+      expect(early.status).toBe(201)
+      expect(early.body.data).toMatchObject({ role: 'operations', visibleToVendor: true })
+      expect((await vendorNotificationsFor(vendorId, newLeadId)).some((notice) => notice.title === 'New note from operations')).toBe(false)
 
       const detail = await request.get(`/api/v1/vendor/leads/${newLeadId}`).set(staffAuth)
-      expect(detail.status).toBe(200)
-      expect(detail.body.data.notes.map((note: { body: string }) => note.body)).toEqual(['Customer prefers a sea view', 'Rooms on hold'])
-
-      const adminNotes = await request.get(`/api/v1/admin/enquiries/${newLeadId}/notes`).set(admin)
-      expect(adminNotes.body.data).toHaveLength(3)
-
-      const notices = await vendorNotificationsFor(vendorId, newLeadId)
-      expect(notices.filter((notice) => notice.title === 'New note from operations')).toHaveLength(1)
-      expect((await adminNotificationsFor(newLeadId)).some((notice) => notice.title === 'Vendor added a note')).toBe(true)
+      expect(detail.body.data.notes).toEqual([])
+      const vendorNote = await request.post(`/api/v1/vendor/leads/${newLeadId}/notes`).set(staffAuth).send({ body: 'Rooms on hold' })
+      expect(vendorNote.status).toBe(409)
     })
 
     it('enforces roles and the decline reason on responses', async () => {
@@ -299,6 +308,31 @@ describe('vendor portal API (M19-B3)', () => {
       expect(again.status).toBe(409)
     })
 
+    it('shares vendor-visible operations notes with the owner and accepts its notes', async () => {
+      const admin = await asOperations()
+      const visible = await request.post(`/api/v1/admin/enquiries/${newLeadId}/notes`).set(admin).send({ body: 'Pickup from Kochi airport' })
+      expect(visible.status).toBe(201)
+
+      const vendorNote = await request.post(`/api/v1/vendor/leads/${newLeadId}/notes`).set(staffAuth).send({ body: 'Rooms on hold' })
+      expect(vendorNote.status).toBe(201)
+      expect(vendorNote.body.data).toMatchObject({ role: 'vendor', authorName: 'Fixture Member', body: 'Rooms on hold' })
+
+      const detail = await request.get(`/api/v1/vendor/leads/${newLeadId}`).set(staffAuth)
+      expect(detail.status).toBe(200)
+      expect(detail.body.data.notes.map((note: { body: string }) => note.body)).toEqual([
+        'Customer prefers a sea view',
+        'Pickup from Kochi airport',
+        'Rooms on hold',
+      ])
+
+      const adminNotes = await request.get(`/api/v1/admin/enquiries/${newLeadId}/notes`).set(admin)
+      expect(adminNotes.body.data).toHaveLength(4)
+
+      const notices = await vendorNotificationsFor(vendorId, newLeadId)
+      expect(notices.filter((notice) => notice.title === 'New note from operations')).toHaveLength(1)
+      expect((await adminNotificationsFor(newLeadId)).some((notice) => notice.title === 'Vendor added a note')).toBe(true)
+    })
+
     it('declines a lead with a reason and keeps contact details hidden', async () => {
       const lead = await insertLead()
       const res = await request
@@ -307,7 +341,10 @@ describe('vendor portal API (M19-B3)', () => {
         .send({ decision: 'declined', note: 'Fully booked that week' })
       expect(res.status).toBe(200)
       expect(res.body.data).toMatchObject({ status: 'rejected', rejectionReason: 'Fully booked that week', customerEmail: null })
-      expect((await adminNotificationsFor(lead.id)).some((notice) => notice.title === 'Vendor declined lead')).toBe(true)
+      const notices = await adminNotificationsFor(lead.id)
+      expect(notices.some((notice) => notice.title === 'Vendor declined lead')).toBe(true)
+      expect(notices.some((notice) => notice.title === `No destination vendor took lead ${lead.reference}`)).toBe(true)
+      expect((await loadEnquiry(lead.id)).vendorLeadStatus).toBe('unassigned')
 
       const rejected = await request.get('/api/v1/vendor/leads?status=rejected').set(adminAuth)
       expect(rejected.body.data.some((item: { id: string }) => item.id === lead.id)).toBe(true)
@@ -481,23 +518,26 @@ describe('vendor portal API (M19-B3)', () => {
   })
 
   describe('vendor notifications for admin events', () => {
-    it('notifies on assignment, re-send and withdrawal', async () => {
-      const lead = await insertLead({ assignedVendorId: null, vendorLeadStatus: 'unassigned', vendorAssignedAt: null })
+    it('notifies on assignment, reassignment and removal', async () => {
+      const lead = await insertLead({ vendorLeadStatus: 'unassigned' })
       const admin = await asOperations()
       const assign = (target: string | null) =>
         request.put(`/api/v1/admin/enquiries/${lead.id}/vendor-assignment`).set(admin).send({ vendorId: target })
 
-      expect((await assign(vendorId)).status).toBe(200)
+      const first = await assign(vendorId)
+      expect(first.status).toBe(200)
+      expect(first.body.data).toMatchObject({ assignedVendorId: vendorId, vendorLeadStatus: 'accepted' })
       expect((await loadEnquiry(lead.id)).vendorAssignedAt).not.toBeNull()
-      expect((await vendorNotificationsFor(vendorId, lead.id))[0]?.title).toBe('New lead assigned')
+      expect((await vendorNotificationsFor(vendorId, lead.id))[0]?.title).toBe('New trip assigned')
 
       await assign(vendorId)
-      expect((await vendorNotificationsFor(vendorId, lead.id))[0]?.title).toBe('Lead sent again')
+      expect(await vendorNotificationsFor(vendorId, lead.id)).toHaveLength(1)
 
       await assign(otherVendorId)
-      expect((await vendorNotificationsFor(vendorId, lead.id))[0]?.title).toBe('Lead withdrawn')
-      expect((await vendorNotificationsFor(otherVendorId, lead.id))[0]?.title).toBe('New lead assigned')
-      expect((await request.get(`/api/v1/vendor/leads/${lead.id}`).set(adminAuth)).status).toBe(404)
+      expect((await vendorNotificationsFor(vendorId, lead.id))[0]?.title).toBe('Trip moved')
+      expect((await vendorNotificationsFor(otherVendorId, lead.id))[0]?.title).toBe('New trip assigned')
+      const moved = await request.get(`/api/v1/vendor/leads/${lead.id}`).set(adminAuth)
+      expect(moved.body.data).toMatchObject({ status: 'reassigned', customerName: null })
     })
 
     it('notifies when admin changes or cancels a booking', async () => {
@@ -600,7 +640,7 @@ describe('vendor portal API (M19-B3)', () => {
       expect(res.status).toBe(200)
       const data = res.body.data
       expect(data.range).toEqual({ from: null, to: null })
-      expect(data.leads.total).toBe(data.leads.new + data.leads.accepted + data.leads.rejected + data.leads.converted)
+      expect(data.leads.total).toBeGreaterThanOrEqual(data.leads.new + data.leads.accepted + data.leads.rejected + data.leads.converted)
       expect(data.leads.rejected).toBeGreaterThanOrEqual(1)
       expect(data.leads.converted).toBeGreaterThanOrEqual(2)
       expect(data.tours.completed).toBeGreaterThanOrEqual(2)

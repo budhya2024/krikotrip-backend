@@ -4,6 +4,7 @@ import {
   calculateAdminQuote,
   calculateCustomerEstimate,
   canTransition,
+  customerBookingStatusLabel,
   getAllowedTransitions,
   resolveStatusSideEffects,
   assertPricingAllowed,
@@ -219,6 +220,21 @@ describe('enquiry pricing and date rules', () => {
       expect(() => assertReturnNotBeforeTravel('2027-01-05', '2027-01-04')).toThrow(/return date/)
       expect(() => assertReturnNotBeforeTravel('2027-01-05', '2027-01-05')).not.toThrow()
       expect(() => assertReturnNotBeforeTravel(null, '2027-01-04')).not.toThrow()
+    })
+  })
+
+  describe('customer booking status label', () => {
+    it('shows final statuses as they are', () => {
+      expect(customerBookingStatusLabel('cancelled', 'accepted')).toBe('Cancelled')
+      expect(customerBookingStatusLabel('completed', 'accepted')).toBe('Completed')
+      expect(customerBookingStatusLabel('confirmed', 'unassigned')).toBe('Confirmed')
+    })
+
+    it('shows an open lead as confirmed once a vendor owns it and pending otherwise', () => {
+      expect(customerBookingStatusLabel('in_progress', 'accepted')).toBe('Confirmed')
+      expect(customerBookingStatusLabel('new', 'unassigned')).toBe('Pending')
+      expect(customerBookingStatusLabel('in_progress', 'sent_to_vendor')).toBe('Pending')
+      expect(customerBookingStatusLabel('pending', 'declined')).toBe('Pending')
     })
   })
 })

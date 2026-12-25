@@ -53,6 +53,46 @@ const renderBaseLayout = (title: string, bodyContent: string): string => {
 </html>`
 }
 
+interface VendorTripDetails {
+  vendorName: string
+  reference: string
+  destination: string | null
+  travelDate: string | null
+  travellers: string | null
+  durationLabel: string | null
+  portalUrl: string
+}
+
+const optionalText = (value: unknown): string | null => (value ? String(value) : null)
+
+const vendorTripDetails = (payload: Record<string, unknown>): VendorTripDetails => ({
+  vendorName: String(payload.vendorName || 'Partner'),
+  reference: String(payload.enquiryReference || ''),
+  destination: optionalText(payload.destinationName),
+  travelDate: optionalText(payload.travelDate),
+  travellers: optionalText(payload.travellers),
+  durationLabel: optionalText(payload.durationLabel),
+  portalUrl: String(payload.portalUrl || ''),
+})
+
+const tripFacts = (trip: VendorTripDetails): Array<[string, string]> => {
+  const facts: Array<[string, string | null]> = [
+    ['Reference', trip.reference],
+    ['Destination', trip.destination],
+    ['Travel date', trip.travelDate],
+    ['Travellers', trip.travellers],
+    ['Duration', trip.durationLabel],
+  ]
+  return facts.flatMap(([label, value]): Array<[string, string]> => (value ? [[label, value]] : []))
+}
+
+const renderTripCard = (trip: VendorTripDetails): string =>
+  `<div class="card">${tripFacts(trip)
+    .map(([label, value]) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`)
+    .join('')}</div>`
+
+const tripTextLines = (trip: VendorTripDetails): string[] => tripFacts(trip).map(([label, value]) => `${label}: ${value}`)
+
 export const renderEmailTemplate = (
   template: string,
   payload: Record<string, unknown>,
@@ -283,6 +323,58 @@ export const renderEmailTemplate = (
         `,
       )
       const text = `Dear ${name},\n\nWe have received your payment for booking ${ref}.\nReceipt: ${receipt}\nAmount: ${amount}\nPaid by: ${method}\nReceived by: ${receivedBy}\nDate: ${receivedOn}\n${balance ? `Balance due: ${balance}\n` : ''}\nThank you,\nKrikoTrip Team`
+      return { subject, html, text }
+    }
+
+    case 'vendor_lead_offered': {
+      const trip = vendorTripDetails(payload)
+      const destinationLabel = trip.destination ? `${trip.destination} ` : ''
+      const subject = `[KrikoTrip] New ${destinationLabel}lead ${trip.reference}`
+      const intro = `A new ${destinationLabel}trip request is open to partners in your destination. The first partner to accept it gets the trip, and the guest contact details are shared once you accept.`
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Hi <strong>${escapeHtml(trip.vendorName)}</strong>,</p>
+        <p>${escapeHtml(intro)}</p>
+        ${renderTripCard(trip)}
+        <p><a href="${escapeHtml(trip.portalUrl)}" class="btn">Open the partner portal</a></p>
+        `,
+      )
+      const text = [`Hi ${trip.vendorName},`, '', intro, '', ...tripTextLines(trip), '', `Open the partner portal: ${trip.portalUrl}`].join('\n')
+      return { subject, html, text }
+    }
+
+    case 'vendor_lead_assigned': {
+      const trip = vendorTripDetails(payload)
+      const subject = `[KrikoTrip] Trip ${trip.reference} has been assigned to you`
+      const intro = 'KrikoTrip has assigned this trip to you. The guest contact details are in the partner portal.'
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Hi <strong>${escapeHtml(trip.vendorName)}</strong>,</p>
+        <p>${escapeHtml(intro)}</p>
+        ${renderTripCard(trip)}
+        <p><a href="${escapeHtml(trip.portalUrl)}" class="btn">Open the partner portal</a></p>
+        `,
+      )
+      const text = [`Hi ${trip.vendorName},`, '', intro, '', ...tripTextLines(trip), '', `Open the partner portal: ${trip.portalUrl}`].join('\n')
+      return { subject, html, text }
+    }
+
+    case 'vendor_lead_removed': {
+      const trip = vendorTripDetails(payload)
+      const subject = `[KrikoTrip] Trip ${trip.reference} has been moved`
+      const intro = 'KrikoTrip has moved this trip to another partner or taken it back. You no longer need to work on it.'
+      const html = renderBaseLayout(
+        subject,
+        `
+        <p>Hi <strong>${escapeHtml(trip.vendorName)}</strong>,</p>
+        <p>${escapeHtml(intro)}</p>
+        ${renderTripCard(trip)}
+        <p>If you have questions, please contact KrikoTrip operations.</p>
+        `,
+      )
+      const text = [`Hi ${trip.vendorName},`, '', intro, '', ...tripTextLines(trip)].join('\n')
       return { subject, html, text }
     }
 

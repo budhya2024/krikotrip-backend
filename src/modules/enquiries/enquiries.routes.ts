@@ -18,16 +18,8 @@ import {
   updateEnquiryStatusBodySchema,
   updateEnquiryTripDetailsBodySchema,
 } from './enquiries.schemas'
-import {
-  assignVendorLeadBodySchema,
-  recordVendorLeadResponseBodySchema,
-  recordVendorTourFeedbackBodySchema,
-} from '@/modules/vendors/vendors.schemas'
-import {
-  assignVendorLead,
-  recordVendorLeadResponse,
-  recordVendorTourFeedback,
-} from '@/modules/vendors/vendors.service'
+import { assignVendorLeadBodySchema, recordVendorTourFeedbackBodySchema } from '@/modules/vendors/vendors.schemas'
+import { recordVendorTourFeedback } from '@/modules/vendors/vendors.service'
 import {
   createCallbackRequest,
   createPublicEnquiry,
@@ -43,6 +35,7 @@ import {
   updatePublicEnquiry,
 } from './enquiries.service'
 import { addOperationsNote, listAdminEnquiryNotes } from './enquiry-notes.service'
+import { assignLeadToVendor, broadcastLeadToVendors } from './lead-offers.service'
 import { getCustomerBookingVoucher } from './voucher/voucher.service'
 
 const buildAuditContext = (req: Request) => ({
@@ -235,7 +228,7 @@ adminEnquiriesRouter.patch('/:id/trip-details', async (req, res, next) => {
 adminEnquiriesRouter.put('/:id/vendor-assignment', async (req, res, next) => {
   try {
     const input = assignVendorLeadBodySchema.parse(req.body)
-    const result = await assignVendorLead(
+    const result = await assignLeadToVendor(
       req.params.id,
       input,
       getPrincipal(req).userId,
@@ -247,19 +240,8 @@ adminEnquiriesRouter.put('/:id/vendor-assignment', async (req, res, next) => {
   }
 })
 
-adminEnquiriesRouter.put('/:id/vendor-response', async (req, res, next) => {
-  try {
-    const input = recordVendorLeadResponseBodySchema.parse(req.body)
-    const result = await recordVendorLeadResponse(
-      req.params.id,
-      input,
-      { type: 'super_admin', userId: getPrincipal(req).userId },
-      buildAuditContext(req),
-    )
-    res.json({ data: result })
-  } catch (err) {
-    next(err)
-  }
+adminEnquiriesRouter.post('/:id/vendor-broadcast', async (req, res) => {
+  sendData(res, await broadcastLeadToVendors(req.params.id, getPrincipal(req).userId, buildAuditContext(req)))
 })
 
 adminEnquiriesRouter.put('/:id/vendor-feedback', async (req, res, next) => {

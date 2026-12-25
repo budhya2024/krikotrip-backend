@@ -1,8 +1,9 @@
 import { and, desc, eq, gte, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { enquiries, vendorPayouts } from '@/db/schema'
+import { enquiries, enquiryVendorOffers, vendorPayouts } from '@/db/schema'
 import { mapVendorBookings } from './vendor-bookings.service'
-import { toVendorLead } from './vendor-portal.mappers'
+import { loadLeadViewContext } from './vendor-leads.service'
+import { toVendorLead, type LeadViewContext } from './vendor-portal.mappers'
 import {
   resolveDashboardRange,
   type DashboardPeriod,
@@ -11,9 +12,9 @@ import {
 import {
   bookingScope,
   leadDateSql,
-  leadScope,
   leadStatusCondition,
-  loadVendorResponseHours,
+  liveLeadCondition,
+  offerOfVendor,
   selectBookingRows,
   selectLeadRows,
 } from './vendor-portal.repository'
@@ -51,7 +52,8 @@ const loadLeadCounts = async (vendorId: string, range: DashboardRange) => {
       converted: countWhere(leadStatusCondition('converted')),
     })
     .from(enquiries)
-    .where(and(leadScope(vendorId), instantWithin(leadDateSql, range)))
+    .innerJoin(enquiryVendorOffers, offerOfVendor(vendorId))
+    .where(and(liveLeadCondition, instantWithin(leadDateSql, range)))
   return {
     total: counts?.total ?? 0,
     new: counts?.new ?? 0,
@@ -88,17 +90,17 @@ const loadTourCounts = async (vendorId: string, range: DashboardRange) => {
 const loadRecentLeads = async (
   vendorId: string,
   range: DashboardRange,
-  responseHours: number,
+  context: LeadViewContext,
   filter: SQL | undefined,
 ) => {
-  const rows = await selectLeadRows()
-    .where(and(leadScope(vendorId), instantWithin(leadDateSql, range), filter))
+  const rows = await selectLeadRows(vendorId)
+    .where(and(liveLeadCondition, instantWithin(leadDateSql, range), filter))
     .orderBy(desc(leadDateSql))
     .limit(recentLimit)
-  return rows.map((row) => toVendorLead(row, responseHours))
+  return rows.map((row) => toVendorLead(row, context))
 }
 
-const acceptedOrConverted = eq(enquiries.vendorLeadStatus, 'accepted')
+const acceptedOrConverted = eq(enquiryVendorOffers.status, 'accepted')
 
 const loadRecentCompletedTours = async (vendorId: string, range: DashboardRange) => {
   const rows = await selectBookingRows(vendorId)
@@ -110,15 +112,15 @@ const loadRecentCompletedTours = async (vendorId: string, range: DashboardRange)
 
 export const getVendorDashboard = async (vendorId: string, query: VendorDashboardQuery) => {
   const range = resolveDashboardRange(query, new Date())
-  const responseHours = await loadVendorResponseHours()
+  const context = await loadLeadViewContext()
   const [leads, tours, earnings, all, newLeads, accepted, rejected, recentCompletedTours] = await Promise.all([
     loadLeadCounts(vendorId, range),
     loadTourCounts(vendorId, range),
     summarizeVendorPayouts(vendorId, instantWithin(vendorPayouts.createdAt, range)),
-    loadRecentLeads(vendorId, range, responseHours, undefined),
-    loadRecentLeads(vendorId, range, responseHours, leadStatusCondition('new')),
-    loadRecentLeads(vendorId, range, responseHours, acceptedOrConverted),
-    loadRecentLeads(vendorId, range, responseHours, leadStatusCondition('rejected')),
+    loadRecentLeads(vendorId, range, context, undefined),
+    loadRecentLeads(vendorId, range, context, leadStatusCondition('new')),
+    loadRecentLeads(vendorId, range, context, acceptedOrConverted),
+    loadRecentLeads(vendorId, range, context, leadStatusCondition('rejected')),
     loadRecentCompletedTours(vendorId, range),
   ])
   return {

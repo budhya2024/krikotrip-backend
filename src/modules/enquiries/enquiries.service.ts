@@ -27,6 +27,7 @@ import {
   mediaAssets,
   systemSettings,
   tourPackages,
+  vendors,
   type Enquiry,
   type EnquiryStatus,
   type InsertEnquiry,
@@ -46,13 +47,16 @@ import { requireRow } from '@/shared/rows'
 import { getCustomerPayments } from '@/modules/payments/payments.service'
 import { assertFinalPriceCoversReceived } from '@/modules/payments/payments.policy'
 import { refreshPaymentCache } from '@/modules/payments/payments.repository'
-import { customerOwnedBooking } from './enquiries.repository'
+import { customerOwnedBooking, lockEnquiryForUpdate } from './enquiries.repository'
+import { closeLeadOffersOnCancel, offerCompletedLeadToVendors } from './lead-offers.service'
+import { listEnquiryVendorOffers, openOfferCountSql } from './lead-offers.repository'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
 import { signEnquiryFollowUpToken, verifyEnquiryFollowUpToken } from './enquiry-follow-up-token'
 import {
   assertFollowUpOpen,
   assertFollowUpTokenMatches,
   buildFollowUpUpdates,
+  completesBookingForm,
   type EnquiryFollowUpChanges,
 } from './enquiry-follow-up.policy'
 import { formatEnquiryReference } from '@/shared/ids'
@@ -68,6 +72,7 @@ import {
   isClosedEnquiryStatus,
   recalculateEstimateForTravellers,
   calculateCustomerEstimate,
+  customerBookingStatusLabel,
   getAllowedTransitions,
   resolveStatusSideEffects,
   type AdminQuoteInput,
@@ -389,12 +394,16 @@ export const updatePublicEnquiry = async (
     assertFollowUpOpen(existing.status)
 
     const updates = buildFollowUpUpdates(existing, changes)
-    await tx
+    const [updated] = await tx
       .update(enquiries)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(enquiries.id, existing.id))
+      .returning()
     if (updates.finalPricePaise !== undefined) {
       await refreshPaymentCache(tx, existing.id, updates.finalPricePaise)
+    }
+    if (completesBookingForm(changes)) {
+      await offerCompletedLeadToVendors(tx, requireRow(updated, 'Failed to update enquiry'))
     }
 
     await auditLog(tx, {
@@ -555,18 +564,6 @@ export const createCallbackRequest = async (
   })
 }
 
-const customerBookingStatusLabels: Record<
-  EnquiryStatus,
-  'Confirmed' | 'Completed' | 'Cancelled' | 'Pending' | 'In Progress' | 'New'
-> = {
-  confirmed: 'Confirmed',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  pending: 'Pending',
-  in_progress: 'In Progress',
-  new: 'New',
-}
-
 const bookingCoverMedia = aliasedTable(mediaAssets, 'booking_cover_media')
 
 const pointsEarnedSql = sql<number>`coalesce((
@@ -626,7 +623,7 @@ const toCustomerBooking = (row: CustomerBookingRow) => {
     children: e.children,
     infants: e.infants,
     seniors: e.seniors,
-    status: customerBookingStatusLabels[e.status],
+    status: customerBookingStatusLabel(e.status, e.vendorLeadStatus),
     rawStatus: e.status,
     amount: (e.finalPricePaise ?? e.estimatePaise ?? 0) / 100,
     finalPricePaise: e.finalPricePaise,
@@ -774,10 +771,13 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
       enquiry: enquiries,
       destinationName: destinations.name,
       packageTitle: tourPackages.title,
+      assignedVendorName: vendors.businessName,
+      openOfferCount: openOfferCountSql,
     })
     .from(enquiries)
     .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
     .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .leftJoin(vendors, eq(enquiries.assignedVendorId, vendors.id))
     .where(whereClause)
     .orderBy(desc(enquiries.createdAt))
     .limit(limit)
@@ -843,7 +843,9 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
       mealPlan: e.mealPlan,
       pickupPoint: e.pickupPoint,
       assignedVendorId: e.assignedVendorId,
+      assignedVendorName: r.assignedVendorName,
       vendorLeadStatus: e.vendorLeadStatus,
+      openOfferCount: r.openOfferCount,
       confirmedAt: e.confirmedAt ? e.confirmedAt.toISOString() : null,
       completedAt: e.completedAt ? e.completedAt.toISOString() : null,
       cancelledAt: e.cancelledAt ? e.cancelledAt.toISOString() : null,
@@ -873,10 +875,12 @@ export const getAdminEnquiryById = async (id: string) => {
       enquiry: enquiries,
       destinationName: destinations.name,
       packageTitle: tourPackages.title,
+      assignedVendorName: vendors.businessName,
     })
     .from(enquiries)
     .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
     .leftJoin(tourPackages, eq(enquiries.packageId, tourPackages.id))
+    .leftJoin(vendors, eq(enquiries.assignedVendorId, vendors.id))
     .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
     .limit(1)
 
@@ -885,11 +889,14 @@ export const getAdminEnquiryById = async (id: string) => {
   }
 
   const e = row.enquiry
-  const history = await db
-    .select()
-    .from(enquiryStatusHistory)
-    .where(eq(enquiryStatusHistory.enquiryId, id))
-    .orderBy(desc(enquiryStatusHistory.createdAt))
+  const [history, vendorOffers] = await Promise.all([
+    db
+      .select()
+      .from(enquiryStatusHistory)
+      .where(eq(enquiryStatusHistory.enquiryId, id))
+      .orderBy(desc(enquiryStatusHistory.createdAt)),
+    listEnquiryVendorOffers(id),
+  ])
 
   let couponRedemptionRow = null
   const [redemption] = await db
@@ -945,7 +952,10 @@ export const getAdminEnquiryById = async (id: string) => {
     pickupPoint: e.pickupPoint,
     inclusionsSnapshot: e.inclusionsSnapshot,
     assignedVendorId: e.assignedVendorId,
+    assignedVendorName: row.assignedVendorName,
     vendorLeadStatus: e.vendorLeadStatus,
+    openOfferCount: vendorOffers.filter((offer) => offer.status === 'open').length,
+    vendorOffers,
     adults: e.adults,
     children: e.children,
     infants: e.infants,
@@ -1037,20 +1047,6 @@ const auditContextFields = (auditContext: AuditContext | undefined) => ({
   ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
   ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),
 })
-
-export const lockEnquiryForUpdate = async (tx: DbTransaction, id: string): Promise<Enquiry> => {
-  const [existing] = await tx
-    .select()
-    .from(enquiries)
-    .where(and(eq(enquiries.id, id), isNull(enquiries.deletedAt)))
-    .limit(1)
-    .for('update')
-
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Enquiry not found')
-  }
-  return existing
-}
 
 const isVendorBooking = (enquiry: Enquiry): enquiry is Enquiry & { assignedVendorId: string } =>
   enquiry.assignedVendorId !== null && enquiry.vendorLeadStatus === 'accepted'
@@ -1179,6 +1175,9 @@ export const updateAdminEnquiryStatus = async (
   await db.transaction(async (tx) => {
     const existing = await lockEnquiryForUpdate(tx, id)
     await applyEnquiryStatusTransition(tx, existing, input, { type: 'super_admin', userId: adminUserId }, { auditContext })
+    if (input.status === 'cancelled') {
+      await closeLeadOffersOnCancel(tx, existing)
+    }
     await notifyVendorOfBookingChange(tx, existing, bookingStatusChangeNotice(existing, input.status))
   })
 

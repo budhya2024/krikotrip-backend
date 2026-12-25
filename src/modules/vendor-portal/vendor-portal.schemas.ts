@@ -17,12 +17,22 @@ import {
 } from '@/modules/vendors/vendors.schemas'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 import { paginationQuerySchema } from '@/shared/pagination'
+import { LEAD_CANCEL_REASON_MAX_LENGTH, LEAD_CANCEL_REASON_MIN_LENGTH } from './lead-offer.policy'
 import { leadResponseNoteIssue } from './vendor-portal.policy'
 
 const isoDateSchema = z.string().trim().refine(isValidIsoDate, 'Use a real date in YYYY-MM-DD format')
 const searchSchema = z.string().trim().max(200).optional()
 
-export const portalLeadStatusSchema = z.enum(['new', 'accepted', 'rejected', 'converted'])
+export const portalLeadStatusSchema = z.enum([
+  'new',
+  'accepted',
+  'converted',
+  'rejected',
+  'taken',
+  'closed',
+  'cancelled',
+  'reassigned',
+])
 export const portalTourStatusSchema = z.enum(['upcoming', 'ongoing', 'completed', 'cancelled'])
 export const portalAvailabilitySchema = z.enum(['available', 'near_capacity', 'unavailable'])
 export const availabilitySettingSchema = z.enum(['available', 'unavailable'])
@@ -79,7 +89,7 @@ export const vendorLeadSchema = z.object({
   id: z.string().uuid(),
   reference: z.string(),
   status: portalLeadStatusSchema,
-  customerName: z.string(),
+  customerName: z.string().nullable(),
   customerEmail: z.string().nullable(),
   customerPhone: z.string().nullable(),
   phoneCountryCode: z.string().nullable(),
@@ -108,6 +118,10 @@ export const vendorLeadSchema = z.object({
   responseDeadline: z.string().nullable(),
   respondedAt: z.string().nullable(),
   rejectionReason: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+  canCancel: z.boolean(),
+  cancelUntil: z.string().nullable(),
+  cancelBlockedReason: z.string().nullable(),
   createdAt: z.string(),
 })
 
@@ -216,6 +230,10 @@ export const leadResponseBodySchema = z
     }
   })
 
+export const cancelLeadBodySchema = z.object({
+  reason: z.string().trim().min(LEAD_CANCEL_REASON_MIN_LENGTH).max(LEAD_CANCEL_REASON_MAX_LENGTH),
+})
+
 const coordinatorNameSchema = z.string().trim().min(2).max(120)
 const coordinatorPhoneSchema = z.string().trim().min(5).max(30)
 
@@ -311,7 +329,7 @@ registerRoute({
 registerRoute({
   method: 'get',
   path: '/vendor/leads',
-  summary: 'List leads assigned to this vendor',
+  summary: 'List leads offered to this vendor; contact details are null until this vendor owns the lead',
   tags,
   security,
   request: { query: listVendorLeadsQuerySchema },
@@ -334,20 +352,35 @@ registerRoute({
 registerRoute({
   method: 'post',
   path: '/vendor/leads/{id}/notes',
-  summary: 'Add a vendor note to a lead',
+  summary: 'Add a vendor note to a lead this vendor owns',
   tags,
   security,
   request: { params: idParamsSchema, body: addLeadNoteBodySchema },
-  responses: { 201: { description: 'Note added', schema: dataOf(leadNoteSchema) }, ...portalErrors, ...notFound },
+  responses: { 201: { description: 'Note added', schema: dataOf(leadNoteSchema) }, ...portalErrors, ...notFound, ...conflict },
 })
 
 registerRoute({
   method: 'put',
   path: '/vendor/leads/{id}/response',
-  summary: 'Accept or decline a new lead (vendor_admin, vendor_manager); a note of 5+ characters is required to decline',
+  summary: 'Accept or decline an open lead (vendor_admin, vendor_manager); the first partner to accept owns it, and a note of 5+ characters is required to decline',
   tags,
   security,
   request: { params: idParamsSchema, body: leadResponseBodySchema },
+  responses: {
+    200: { description: 'Updated lead', schema: dataOf(vendorLeadDetailSchema) },
+    ...portalErrors,
+    ...notFound,
+    ...conflict,
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/vendor/leads/{id}/cancel',
+  summary: 'Cancel a trip this vendor owns, before the cancellation cut-off (vendor_admin, vendor_manager); the lead reopens to other destination vendors',
+  tags,
+  security,
+  request: { params: idParamsSchema, body: cancelLeadBodySchema },
   responses: {
     200: { description: 'Updated lead', schema: dataOf(vendorLeadDetailSchema) },
     ...portalErrors,

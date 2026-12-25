@@ -61,6 +61,10 @@ export const enquiryPaymentStatusSchema = z.enum([
   'refunded',
 ])
 
+export const vendorLeadStatusSchema = z.enum(['unassigned', 'sent_to_vendor', 'accepted', 'declined'])
+
+export const vendorOfferStatusSchema = z.enum(['open', 'declined', 'accepted', 'closed', 'cancelled', 'removed'])
+
 const enquiryTravellersSchema = z.coerce.number().int().min(1).max(50)
 
 const travellerGroupCountSchema = z.coerce.number().int().min(0).max(50)
@@ -248,7 +252,7 @@ export const customerBookingItemSchema = z.object({
   children: z.number().int().nullable(),
   infants: z.number().int().nullable(),
   seniors: z.number().int().nullable(),
-  status: z.enum(['Confirmed', 'Completed', 'Cancelled', 'Pending', 'In Progress', 'New']),
+  status: z.enum(['Pending', 'Confirmed', 'Completed', 'Cancelled']),
   rawStatus: enquiryStatusSchema,
   amount: z.number(),
   finalPricePaise: z.number().nullable(),
@@ -325,12 +329,23 @@ export const adminEnquiryListItemSchema = z.object({
   mealPlan: z.string().nullable(),
   pickupPoint: z.string().nullable(),
   assignedVendorId: z.string().uuid().nullable(),
-  vendorLeadStatus: z.string(),
+  assignedVendorName: z.string().nullable(),
+  vendorLeadStatus: vendorLeadStatusSchema,
+  openOfferCount: z.number().int(),
   confirmedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   cancelledAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+})
+
+export const adminVendorOfferSchema = z.object({
+  vendorId: z.string().uuid(),
+  vendorName: z.string(),
+  status: vendorOfferStatusSchema,
+  note: z.string().nullable(),
+  sentAt: z.string(),
+  respondedAt: z.string().nullable(),
 })
 
 export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
@@ -357,6 +372,7 @@ export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
   cancelReason: z.string().nullable(),
   inclusionsSnapshot: z.array(z.string()).nullable(),
   allowedTransitions: z.array(enquiryStatusSchema),
+  vendorOffers: z.array(adminVendorOfferSchema),
   couponRedemption: z
     .object({
       code: z.string(),
@@ -393,6 +409,13 @@ export const adminEnquiriesListResponseSchema = z.object({
 
 export const adminEnquiryDetailResponseSchema = z.object({
   data: adminEnquiryDetailSchema,
+})
+
+export const vendorBroadcastResponseSchema = z.object({
+  data: z.object({
+    vendorLeadStatus: vendorLeadStatusSchema,
+    sentCount: z.number().int(),
+  }),
 })
 
 registerRoute({
@@ -573,6 +596,21 @@ registerRoute({
       description: 'Enquiry not found',
       schema: errorEnvelopeSchema,
     },
+  },
+})
+
+registerRoute({
+  method: 'post',
+  path: '/admin/enquiries/{id}/vendor-broadcast',
+  summary: 'Open the lead to every eligible vendor of its destination, except vendors who cancelled it',
+  tags: ['Admin Enquiries'],
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: { description: 'Offers opened; sentCount 0 leaves the lead unassigned', schema: vendorBroadcastResponseSchema },
+    400: { description: 'The lead has no destination', schema: errorEnvelopeSchema },
+    404: { description: 'Enquiry not found', schema: errorEnvelopeSchema },
+    409: { description: 'The lead is closed or already owned by a vendor', schema: errorEnvelopeSchema },
   },
 })
 

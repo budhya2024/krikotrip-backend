@@ -14514,6 +14514,11 @@
                           ],
                           "additionalProperties": false
                         },
+                        "vendorCancelCutoffDays": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "updatedByUserId": {
                           "anyOf": [
                             {
@@ -14552,6 +14557,7 @@
                         "homeStats",
                         "loyaltyConfig",
                         "reviewConfig",
+                        "vendorCancelCutoffDays",
                         "updatedByUserId",
                         "createdAt",
                         "updatedAt"
@@ -14785,6 +14791,11 @@
                           ],
                           "additionalProperties": false
                         },
+                        "vendorCancelCutoffDays": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "updatedByUserId": {
                           "anyOf": [
                             {
@@ -14823,6 +14834,7 @@
                         "homeStats",
                         "loyaltyConfig",
                         "reviewConfig",
+                        "vendorCancelCutoffDays",
                         "updatedByUserId",
                         "createdAt",
                         "updatedAt"
@@ -15151,6 +15163,11 @@
                       "autoApproveVerified"
                     ],
                     "additionalProperties": false
+                  },
+                  "vendorCancelCutoffDays": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
                   }
                 },
                 "additionalProperties": false
@@ -28549,12 +28566,10 @@
                           "status": {
                             "type": "string",
                             "enum": [
+                              "Pending",
                               "Confirmed",
                               "Completed",
-                              "Cancelled",
-                              "Pending",
-                              "In Progress",
-                              "New"
+                              "Cancelled"
                             ]
                           },
                           "rawStatus": {
@@ -28918,12 +28933,10 @@
                         "status": {
                           "type": "string",
                           "enum": [
+                            "Pending",
                             "Confirmed",
                             "Completed",
-                            "Cancelled",
-                            "Pending",
-                            "In Progress",
-                            "New"
+                            "Cancelled"
                           ]
                         },
                         "rawStatus": {
@@ -29677,8 +29690,25 @@
                               }
                             ]
                           },
+                          "assignedVendorName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "vendorLeadStatus": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                              "unassigned",
+                              "sent_to_vendor",
+                              "accepted",
+                              "declined"
+                            ]
+                          },
+                          "openOfferCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           },
                           "confirmedAt": {
                             "type": [
@@ -29739,7 +29769,9 @@
                           "mealPlan",
                           "pickupPoint",
                           "assignedVendorId",
+                          "assignedVendorName",
                           "vendorLeadStatus",
+                          "openOfferCount",
                           "confirmedAt",
                           "completedAt",
                           "cancelledAt",
@@ -30116,8 +30148,25 @@
                             }
                           ]
                         },
+                        "assignedVendorName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vendorLeadStatus": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "unassigned",
+                            "sent_to_vendor",
+                            "accepted",
+                            "declined"
+                          ]
+                        },
+                        "openOfferCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         "confirmedAt": {
                           "type": [
@@ -30351,6 +30400,57 @@
                             ]
                           }
                         },
+                        "vendorOffers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vendorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "vendorName": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "declined",
+                                  "accepted",
+                                  "closed",
+                                  "cancelled",
+                                  "removed"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sentAt": {
+                                "type": "string"
+                              },
+                              "respondedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vendorId",
+                              "vendorName",
+                              "status",
+                              "note",
+                              "sentAt",
+                              "respondedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "couponRedemption": {
                           "anyOf": [
                             {
@@ -30483,7 +30583,9 @@
                         "mealPlan",
                         "pickupPoint",
                         "assignedVendorId",
+                        "assignedVendorName",
                         "vendorLeadStatus",
+                        "openOfferCount",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -30512,6 +30614,7 @@
                         "cancelReason",
                         "inclusionsSnapshot",
                         "allowedTransitions",
+                        "vendorOffers",
                         "couponRedemption",
                         "statusHistory"
                       ],
@@ -30528,6 +30631,181 @@
           },
           "404": {
             "description": "Enquiry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/enquiries/{id}/vendor-broadcast": {
+      "post": {
+        "summary": "Open the lead to every eligible vendor of its destination, except vendors who cancelled it",
+        "tags": [
+          "Admin Enquiries"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Offers opened; sentCount 0 leaves the lead unassigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "vendorLeadStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unassigned",
+                            "sent_to_vendor",
+                            "accepted",
+                            "declined"
+                          ]
+                        },
+                        "sentCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "vendorLeadStatus",
+                        "sentCount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The lead has no destination",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Enquiry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The lead is closed or already owned by a vendor",
             "content": {
               "application/json": {
                 "schema": {
@@ -30792,8 +31070,25 @@
                             }
                           ]
                         },
+                        "assignedVendorName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vendorLeadStatus": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "unassigned",
+                            "sent_to_vendor",
+                            "accepted",
+                            "declined"
+                          ]
+                        },
+                        "openOfferCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         "confirmedAt": {
                           "type": [
@@ -31027,6 +31322,57 @@
                             ]
                           }
                         },
+                        "vendorOffers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vendorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "vendorName": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "declined",
+                                  "accepted",
+                                  "closed",
+                                  "cancelled",
+                                  "removed"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sentAt": {
+                                "type": "string"
+                              },
+                              "respondedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vendorId",
+                              "vendorName",
+                              "status",
+                              "note",
+                              "sentAt",
+                              "respondedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "couponRedemption": {
                           "anyOf": [
                             {
@@ -31159,7 +31505,9 @@
                         "mealPlan",
                         "pickupPoint",
                         "assignedVendorId",
+                        "assignedVendorName",
                         "vendorLeadStatus",
+                        "openOfferCount",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -31188,6 +31536,7 @@
                         "cancelReason",
                         "inclusionsSnapshot",
                         "allowedTransitions",
+                        "vendorOffers",
                         "couponRedemption",
                         "statusHistory"
                       ],
@@ -31481,8 +31830,25 @@
                             }
                           ]
                         },
+                        "assignedVendorName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "vendorLeadStatus": {
-                          "type": "string"
+                          "type": "string",
+                          "enum": [
+                            "unassigned",
+                            "sent_to_vendor",
+                            "accepted",
+                            "declined"
+                          ]
+                        },
+                        "openOfferCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         },
                         "confirmedAt": {
                           "type": [
@@ -31716,6 +32082,57 @@
                             ]
                           }
                         },
+                        "vendorOffers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "vendorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "vendorName": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "declined",
+                                  "accepted",
+                                  "closed",
+                                  "cancelled",
+                                  "removed"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sentAt": {
+                                "type": "string"
+                              },
+                              "respondedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "vendorId",
+                              "vendorName",
+                              "status",
+                              "note",
+                              "sentAt",
+                              "respondedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "couponRedemption": {
                           "anyOf": [
                             {
@@ -31848,7 +32265,9 @@
                         "mealPlan",
                         "pickupPoint",
                         "assignedVendorId",
+                        "assignedVendorName",
                         "vendorLeadStatus",
+                        "openOfferCount",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -31877,6 +32296,7 @@
                         "cancelReason",
                         "inclusionsSnapshot",
                         "allowedTransitions",
+                        "vendorOffers",
                         "couponRedemption",
                         "statusHistory"
                       ],
@@ -40283,7 +40703,7 @@
     },
     "/admin/enquiries/{id}/vendor-assignment": {
       "put": {
-        "summary": "Assign or reassign an enquiry to a vendor",
+        "summary": "Give a lead to a vendor at once (no acceptance needed), reassign it, or remove the partner with vendorId null",
         "tags": [
           "Enquiries"
         ],
@@ -40307,31 +40727,118 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "assignedVendorId": {
-                      "anyOf": [
-                        {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        {
-                          "type": "null"
+                        "assignedVendorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vendorLeadStatus": {
+                          "type": "string",
+                          "enum": [
+                            "unassigned",
+                            "sent_to_vendor",
+                            "accepted",
+                            "declined"
+                          ]
                         }
-                      ]
-                    },
-                    "vendorLeadStatus": {
-                      "type": "string"
+                      },
+                      "required": [
+                        "id",
+                        "assignedVendorId",
+                        "vendorLeadStatus"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "id",
-                    "assignedVendorId",
-                    "vendorLeadStatus"
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Vendor is not active or the enquiry is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Enquiry or vendor not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
                   ],
                   "additionalProperties": false
                 }
@@ -40372,98 +40879,6 @@
                 },
                 "required": [
                   "vendorId"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/enquiries/{id}/vendor-response": {
-      "put": {
-        "summary": "Record vendor lead response (on behalf of vendor or direct)",
-        "tags": [
-          "Enquiries"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Vendor lead response recorded",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "status": {
-                      "type": "string"
-                    },
-                    "vendorLeadStatus": {
-                      "type": "string"
-                    },
-                    "vendorRespondedAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "status",
-                    "vendorLeadStatus",
-                    "vendorRespondedAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "decision": {
-                    "type": "string",
-                    "enum": [
-                      "accepted",
-                      "declined"
-                    ]
-                  },
-                  "note": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 2000
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "decision"
                 ],
                 "additionalProperties": false
               }
@@ -44073,12 +44488,19 @@
                                     "enum": [
                                       "new",
                                       "accepted",
+                                      "converted",
                                       "rejected",
-                                      "converted"
+                                      "taken",
+                                      "closed",
+                                      "cancelled",
+                                      "reassigned"
                                     ]
                                   },
                                   "customerName": {
-                                    "type": "string"
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   },
                                   "customerEmail": {
                                     "type": [
@@ -44314,6 +44736,27 @@
                                       "null"
                                     ]
                                   },
+                                  "cancelReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "canCancel": {
+                                    "type": "boolean"
+                                  },
+                                  "cancelUntil": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "cancelBlockedReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "createdAt": {
                                     "type": "string"
                                   }
@@ -44351,6 +44794,10 @@
                                   "responseDeadline",
                                   "respondedAt",
                                   "rejectionReason",
+                                  "cancelReason",
+                                  "canCancel",
+                                  "cancelUntil",
+                                  "cancelBlockedReason",
                                   "createdAt"
                                 ],
                                 "additionalProperties": false
@@ -44374,12 +44821,19 @@
                                     "enum": [
                                       "new",
                                       "accepted",
+                                      "converted",
                                       "rejected",
-                                      "converted"
+                                      "taken",
+                                      "closed",
+                                      "cancelled",
+                                      "reassigned"
                                     ]
                                   },
                                   "customerName": {
-                                    "type": "string"
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   },
                                   "customerEmail": {
                                     "type": [
@@ -44615,6 +45069,27 @@
                                       "null"
                                     ]
                                   },
+                                  "cancelReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "canCancel": {
+                                    "type": "boolean"
+                                  },
+                                  "cancelUntil": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "cancelBlockedReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "createdAt": {
                                     "type": "string"
                                   }
@@ -44652,6 +45127,10 @@
                                   "responseDeadline",
                                   "respondedAt",
                                   "rejectionReason",
+                                  "cancelReason",
+                                  "canCancel",
+                                  "cancelUntil",
+                                  "cancelBlockedReason",
                                   "createdAt"
                                 ],
                                 "additionalProperties": false
@@ -44675,12 +45154,19 @@
                                     "enum": [
                                       "new",
                                       "accepted",
+                                      "converted",
                                       "rejected",
-                                      "converted"
+                                      "taken",
+                                      "closed",
+                                      "cancelled",
+                                      "reassigned"
                                     ]
                                   },
                                   "customerName": {
-                                    "type": "string"
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   },
                                   "customerEmail": {
                                     "type": [
@@ -44916,6 +45402,27 @@
                                       "null"
                                     ]
                                   },
+                                  "cancelReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "canCancel": {
+                                    "type": "boolean"
+                                  },
+                                  "cancelUntil": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "cancelBlockedReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "createdAt": {
                                     "type": "string"
                                   }
@@ -44953,6 +45460,10 @@
                                   "responseDeadline",
                                   "respondedAt",
                                   "rejectionReason",
+                                  "cancelReason",
+                                  "canCancel",
+                                  "cancelUntil",
+                                  "cancelBlockedReason",
                                   "createdAt"
                                 ],
                                 "additionalProperties": false
@@ -44976,12 +45487,19 @@
                                     "enum": [
                                       "new",
                                       "accepted",
+                                      "converted",
                                       "rejected",
-                                      "converted"
+                                      "taken",
+                                      "closed",
+                                      "cancelled",
+                                      "reassigned"
                                     ]
                                   },
                                   "customerName": {
-                                    "type": "string"
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
                                   },
                                   "customerEmail": {
                                     "type": [
@@ -45217,6 +45735,27 @@
                                       "null"
                                     ]
                                   },
+                                  "cancelReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "canCancel": {
+                                    "type": "boolean"
+                                  },
+                                  "cancelUntil": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "cancelBlockedReason": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "createdAt": {
                                     "type": "string"
                                   }
@@ -45254,6 +45793,10 @@
                                   "responseDeadline",
                                   "respondedAt",
                                   "rejectionReason",
+                                  "cancelReason",
+                                  "canCancel",
+                                  "cancelUntil",
+                                  "cancelBlockedReason",
                                   "createdAt"
                                 ],
                                 "additionalProperties": false
@@ -45602,7 +46145,7 @@
     },
     "/vendor/leads": {
       "get": {
-        "summary": "List leads assigned to this vendor",
+        "summary": "List leads offered to this vendor; contact details are null until this vendor owns the lead",
         "tags": [
           "Vendor Portal"
         ],
@@ -45643,8 +46186,12 @@
               "enum": [
                 "new",
                 "accepted",
+                "converted",
                 "rejected",
-                "converted"
+                "taken",
+                "closed",
+                "cancelled",
+                "reassigned"
               ]
             }
           },
@@ -45684,12 +46231,19 @@
                             "enum": [
                               "new",
                               "accepted",
+                              "converted",
                               "rejected",
-                              "converted"
+                              "taken",
+                              "closed",
+                              "cancelled",
+                              "reassigned"
                             ]
                           },
                           "customerName": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "customerEmail": {
                             "type": [
@@ -45925,6 +46479,27 @@
                               "null"
                             ]
                           },
+                          "cancelReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "canCancel": {
+                            "type": "boolean"
+                          },
+                          "cancelUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cancelBlockedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           }
@@ -45962,6 +46537,10 @@
                           "responseDeadline",
                           "respondedAt",
                           "rejectionReason",
+                          "cancelReason",
+                          "canCancel",
+                          "cancelUntil",
+                          "cancelBlockedReason",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -46131,12 +46710,19 @@
                           "enum": [
                             "new",
                             "accepted",
+                            "converted",
                             "rejected",
-                            "converted"
+                            "taken",
+                            "closed",
+                            "cancelled",
+                            "reassigned"
                           ]
                         },
                         "customerName": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "customerEmail": {
                           "type": [
@@ -46372,6 +46958,27 @@
                             "null"
                           ]
                         },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "canCancel": {
+                          "type": "boolean"
+                        },
+                        "cancelUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelBlockedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -46446,6 +47053,10 @@
                         "responseDeadline",
                         "respondedAt",
                         "rejectionReason",
+                        "cancelReason",
+                        "canCancel",
+                        "cancelUntil",
+                        "cancelBlockedReason",
                         "createdAt",
                         "notes"
                       ],
@@ -46573,7 +47184,7 @@
     },
     "/vendor/leads/{id}/notes": {
       "post": {
-        "summary": "Add a vendor note to a lead",
+        "summary": "Add a vendor note to a lead this vendor owns",
         "tags": [
           "Vendor Portal"
         ],
@@ -46752,6 +47363,42 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Not allowed in the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -46779,7 +47426,7 @@
     },
     "/vendor/leads/{id}/response": {
       "put": {
-        "summary": "Accept or decline a new lead (vendor_admin, vendor_manager); a note of 5+ characters is required to decline",
+        "summary": "Accept or decline an open lead (vendor_admin, vendor_manager); the first partner to accept owns it, and a note of 5+ characters is required to decline",
         "tags": [
           "Vendor Portal"
         ],
@@ -46824,12 +47471,19 @@
                           "enum": [
                             "new",
                             "accepted",
+                            "converted",
                             "rejected",
-                            "converted"
+                            "taken",
+                            "closed",
+                            "cancelled",
+                            "reassigned"
                           ]
                         },
                         "customerName": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "customerEmail": {
                           "type": [
@@ -47065,6 +47719,27 @@
                             "null"
                           ]
                         },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "canCancel": {
+                          "type": "boolean"
+                        },
+                        "cancelUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelBlockedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -47139,6 +47814,10 @@
                         "responseDeadline",
                         "respondedAt",
                         "rejectionReason",
+                        "cancelReason",
+                        "canCancel",
+                        "cancelUntil",
+                        "cancelBlockedReason",
                         "createdAt",
                         "notes"
                       ],
@@ -47326,6 +48005,582 @@
                 },
                 "required": [
                   "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/leads/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a trip this vendor owns, before the cancellation cut-off (vendor_admin, vendor_manager); the lead reopens to other destination vendors",
+        "tags": [
+          "Vendor Portal"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated lead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "new",
+                            "accepted",
+                            "converted",
+                            "rejected",
+                            "taken",
+                            "closed",
+                            "cancelled",
+                            "reassigned"
+                          ]
+                        },
+                        "customerName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "customerEmail": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "customerPhone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phoneCountryCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "originCity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destination": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "packageTitle": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "packageCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "travelDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "returnDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "travellers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "adults": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "children": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "budgetPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "vendorPayoutPaise": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hotelCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mealPlan": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pickupPoint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "website",
+                            "callback",
+                            "phone",
+                            "other"
+                          ]
+                        },
+                        "assignedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "responseDeadline": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "respondedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "rejectionReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "canCancel": {
+                          "type": "boolean"
+                        },
+                        "cancelUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cancelBlockedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "notes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "authorName": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "operations",
+                                  "vendor"
+                                ]
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "authorName",
+                              "role",
+                              "body",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "status",
+                        "customerName",
+                        "customerEmail",
+                        "customerPhone",
+                        "phoneCountryCode",
+                        "originCity",
+                        "destination",
+                        "packageTitle",
+                        "packageCategory",
+                        "travelDate",
+                        "returnDate",
+                        "travellers",
+                        "adults",
+                        "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
+                        "budgetPaise",
+                        "vendorPayoutPaise",
+                        "message",
+                        "hotelCategory",
+                        "mealPlan",
+                        "pickupPoint",
+                        "source",
+                        "assignedAt",
+                        "responseDeadline",
+                        "respondedAt",
+                        "rejectionReason",
+                        "cancelReason",
+                        "canCancel",
+                        "cancelUntil",
+                        "cancelBlockedReason",
+                        "createdAt",
+                        "notes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or membership does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found for this vendor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not allowed in the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
                 ],
                 "additionalProperties": false
               }

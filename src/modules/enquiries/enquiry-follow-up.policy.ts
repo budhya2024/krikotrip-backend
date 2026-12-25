@@ -76,6 +76,9 @@ export const assertFollowUpTokenMatches = (tokenEnquiryId: string, enquiryId: st
   if (tokenEnquiryId !== enquiryId) throw followUpForbidden()
 }
 
+export const completesBookingForm = (changes: EnquiryFollowUpChanges): boolean =>
+  changes.durationPreference !== undefined && changes.travelMode !== undefined && changes.itineraryStyle !== undefined
+
 export const assertFollowUpOpen = (status: EnquiryStatus): void => {
   if (!FOLLOW_UP_OPEN_STATUSES.includes(status)) {
     throw new AppError('CONFLICT', `This ${status} enquiry can no longer be updated`)

@@ -87,7 +87,7 @@ export const addOperationsNote = async (
       body: input.body,
       visibleToVendor: input.visibleToVendor,
     })
-    if (input.visibleToVendor && enquiry.assignedVendorId && enquiry.vendorLeadStatus !== 'unassigned') {
+    if (input.visibleToVendor && enquiry.assignedVendorId && enquiry.vendorLeadStatus === 'accepted') {
       await notifyVendor(tx, {
         vendorId: enquiry.assignedVendorId,
         category: 'lead',

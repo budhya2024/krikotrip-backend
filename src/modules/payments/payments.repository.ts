@@ -66,6 +66,15 @@ export const loadPlanItemsFor = async (enquiryIds: readonly string[]) => {
   return grouped
 }
 
+export const moveVendorPlanItemsToAgency = async (tx: DbTransaction, enquiryId: string): Promise<number> => {
+  const moved = await tx
+    .update(enquiryPaymentPlanItems)
+    .set({ collector: 'agency' })
+    .where(and(eq(enquiryPaymentPlanItems.enquiryId, enquiryId), eq(enquiryPaymentPlanItems.collector, 'vendor')))
+    .returning({ id: enquiryPaymentPlanItems.id })
+  return moved.length
+}
+
 export const refreshPaymentCache = async (tx: DbTransaction, enquiryId: string, finalPricePaise: number | null) => {
   const totals = await loadEnquiryTotals(tx, enquiryId)
   await tx

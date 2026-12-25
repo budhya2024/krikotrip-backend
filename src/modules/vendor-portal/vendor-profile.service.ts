@@ -14,10 +14,10 @@ import {
 } from './vendor-portal.policy'
 import {
   bookingScope,
+  countVendorLeads,
   findPortalMember,
   findPortalVendor,
-  leadScope,
-  responseTimeWindowCondition,
+  loadOfferResponseTimes,
   tourStatusCondition,
 } from './vendor-portal.repository'
 import type { PortalActor, PortalAuditContext } from './vendor-portal.types'
@@ -40,19 +40,16 @@ const countEnquiries = async (where: SQL | undefined) => {
 
 const loadResponseMinutes = async (vendorId: string, now: Date) => {
   const since = new Date(now.getTime() - RESPONSE_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000)
-  const rows = await db
-    .select({ assignedAt: enquiries.vendorAssignedAt, respondedAt: enquiries.vendorRespondedAt })
-    .from(enquiries)
-    .where(responseTimeWindowCondition(vendorId, since))
+  const rows = await loadOfferResponseTimes(vendorId, since)
   return averageResponseMinutes(
-    rows.flatMap((row) => (row.assignedAt && row.respondedAt ? [{ assignedAt: row.assignedAt, respondedAt: row.respondedAt }] : [])),
+    rows.flatMap((row) => (row.respondedAt ? [{ assignedAt: row.assignedAt, respondedAt: row.respondedAt }] : [])),
   )
 }
 
 const buildVendorProfile = async (vendor: Vendor) => {
   const [territoriesMap, assignedLeads, activeBookings, completedTours, averageResponse] = await Promise.all([
     buildVendorTerritoriesMap([vendor.id]),
-    countEnquiries(leadScope(vendor.id)),
+    countVendorLeads(vendor.id),
     countEnquiries(and(bookingScope(vendor.id), eq(enquiries.status, 'confirmed'))),
     countEnquiries(and(bookingScope(vendor.id), tourStatusCondition('completed'))),
     loadResponseMinutes(vendor.id, new Date()),

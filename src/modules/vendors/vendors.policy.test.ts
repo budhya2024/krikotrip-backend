@@ -10,8 +10,6 @@ import {
   formatRegistrationId,
   formatVendorCode,
   getAllowedVendorTransitions,
-  resolveVendorLeadAssignment,
-  resolveVendorLeadResponse,
 } from './vendors.policy'
 
 describe('vendors.policy', () => {
@@ -91,95 +89,6 @@ describe('vendors.policy', () => {
       expect(() => assertValidTourRating(0)).toThrow(/between 1 and 5/)
       expect(() => assertValidTourRating(6)).toThrow(/between 1 and 5/)
       expect(() => assertValidTourRating(4.5)).toThrow(/between 1 and 5/)
-    })
-  })
-
-  describe('lead assignment and response', () => {
-    it('resolves vendor lead assignment', () => {
-      expect(resolveVendorLeadAssignment('v-123')).toEqual({
-        vendorLeadStatus: 'sent_to_vendor',
-        assignedVendorId: 'v-123',
-      })
-      expect(resolveVendorLeadAssignment(null)).toEqual({
-        vendorLeadStatus: 'unassigned',
-        assignedVendorId: null,
-      })
-    })
-
-    it('handles accepted vendor response for new enquiry', () => {
-      const result = resolveVendorLeadResponse({
-        currentEnquiryStatus: 'new',
-        currentVendorLeadStatus: 'sent_to_vendor',
-        decision: 'accepted',
-        assignedVendorId: 'v-123',
-      })
-      expect(result).toEqual({
-        nextEnquiryStatus: 'in_progress',
-        nextVendorLeadStatus: 'accepted',
-        statusChanged: true,
-      })
-    })
-
-    it('handles accepted vendor response for pending enquiry', () => {
-      const result = resolveVendorLeadResponse({
-        currentEnquiryStatus: 'pending',
-        currentVendorLeadStatus: 'sent_to_vendor',
-        decision: 'accepted',
-        assignedVendorId: 'v-123',
-      })
-      expect(result).toEqual({
-        nextEnquiryStatus: 'in_progress',
-        nextVendorLeadStatus: 'accepted',
-        statusChanged: true,
-      })
-    })
-
-    it('handles accepted vendor response for already in_progress enquiry', () => {
-      const result = resolveVendorLeadResponse({
-        currentEnquiryStatus: 'in_progress',
-        currentVendorLeadStatus: 'sent_to_vendor',
-        decision: 'accepted',
-        assignedVendorId: 'v-123',
-      })
-      expect(result).toEqual({
-        nextEnquiryStatus: 'in_progress',
-        nextVendorLeadStatus: 'accepted',
-        statusChanged: false,
-      })
-    })
-
-    it('handles declined vendor response', () => {
-      const result = resolveVendorLeadResponse({
-        currentEnquiryStatus: 'new',
-        currentVendorLeadStatus: 'sent_to_vendor',
-        decision: 'declined',
-        assignedVendorId: 'v-123',
-      })
-      expect(result).toEqual({
-        nextEnquiryStatus: 'new',
-        nextVendorLeadStatus: 'declined',
-        statusChanged: false,
-      })
-    })
-
-    it('rejects response when not assigned or invalid current state', () => {
-      expect(() =>
-        resolveVendorLeadResponse({
-          currentEnquiryStatus: 'new',
-          currentVendorLeadStatus: 'sent_to_vendor',
-          decision: 'accepted',
-          assignedVendorId: null,
-        }),
-      ).toThrow(/unassigned enquiry/)
-
-      expect(() =>
-        resolveVendorLeadResponse({
-          currentEnquiryStatus: 'new',
-          currentVendorLeadStatus: 'unassigned',
-          decision: 'accepted',
-          assignedVendorId: 'v-123',
-        }),
-      ).toThrow(/Cannot respond to lead/)
     })
   })
 

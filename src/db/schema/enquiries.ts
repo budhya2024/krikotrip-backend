@@ -15,6 +15,7 @@ import {
 import { createdAtColumn, idColumn, softDelete, timestamps } from './_columns'
 import { users } from './auth'
 import { destinations, tourPackages } from './catalog'
+import { vendors } from './vendors'
 
 export const enquirySourceEnum = pgEnum('enquiry_source', [
   'package_booking',
@@ -45,6 +46,15 @@ export const enquiryVendorLeadStatusEnum = pgEnum('enquiry_vendor_lead_status', 
   'sent_to_vendor',
   'accepted',
   'declined',
+])
+
+export const enquiryVendorOfferStatusEnum = pgEnum('enquiry_vendor_offer_status', [
+  'open',
+  'declined',
+  'accepted',
+  'closed',
+  'cancelled',
+  'removed',
 ])
 
 export const enquiryActorTypeEnum = pgEnum('enquiry_actor_type', [
@@ -177,6 +187,29 @@ export const enquiryStatusHistory = pgTable(
   ],
 )
 
+export const enquiryVendorOffers = pgTable(
+  'enquiry_vendor_offers',
+  {
+    id: idColumn(),
+    enquiryId: uuid('enquiry_id')
+      .notNull()
+      .references(() => enquiries.id, { onDelete: 'cascade' }),
+    vendorId: uuid('vendor_id')
+      .notNull()
+      .references(() => vendors.id, { onDelete: 'cascade' }),
+    status: enquiryVendorOfferStatusEnum('status').default('open').notNull(),
+    note: text('note'),
+    sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    respondedAt: timestamp('responded_at', { withTimezone: true, mode: 'date' }),
+    assignedByAdmin: boolean('assigned_by_admin').default(false).notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex('enquiry_vendor_offers_enquiry_vendor_idx').on(table.enquiryId, table.vendorId),
+    index('enquiry_vendor_offers_vendor_status_idx').on(table.vendorId, table.status),
+  ],
+)
+
 export const enquiryNoteAuthorRoleEnum = pgEnum('enquiry_note_author_role', [
   'operations',
   'vendor',
@@ -210,6 +243,9 @@ export type EnquirySource = (typeof enquirySourceEnum.enumValues)[number]
 export type EnquiryPaymentStatus = (typeof enquiryPaymentStatusEnum.enumValues)[number]
 export type EnquiryVendorLeadStatus = (typeof enquiryVendorLeadStatusEnum.enumValues)[number]
 export type EnquiryActorType = (typeof enquiryActorTypeEnum.enumValues)[number]
+export type EnquiryVendorOfferStatus = (typeof enquiryVendorOfferStatusEnum.enumValues)[number]
+export type EnquiryVendorOffer = typeof enquiryVendorOffers.$inferSelect
+export type InsertEnquiryVendorOffer = typeof enquiryVendorOffers.$inferInsert
 
 export type EnquiryNoteAuthorRole = (typeof enquiryNoteAuthorRoleEnum.enumValues)[number]
 export type EnquiryNote = typeof enquiryNotes.$inferSelect

@@ -14,7 +14,12 @@ import {
 describe('settings module (M5-B1)', () => {
   const { request } = createTestApp()
   const testSuffix = Date.now().toString(36)
-  let original: Pick<typeof systemSettings.$inferSelect, 'supportPhone' | 'agencyName' | 'address' | 'loyaltyConfig'> | undefined
+  let original:
+    | Pick<
+        typeof systemSettings.$inferSelect,
+        'supportPhone' | 'agencyName' | 'address' | 'loyaltyConfig' | 'vendorCancelCutoffDays'
+      >
+    | undefined
 
   beforeAll(async () => {
     await installTestJwks()
@@ -24,6 +29,7 @@ describe('settings module (M5-B1)', () => {
         agencyName: systemSettings.agencyName,
         address: systemSettings.address,
         loyaltyConfig: systemSettings.loyaltyConfig,
+        vendorCancelCutoffDays: systemSettings.vendorCancelCutoffDays,
       })
       .from(systemSettings)
       .where(eq(systemSettings.id, 1))
@@ -189,5 +195,23 @@ describe('settings module (M5-B1)', () => {
 
     const publicRes = await request.get('/api/v1/site/settings')
     expect(publicRes.body.data.loyaltyDisplay.earnPercent).toBe(2)
+  })
+
+  it('reads, updates and validates the vendor cancellation cut-off', async () => {
+    const adminAuth = await asAdmin()
+    const current = await request.get('/api/v1/admin/settings').set(adminAuth)
+    expect(current.status).toBe(200)
+    expect(Number.isInteger(current.body.data.vendorCancelCutoffDays)).toBe(true)
+
+    const updated = await request.put('/api/v1/admin/settings').set(adminAuth).send({ vendorCancelCutoffDays: 5 })
+    expect(updated.status).toBe(200)
+    expect(updated.body.data.vendorCancelCutoffDays).toBe(5)
+
+    for (const invalid of [-1, 31, 2.5, '3']) {
+      const res = await request.put('/api/v1/admin/settings').set(adminAuth).send({ vendorCancelCutoffDays: invalid })
+      expect(res.status).toBe(400)
+    }
+    const after = await request.get('/api/v1/admin/settings').set(adminAuth)
+    expect(after.body.data.vendorCancelCutoffDays).toBe(5)
   })
 })

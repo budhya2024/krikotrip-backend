@@ -50,12 +50,17 @@ export const systemSettings = pgTable(
       .notNull()
       .default({ autoApproveVerified: false }),
     vendorResponseHours: integer('vendor_response_hours').notNull().default(24),
+    vendorCancelCutoffDays: integer('vendor_cancel_cutoff_days').notNull().default(3),
     updatedByUserId: uuid('updated_by_user_id'),
     ...timestamps(),
   },
   (table) => [
     check('system_settings_single_row_check', sql`${table.id} = 1`),
     check('system_settings_vendor_response_hours_check', sql`${table.vendorResponseHours} > 0`),
+    check(
+      'system_settings_vendor_cancel_cutoff_days_check',
+      sql`${table.vendorCancelCutoffDays} BETWEEN 0 AND 30`,
+    ),
   ],
 )
 

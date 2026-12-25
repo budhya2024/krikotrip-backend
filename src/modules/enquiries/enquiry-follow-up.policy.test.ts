@@ -5,6 +5,7 @@ import {
   assertFollowUpOpen,
   assertFollowUpTokenMatches,
   buildFollowUpUpdates,
+  completesBookingForm,
   requireFollowUpEnquiryId,
   type FollowUpEnquirySnapshot,
 } from './enquiry-follow-up.policy'
@@ -116,5 +117,11 @@ describe('enquiry follow-up policy', () => {
     expect(
       errorCodeOf(() => buildFollowUpUpdates(newLead, { travellers: 3, adults: 2, children: 0, infants: 0, seniors: 0 })),
     ).toBe('BAD_REQUEST')
+  })
+
+  it('treats a follow-up with all three trip preferences as the finished booking form', () => {
+    expect(completesBookingForm({ durationPreference: '5_6_days', travelMode: 'train', itineraryStyle: 'easy' })).toBe(true)
+    expect(completesBookingForm({ durationPreference: '5_6_days', travelMode: 'train' })).toBe(false)
+    expect(completesBookingForm({ customerName: 'Asha', phone: '9876543210' })).toBe(false)
   })
 })
