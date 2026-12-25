@@ -59,7 +59,6 @@ export interface StatusSideEffects {
   shouldReleaseCoupon: boolean
   shouldCommitLoyalty: boolean
   shouldReleaseLoyalty: boolean
-  shouldEarnLoyalty: boolean
   requiresCancelReason: boolean
   setsConfirmedAt: boolean
   setsCompletedAt: boolean
@@ -75,7 +74,6 @@ export const resolveStatusSideEffects = (
     shouldReleaseCoupon: to === 'cancelled',
     shouldCommitLoyalty: to === 'confirmed',
     shouldReleaseLoyalty: to === 'cancelled',
-    shouldEarnLoyalty: to === 'completed',
     requiresCancelReason: to === 'cancelled',
     setsConfirmedAt: to === 'confirmed',
     setsCompletedAt: to === 'completed',

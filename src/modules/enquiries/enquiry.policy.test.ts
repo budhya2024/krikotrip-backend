@@ -74,13 +74,11 @@ describe('Enquiry State Machine & Pricing Policy (M13-B1)', () => {
     expect(effects.shouldCommitCoupon).toBe(true)
     expect(effects.shouldCommitLoyalty).toBe(true)
     expect(effects.setsConfirmedAt).toBe(true)
-    expect(effects.shouldEarnLoyalty).toBe(false)
     expect(effects.shouldReleaseCoupon).toBe(false)
   })
 
   it('resolves side effects for completed status', () => {
     const effects = resolveStatusSideEffects('confirmed', 'completed')
-    expect(effects.shouldEarnLoyalty).toBe(true)
     expect(effects.setsCompletedAt).toBe(true)
     expect(effects.shouldCommitCoupon).toBe(false)
     expect(effects.shouldReleaseLoyalty).toBe(false)

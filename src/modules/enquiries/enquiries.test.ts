@@ -305,7 +305,7 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(res.text).toContain('Reference,Source,Customer Name')
   }, 30000)
 
-  it('executes full admin enquiry workflow: pricing, details, payment, status transition, and loyalty earn', async () => {
+  it('executes full admin enquiry workflow: pricing, details, payment, status transition, and no loyalty earn on completion', async () => {
     const adminAuth = await asAdmin()
     const enquiryId = createdEnquiryIds[1]
 
@@ -382,6 +382,12 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(completedRes.status).toBe(200)
     expect(completedRes.body.data.status).toBe('completed')
     expect(completedRes.body.data.completedAt).toBeDefined()
+
+    const earnEntries = await db
+      .select({ id: loyaltyLedger.id })
+      .from(loyaltyLedger)
+      .where(and(eq(loyaltyLedger.enquiryId, enquiryId ?? ''), eq(loyaltyLedger.entryType, 'earn')))
+    expect(earnEntries).toHaveLength(0)
   }, 60000)
 
   it('rejects cancellation without cancellation reason', async () => {
@@ -567,20 +573,15 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(vendorRes.status).toBe(400)
   }, 60000)
 
-  it('shows the real coupon code and earned points in customer bookings', async () => {
+  it('shows the real coupon code and no earned points in customer bookings', async () => {
     const customerAuth = await asCustomer({ userId: testCustomerUserId })
     const completedId = createdEnquiryIds[1] ?? ''
-    const [earned] = await db
-      .select({ points: loyaltyLedger.points })
-      .from(loyaltyLedger)
-      .where(and(eq(loyaltyLedger.enquiryId, completedId), eq(loyaltyLedger.entryType, 'earn')))
 
     const listRes = await request.get('/api/v1/me/bookings?limit=50').set(customerAuth)
     expect(listRes.status).toBe(200)
     const completed = listRes.body.data.find((booking: { id: string }) => booking.id === completedId)
     expect(completed.appliedCoupon.code).toBe(testCouponCode)
-    expect(completed.pointsEarned).toBe(earned?.points ?? 0)
-    expect(completed.pointsEarned).toBeGreaterThan(0)
+    expect(completed.pointsEarned).toBe(0)
 
     const badPageRes = await request.get('/api/v1/me/bookings?page=abc').set(customerAuth)
     expect(badPageRes.status).toBe(400)

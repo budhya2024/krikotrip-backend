@@ -35,10 +35,7 @@ import {
 import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
 import { evaluateCouponDiscount } from '@/modules/coupons/coupon.policy'
-import {
-  calculateEarnPoints,
-  resolveLoyaltyConfig,
-} from '@/modules/loyalty/loyalty.policy'
+import { resolveLoyaltyConfig } from '@/modules/loyalty/loyalty.policy'
 import { recordLoyaltyTransaction } from '@/modules/loyalty/loyalty.service'
 import { enqueueEmail } from '@/modules/notifications/email-outbox.service'
 import { notify } from '@/modules/notifications/notifications.service'
@@ -1096,29 +1093,6 @@ export const applyEnquiryStatusTransition = async (
       note: `Committed on booking confirmation ${existing.reference}`,
       createdByUserId: actor.userId,
     })
-  }
-
-  if (effects.shouldEarnLoyalty && existing.customerUserId) {
-    const [settingsRow] = await tx
-      .select({ loyaltyConfig: systemSettings.loyaltyConfig })
-      .from(systemSettings)
-      .where(eq(systemSettings.id, 1))
-      .limit(1)
-
-    const loyaltyConfig = resolveLoyaltyConfig(settingsRow?.loyaltyConfig)
-    const orderAmountPaise = existing.finalPricePaise ?? existing.estimatePaise ?? 0
-    const earnPoints = calculateEarnPoints(orderAmountPaise, loyaltyConfig)
-
-    if (earnPoints > 0) {
-      await recordLoyaltyTransaction(tx, {
-        customerUserId: existing.customerUserId,
-        enquiryId: id,
-        entryType: 'earn',
-        points: earnPoints,
-        note: `Earned points from completed tour ${existing.reference}`,
-        createdByUserId: actor.userId,
-      })
-    }
   }
 
   if (effects.setsConfirmedAt && existing.customerEmail) {

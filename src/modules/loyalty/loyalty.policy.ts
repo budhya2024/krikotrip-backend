@@ -98,19 +98,6 @@ export const calculateTier = (
   return 'silver_explorer'
 }
 
-export const calculateEarnPoints = (
-  finalAmountPaise: number,
-  config: LoyaltyConfig = defaultLoyaltyConfig,
-): number => {
-  if (finalAmountPaise <= 0 || config.earnPercent <= 0) {
-    return 0
-  }
-  const rawPoints = Math.floor(
-    (finalAmountPaise * config.earnPercent) / 100 / config.pointValuePaise,
-  )
-  return Math.max(0, rawPoints)
-}
-
 export const applyLedgerEffect = (
   currentBalance: number,
   currentLifetime: number,

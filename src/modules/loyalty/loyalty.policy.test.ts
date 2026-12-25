@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
   applyLedgerEffect,
-  calculateEarnPoints,
   calculateTier,
   resolveLoyaltyConfig,
 } from './loyalty.policy'
@@ -24,17 +23,6 @@ describe('Loyalty Policy (M12-B1)', () => {
     expect(calculateTier(4999)).toBe('gold_explorer')
     expect(calculateTier(5000)).toBe('platinum_elite')
     expect(calculateTier(15000)).toBe('platinum_elite')
-  })
-
-  it('calculates earn points as 1% of final order value converted to points', () => {
-    const points1 = calculateEarnPoints(100000)
-    expect(points1).toBe(10)
-
-    const points2 = calculateEarnPoints(2500000)
-    expect(points2).toBe(250)
-
-    const zeroPoints = calculateEarnPoints(0)
-    expect(zeroPoints).toBe(0)
   })
 
   it('applies reserve effect reducing balance, throwing when insufficient balance', () => {
