@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, count, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   adminNotifications,
@@ -7,6 +7,7 @@ import {
   coupons,
   customerProfiles,
   destinations,
+  emailOutbox,
   enquiries,
   loyaltyLedger,
   tourPackages,
@@ -583,6 +584,111 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
 
     const badPageRes = await request.get('/api/v1/me/bookings?page=abc').set(customerAuth)
     expect(badPageRes.status).toBe(400)
+  }, 30000)
+
+  const createGuestLead = async (email: string) => {
+    const res = await request
+      .post('/api/v1/enquiries')
+      .set(asGuest())
+      .set('Idempotency-Key', `enquiry-lead-${email}`)
+      .send({
+        packageSlug: testPackageSlug,
+        travellers: 2,
+        travelDate: daysFromToday(45),
+        customerName: 'Lead Traveler',
+        customerEmail: email,
+        phoneCountryCode: '+91',
+        phone: uniquePhone(),
+        pagePath: `/tour-packages/${testPackageSlug}`,
+        redeemLoyaltyPoints: false,
+      })
+    expect(res.status).toBe(201)
+    expect(typeof res.body.data.followUpToken).toBe('string')
+    createdEnquiryIds.push(res.body.data.id)
+    return {
+      id: String(res.body.data.id),
+      reference: String(res.body.data.reference),
+      token: String(res.body.data.followUpToken),
+    }
+  }
+
+  const followUp = (reference: string, body: Record<string, unknown>) =>
+    request.patch(`/api/v1/enquiries/${reference}`).set(asGuest()).send(body)
+
+  const emailOutboxCount = async () => Number((await db.select({ total: count() }).from(emailOutbox))[0]?.total ?? 0)
+
+  it('adds trip details and contact changes to the same lead through its follow-up token without emailing', async () => {
+    const lead = await createGuestLead(`lead.${Date.now()}@example.com`)
+    expect(lead.token.split('.')).toHaveLength(3)
+
+    const emailsBefore = await emailOutboxCount()
+    const preferences = 'Trip preferences\nDuration: 5-6 Days\nItinerary style: Easy'
+
+    const detailsRes = await followUp(lead.reference, { followUpToken: lead.token, travellers: 3, message: preferences })
+    expect(detailsRes.status).toBe(200)
+    expect(detailsRes.body.data).toEqual({ reference: lead.reference })
+
+    const changedEmail = `lead.changed.${Date.now()}@example.com`
+    const contactRes = await followUp(lead.reference, {
+      followUpToken: lead.token,
+      customerName: 'Lead Traveler Updated',
+      customerEmail: changedEmail.toUpperCase(),
+      phoneCountryCode: '+91',
+      phone: '9876501234',
+    })
+    expect(contactRes.status).toBe(200)
+
+    const [stored] = await db.select().from(enquiries).where(eq(enquiries.id, lead.id))
+    expect(stored?.message).toBe(preferences)
+    expect(stored?.travellers).toBe(3)
+    expect(stored?.estimatePaise).toBe(6000000)
+    expect(stored?.finalPricePaise).toBe(6000000)
+    expect(stored?.customerName).toBe('Lead Traveler Updated')
+    expect(stored?.customerEmail).toBe(changedEmail)
+    expect(stored?.phone).toBe('9876501234')
+
+    expect(await emailOutboxCount()).toBe(emailsBefore)
+    const leadNotifications = await db
+      .select({ total: count() })
+      .from(adminNotifications)
+      .where(eq(adminNotifications.entityId, lead.id))
+    expect(leadNotifications[0]?.total).toBe(1)
+  }, 30000)
+
+  it('refuses follow-up updates with a bad token or a token from another enquiry', async () => {
+    const lead = await createGuestLead(`lead.guarded.${Date.now()}@example.com`)
+    const otherLead = await createGuestLead(`lead.other.${Date.now()}@example.com`)
+
+    const badTokenRes = await followUp(lead.reference, { followUpToken: 'not-a-real-token', message: 'Hello' })
+    expect(badTokenRes.status).toBe(403)
+    expect(badTokenRes.body.error.message).toBe('This enquiry can no longer be updated')
+
+    const otherTokenRes = await followUp(lead.reference, {
+      followUpToken: otherLead.token,
+      customerEmail: `lead.hijack.${Date.now()}@example.com`,
+    })
+    expect(otherTokenRes.status).toBe(403)
+
+    const [stored] = await db.select().from(enquiries).where(eq(enquiries.id, lead.id))
+    expect(stored?.message).toBeNull()
+  }, 30000)
+
+  it('refuses follow-up updates on a cancelled enquiry and an unknown reference', async () => {
+    const lead = await createGuestLead(`lead.cancelled.${Date.now()}@example.com`)
+    const cancelRes = await request
+      .patch(`/api/v1/admin/enquiries/${lead.id}/status`)
+      .set(await asAdmin())
+      .send({ status: 'cancelled', cancelReason: 'Customer booked elsewhere' })
+    expect(cancelRes.status).toBe(200)
+
+    const cancelledRes = await followUp(lead.reference, { followUpToken: lead.token, travellers: 4 })
+    expect(cancelledRes.status).toBe(409)
+
+    const unknownRes = await followUp('KT-0000-999999', {
+      followUpToken: lead.token,
+      customerEmail: `lead.unknown.${Date.now()}@example.com`,
+    })
+    expect(unknownRes.status).toBe(404)
   }, 30000)
 
   it('links guest enquiries to a verified customer with the same email', async () => {

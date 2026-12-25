@@ -61,19 +61,42 @@ export const enquiryPaymentStatusSchema = z.enum([
   'refunded',
 ])
 
+const enquiryTravellersSchema = z.coerce.number().int().min(1).max(50)
+
+const enquiryTravelDateSchema = upcomingDateSchema.optional().nullable()
+
+const enquiryMessageSchema = z.string().trim().max(2000).optional().nullable()
+
 export const createEnquiryBodySchema = z
   .object({
     packageSlug: z.string().trim().min(1).max(200),
-    travellers: z.coerce.number().int().min(1).max(50).default(1),
-    travelDate: upcomingDateSchema.optional().nullable(),
+    travellers: enquiryTravellersSchema.default(1),
+    travelDate: enquiryTravelDateSchema,
     customerName: personNameSchema,
     customerEmail: optionalEmailSchema,
     phoneCountryCode: phoneCountryCodeSchema.default('+91'),
     phone: phoneNumberSchema,
-    message: z.string().trim().max(2000).optional().nullable(),
+    message: enquiryMessageSchema,
     pagePath: pagePathSchema,
     couponCode: z.string().trim().max(50).optional().nullable(),
     redeemLoyaltyPoints: z.boolean().optional().default(false),
+  })
+  .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
+
+export const enquiryReferenceParamsSchema = z.object({
+  reference: z.string().trim().min(1).max(50),
+})
+
+export const updateEnquiryFollowUpBodySchema = z
+  .object({
+    followUpToken: z.string().trim().min(1).max(2000),
+    customerName: personNameSchema.optional(),
+    customerEmail: optionalEmailSchema,
+    phoneCountryCode: phoneCountryCodeSchema.optional(),
+    phone: phoneNumberSchema.optional(),
+    travelDate: enquiryTravelDateSchema,
+    travellers: enquiryTravellersSchema.optional(),
+    message: enquiryMessageSchema,
   })
   .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
@@ -171,6 +194,13 @@ export const enquiryCreatedResponseSchema = z.object({
     loyaltyDiscountPaise: z.number(),
     finalPricePaise: z.number().nullable(),
     message: z.string(),
+    followUpToken: z.string(),
+  }),
+})
+
+export const enquiryFollowUpUpdatedResponseSchema = z.object({
+  data: z.object({
+    reference: z.string(),
   }),
 })
 
@@ -357,6 +387,39 @@ registerRoute({
     },
     404: {
       description: 'Package not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'patch',
+  path: '/enquiries/{reference}',
+  summary: 'Add details to an enquiry just submitted, using the follow-up token returned when it was created',
+  tags: ['Enquiries'],
+  request: {
+    params: enquiryReferenceParamsSchema,
+    body: updateEnquiryFollowUpBodySchema,
+  },
+  responses: {
+    200: {
+      description: 'Enquiry updated',
+      schema: enquiryFollowUpUpdatedResponseSchema,
+    },
+    400: {
+      description: 'Validation error',
+      schema: errorEnvelopeSchema,
+    },
+    403: {
+      description: 'Follow-up token is invalid, expired or issued for another enquiry',
+      schema: errorEnvelopeSchema,
+    },
+    404: {
+      description: 'Enquiry not found',
+      schema: errorEnvelopeSchema,
+    },
+    409: {
+      description: 'Enquiry is confirmed, completed or cancelled',
       schema: errorEnvelopeSchema,
     },
   },

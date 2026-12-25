@@ -2,7 +2,7 @@ import { Router, type Request } from 'express'
 import { authenticate, getPrincipal } from '@/middleware/authenticate'
 import { requireSuperAdmin, requireVerifiedCustomer } from '@/middleware/guards'
 import { idempotent } from '@/middleware/idempotency'
-import { createPublicFormRateLimiter } from '@/middleware/rate-limit'
+import { createPublicFormRateLimiter, enquiryFollowUpRateLimiter } from '@/middleware/rate-limit'
 import { sendData } from '@/shared/http'
 import { hashIp } from '@/shared/ip'
 import {
@@ -11,7 +11,9 @@ import {
   createEnquiryBodySchema,
   createEnquiryNoteBodySchema,
   customerBookingsQuerySchema,
+  enquiryReferenceParamsSchema,
   listAdminEnquiriesQuerySchema,
+  updateEnquiryFollowUpBodySchema,
   updateEnquiryPricingBodySchema,
   updateEnquiryStatusBodySchema,
   updateEnquiryTripDetailsBodySchema,
@@ -38,6 +40,7 @@ import {
   updateAdminEnquiryPricing,
   updateAdminEnquiryStatus,
   updateAdminEnquiryTripDetails,
+  updatePublicEnquiry,
 } from './enquiries.service'
 import { addOperationsNote, listAdminEnquiryNotes } from './enquiry-notes.service'
 import { getCustomerBookingVoucher } from './voucher/voucher.service'
@@ -67,6 +70,21 @@ publicEnquiriesRouter.post('/', enquiryRateLimiter, idempotent('enquiry'), async
       buildAuditContext(req),
     )
     res.status(201).json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+publicEnquiriesRouter.patch('/:reference', enquiryFollowUpRateLimiter, async (req, res, next) => {
+  try {
+    const { reference } = enquiryReferenceParamsSchema.parse(req.params)
+    const input = updateEnquiryFollowUpBodySchema.parse(req.body)
+    const result = await updatePublicEnquiry(
+      reference,
+      { ...input, customerUserId: req.principal?.userId ?? null },
+      buildAuditContext(req),
+    )
+    res.json({ data: result })
   } catch (err) {
     next(err)
   }

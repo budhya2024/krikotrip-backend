@@ -75,6 +75,12 @@ export const createPublicFormRateLimiter = () =>
     keyGenerator: (req) => `${req.ip ?? 'unknown'}:${publicFormTarget(req.body)}`,
   })
 
+export const enquiryFollowUpRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${String(req.params.reference ?? 'unknown')}`,
+})
+
 export const couponValidateRateLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
   limit: 20,

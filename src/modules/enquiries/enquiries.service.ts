@@ -51,6 +51,13 @@ import { assertFinalPriceCoversReceived } from '@/modules/payments/payments.poli
 import { refreshPaymentCache } from '@/modules/payments/payments.repository'
 import { customerOwnedBooking } from './enquiries.repository'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
+import { signEnquiryFollowUpToken, verifyEnquiryFollowUpToken } from './enquiry-follow-up-token'
+import {
+  assertFollowUpOpen,
+  assertFollowUpTokenMatches,
+  buildFollowUpUpdates,
+  type EnquiryFollowUpChanges,
+} from './enquiry-follow-up.policy'
 import { formatEnquiryReference } from '@/shared/ids'
 import {
   assertPricingAllowed,
@@ -348,7 +355,59 @@ export const createPublicEnquiry = async (
       loyaltyDiscountPaise: created.loyaltyDiscountPaise,
       finalPricePaise: created.finalPricePaise,
       message: `Enquiry ${created.reference} received. Our travel expert will call you shortly.`,
+      followUpToken: await signEnquiryFollowUpToken(created.id),
     }
+  })
+}
+
+export interface UpdatePublicEnquiryInput extends EnquiryFollowUpChanges {
+  followUpToken: string
+  customerUserId?: string | null | undefined
+}
+
+export const updatePublicEnquiry = async (
+  reference: string,
+  input: UpdatePublicEnquiryInput,
+  auditContext?: AuditContext,
+) => {
+  const { followUpToken, customerUserId, ...changes } = input
+  const tokenEnquiryId = await verifyEnquiryFollowUpToken(followUpToken)
+
+  return await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(enquiries)
+      .where(and(eq(enquiries.reference, reference), isNull(enquiries.deletedAt)))
+      .limit(1)
+      .for('update')
+
+    if (!existing) {
+      throw new AppError('NOT_FOUND', 'Enquiry not found')
+    }
+
+    assertFollowUpTokenMatches(tokenEnquiryId, existing.id)
+    assertFollowUpOpen(existing.status)
+
+    const updates = buildFollowUpUpdates(existing, changes)
+    await tx
+      .update(enquiries)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(enquiries.id, existing.id))
+    if (updates.finalPricePaise !== undefined) {
+      await refreshPaymentCache(tx, existing.id, updates.finalPricePaise)
+    }
+
+    await auditLog(tx, {
+      actorUserId: customerUserId ?? null,
+      actorType: customerUserId ? 'customer' : 'system',
+      action: 'enquiry.follow_up_update',
+      entityType: 'enquiry',
+      entityId: existing.id,
+      changes: { fields: Object.keys(updates) },
+      ...auditContextFields(auditContext),
+    })
+
+    return { reference: existing.reference }
   })
 }
 
