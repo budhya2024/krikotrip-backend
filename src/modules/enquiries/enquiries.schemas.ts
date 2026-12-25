@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { customerPaymentsSchema } from '@/modules/payments/payments.contract'
+import { customerPaymentsSchema, paymentMethodSchema } from '@/modules/payments/payments.contract'
 import { errorEnvelopeSchema, registerRoute } from '@/shared/openapi'
 import {
   indianMobileIssue,
@@ -190,6 +190,12 @@ export const customerBookingItemSchema = z.object({
   destination: z.string(),
   duration: z.string(),
   dates: z.string(),
+  travelDate: z.string().nullable(),
+  packageDays: z.number().int().nullable(),
+  packageNights: z.number().int().nullable(),
+  travellerCount: z.number().int(),
+  adults: z.number().int().nullable(),
+  children: z.number().int().nullable(),
   status: z.enum(['Confirmed', 'Completed', 'Cancelled', 'Pending', 'In Progress', 'New']),
   rawStatus: enquiryStatusSchema,
   amount: z.number(),
@@ -203,6 +209,7 @@ export const customerBookingItemSchema = z.object({
   pickupPoint: z.string().optional(),
   inclusions: z.array(z.string()).optional(),
   paymentStatus: enquiryPaymentStatusSchema,
+  paymentMethods: z.array(paymentMethodSchema),
   appliedCoupon: z
     .object({
       code: z.string(),
@@ -403,6 +410,37 @@ registerRoute({
     },
     404: {
       description: 'Booking not found',
+      schema: errorEnvelopeSchema,
+    },
+  },
+})
+
+registerRoute({
+  method: 'get',
+  path: '/me/bookings/{reference}/voucher',
+  summary: 'Download the booking voucher PDF for a confirmed or completed booking',
+  tags: ['Customer Bookings'],
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ reference: z.string() }) },
+  responses: {
+    200: {
+      description: 'Booking voucher PDF, sent as an attachment named krikotrip-voucher-<reference>.pdf',
+      binaryMediaType: 'application/pdf',
+    },
+    401: {
+      description: 'Unauthorized',
+      schema: errorEnvelopeSchema,
+    },
+    403: {
+      description: 'Email verification required or account suspended',
+      schema: errorEnvelopeSchema,
+    },
+    404: {
+      description: 'Booking not found',
+      schema: errorEnvelopeSchema,
+    },
+    409: {
+      description: 'Voucher not available until the booking is confirmed',
       schema: errorEnvelopeSchema,
     },
   },

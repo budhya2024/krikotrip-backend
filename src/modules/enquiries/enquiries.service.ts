@@ -21,6 +21,7 @@ import {
   customerProfiles,
   destinations,
   enquiries,
+  enquiryPayments,
   enquiryStatusHistory,
   loyaltyLedger,
   mediaAssets,
@@ -29,6 +30,7 @@ import {
   type Enquiry,
   type EnquiryStatus,
   type InsertEnquiry,
+  type PaymentMethod,
 } from '@/db/schema'
 import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
@@ -47,6 +49,7 @@ import { requireRow } from '@/shared/rows'
 import { getCustomerPayments } from '@/modules/payments/payments.service'
 import { assertFinalPriceCoversReceived } from '@/modules/payments/payments.policy'
 import { refreshPaymentCache } from '@/modules/payments/payments.repository'
+import { customerOwnedBooking } from './enquiries.repository'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
 import { formatEnquiryReference } from '@/shared/ids'
 import {
@@ -519,16 +522,25 @@ const couponCodeSql = sql<string | null>`(
   limit 1
 )`
 
+const paymentMethodsSql = sql<PaymentMethod[]>`coalesce((
+  select array_agg(distinct ${enquiryPayments.method}::text) from ${enquiryPayments}
+  where ${enquiryPayments.enquiryId} = ${enquiries.id}
+    and ${enquiryPayments.kind} = 'payment'
+    and ${enquiryPayments.status} = 'confirmed'
+), '{}'::text[])`
+
 const customerBookingQuery = () =>
   db
     .select({
       enquiry: enquiries,
       destinationName: destinations.name,
       packageDays: tourPackages.days,
+      packageNights: tourPackages.nights,
       coverObjectKey: bookingCoverMedia.objectKey,
       coverExternalUrl: bookingCoverMedia.externalUrl,
       pointsEarned: pointsEarnedSql,
       couponCode: couponCodeSql,
+      paymentMethods: paymentMethodsSql,
     })
     .from(enquiries)
     .leftJoin(destinations, eq(enquiries.destinationId, destinations.id))
@@ -547,6 +559,12 @@ const toCustomerBooking = (row: CustomerBookingRow) => {
     destination: row.destinationName || 'India Tour',
     duration: row.packageDays ? `${row.packageDays} Days` : 'Custom Days',
     dates: e.travelDate || 'Flexible Dates',
+    travelDate: e.travelDate,
+    packageDays: row.packageDays,
+    packageNights: row.packageNights,
+    travellerCount: e.travellers,
+    adults: e.adults,
+    children: e.children,
     status: customerBookingStatusLabels[e.status],
     rawStatus: e.status,
     amount: (e.finalPricePaise ?? e.estimatePaise ?? 0) / 100,
@@ -560,6 +578,7 @@ const toCustomerBooking = (row: CustomerBookingRow) => {
     pickupPoint: e.pickupPoint || undefined,
     inclusions: e.inclusionsSnapshot || undefined,
     paymentStatus: e.paymentStatus,
+    paymentMethods: row.paymentMethods,
     appliedCoupon:
       e.couponDiscountPaise > 0 && row.couponCode
         ? { code: row.couponCode, discountAmount: e.couponDiscountPaise / 100 }
@@ -618,15 +637,7 @@ export const getCustomerBookingDetail = async (
 ) => {
   await linkGuestEnquiries(customerUserId, verifiedEmail)
 
-  const [row] = await customerBookingQuery()
-    .where(
-      and(
-        eq(enquiries.reference, reference),
-        eq(enquiries.customerUserId, customerUserId),
-        isNull(enquiries.deletedAt),
-      ),
-    )
-    .limit(1)
+  const [row] = await customerBookingQuery().where(customerOwnedBooking(reference, customerUserId)).limit(1)
 
   if (!row) {
     throw new AppError('NOT_FOUND', 'Booking not found')

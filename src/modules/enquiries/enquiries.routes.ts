@@ -40,6 +40,7 @@ import {
   updateAdminEnquiryTripDetails,
 } from './enquiries.service'
 import { addOperationsNote, listAdminEnquiryNotes } from './enquiry-notes.service'
+import { getCustomerBookingVoucher } from './voucher/voucher.service'
 
 const buildAuditContext = (req: Request) => ({
   ip: req.ip || req.socket.remoteAddress || undefined,
@@ -112,6 +113,22 @@ customerBookingsRouter.get('/:reference', async (req, res, next) => {
       req.account?.email ?? null,
     )
     res.json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+})
+
+customerBookingsRouter.get('/:reference/voucher', async (req, res, next) => {
+  try {
+    const voucher = await getCustomerBookingVoucher(
+      req.params.reference,
+      getPrincipal(req).userId,
+      req.account?.email ?? null,
+    )
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `attachment; filename="${voucher.fileName}"`)
+    res.setHeader('Cache-Control', 'private, no-store')
+    res.send(Buffer.from(voucher.content))
   } catch (err) {
     next(err)
   }

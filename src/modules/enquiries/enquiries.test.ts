@@ -270,6 +270,10 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(booking.reference).toBeDefined()
     expect(booking.packageTitle).toBe('Enquiry Test Kashmir Tour')
     expect(booking.amount).toBe(16000)
+    expect(booking.packageDays).toBe(5)
+    expect(booking.packageNights).toBe(4)
+    expect(booking.travellerCount).toBeGreaterThan(0)
+    expect(booking.paymentMethods).toEqual([])
 
     const detailRes = await request
       .get(`/api/v1/me/bookings/${booking.reference}`)

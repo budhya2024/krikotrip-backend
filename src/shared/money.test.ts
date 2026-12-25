@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { clampPaise, formatInr, paiseSchema, paiseToRupees, percentOfPaise, rupeesToPaise } from '@/shared/money'
+import { clampPaise, formatInr, formatInrCode, paiseSchema, paiseToRupees, percentOfPaise, rupeesToPaise } from '@/shared/money'
 
 describe('money', () => {
   test('converts between rupees and paise without float drift', () => {
@@ -26,5 +26,11 @@ describe('money', () => {
 
   test('formats Indian rupees', () => {
     expect(formatInr(6850000)).toBe('₹68,500')
+  })
+
+  test('formats rupees with the currency code for fonts without the rupee sign', () => {
+    expect(formatInrCode(3700000)).toBe('INR 37,000')
+    expect(formatInrCode(1234567890)).toBe('INR 1,23,45,678.90')
+    expect(formatInrCode(0)).toBe('INR 0')
   })
 })

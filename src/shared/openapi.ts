@@ -14,13 +14,13 @@ export interface RouteDefinition {
     query?: z.ZodType
     body?: z.ZodType
   }
-  responses: Record<
-    number | string,
-    {
-      description: string
-      schema?: z.ZodType
-    }
-  >
+  responses: Record<number | string, ResponseDefinition>
+}
+
+export interface ResponseDefinition {
+  description: string
+  schema?: z.ZodType
+  binaryMediaType?: string
 }
 
 const registeredRoutes: RouteDefinition[] = []
@@ -71,6 +71,16 @@ const convertPathParameters = (schema: z.ZodType) => {
   }))
 }
 
+const toResponseObject = ({ description, schema, binaryMediaType }: ResponseDefinition) => {
+  if (binaryMediaType) {
+    return { description, content: { [binaryMediaType]: { schema: { type: 'string', format: 'binary' } } } }
+  }
+  if (schema) {
+    return { description, content: { 'application/json': { schema: stripSchemaKeyword(z.toJSONSchema(schema)) } } }
+  }
+  return { description }
+}
+
 export const registerRoute = (route: RouteDefinition) => {
   registeredRoutes.push(route)
 }
@@ -101,20 +111,7 @@ export const getOpenApiSpec = () => {
     const responses: Record<string, unknown> = {}
 
     for (const [statusCode, resDef] of Object.entries(route.responses)) {
-      if (resDef.schema) {
-        responses[String(statusCode)] = {
-          description: resDef.description,
-          content: {
-            'application/json': {
-              schema: stripSchemaKeyword(z.toJSONSchema(resDef.schema)),
-            },
-          },
-        }
-      } else {
-        responses[String(statusCode)] = {
-          description: resDef.description,
-        }
-      }
+      responses[String(statusCode)] = toResponseObject(resDef)
     }
 
     const operation: Record<string, unknown> = {

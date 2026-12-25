@@ -47840,6 +47840,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "adults": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "amount": {
                             "type": "number",
                           },
@@ -47861,6 +47873,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           },
                           "bookingId": {
                             "type": "string",
+                          },
+                          "children": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
                           },
                           "createdAt": {
                             "type": "string",
@@ -47922,8 +47946,46 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "mealPlan": {
                             "type": "string",
                           },
+                          "packageDays": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "packageNights": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "packageTitle": {
                             "type": "string",
+                          },
+                          "paymentMethods": {
+                            "items": {
+                              "enum": [
+                                "cash",
+                                "upi",
+                                "bank_transfer",
+                                "card",
+                                "cheque",
+                                "other",
+                              ],
+                              "type": "string",
+                            },
+                            "type": "array",
                           },
                           "paymentStatus": {
                             "enum": [
@@ -47965,6 +48027,17 @@ exports[`openapi matches openapi snapshot 1`] = `
                             ],
                             "type": "string",
                           },
+                          "travelDate": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "travellerCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer",
+                          },
                           "travellers": {
                             "type": "string",
                           },
@@ -47977,6 +48050,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "destination",
                           "duration",
                           "dates",
+                          "travelDate",
+                          "packageDays",
+                          "packageNights",
+                          "travellerCount",
+                          "adults",
+                          "children",
                           "status",
                           "rawStatus",
                           "amount",
@@ -47985,6 +48064,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "pointsEarned",
                           "image",
                           "paymentStatus",
+                          "paymentMethods",
                           "createdAt",
                         ],
                         "type": "object",
@@ -48105,6 +48185,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "adults": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "amount": {
                           "type": "number",
                         },
@@ -48126,6 +48218,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         },
                         "bookingId": {
                           "type": "string",
+                        },
+                        "children": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "createdAt": {
                           "type": "string",
@@ -48187,8 +48291,46 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "mealPlan": {
                           "type": "string",
                         },
+                        "packageDays": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "packageNights": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "packageTitle": {
                           "type": "string",
+                        },
+                        "paymentMethods": {
+                          "items": {
+                            "enum": [
+                              "cash",
+                              "upi",
+                              "bank_transfer",
+                              "card",
+                              "cheque",
+                              "other",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
                         },
                         "paymentStatus": {
                           "enum": [
@@ -48385,6 +48527,17 @@ exports[`openapi matches openapi snapshot 1`] = `
                           ],
                           "type": "string",
                         },
+                        "travelDate": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "travellerCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer",
+                        },
                         "travellers": {
                           "type": "string",
                         },
@@ -48397,6 +48550,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "destination",
                         "duration",
                         "dates",
+                        "travelDate",
+                        "packageDays",
+                        "packageNights",
+                        "travellerCount",
+                        "adults",
+                        "children",
                         "status",
                         "rawStatus",
                         "amount",
@@ -48405,6 +48564,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "pointsEarned",
                         "image",
                         "paymentStatus",
+                        "paymentMethods",
                         "createdAt",
                         "payments",
                       ],
@@ -48463,6 +48623,187 @@ exports[`openapi matches openapi snapshot 1`] = `
           },
         ],
         "summary": "Get details of a specific customer booking",
+        "tags": [
+          "Customer Bookings",
+        ],
+      },
+    },
+    "/me/bookings/{reference}/voucher": {
+      "get": {
+        "description": undefined,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string",
+                },
+              },
+            },
+            "description": "Booking voucher PDF, sent as an attachment named krikotrip-voucher-<reference>.pdf",
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Unauthorized",
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Email verification required or account suspended",
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Booking not found",
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                        },
+                        "details": {},
+                        "message": {
+                          "type": "string",
+                        },
+                        "requestId": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "error",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Voucher not available until the booking is confirmed",
+          },
+        },
+        "security": [
+          {
+            "bearerAuth": [],
+          },
+        ],
+        "summary": "Download the booking voucher PDF for a confirmed or completed booking",
         "tags": [
           "Customer Bookings",
         ],

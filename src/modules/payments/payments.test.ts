@@ -427,6 +427,18 @@ describe('offline payments API (M20-B3, M20-B4, M20-B5)', () => {
       expect(res.body.data.payments.receipts).toHaveLength(2)
       expect(res.body.data).not.toHaveProperty('paymentMode')
     })
+
+    it('lists the methods of confirmed payments on each customer booking', async () => {
+      const auth = await asCustomer({ userId: customerUserId, email: customerEmail })
+      const { reference } = await loadBooking(bookingId)
+      const detail = await request.get(`/api/v1/me/bookings/${reference}`).set(auth)
+      const receipts: Array<{ kind: string; method: string }> = detail.body.data.payments.receipts
+      const expectedMethods = [...new Set(receipts.filter((receipt) => receipt.kind === 'payment').map((receipt) => receipt.method))].sort()
+      const list = await request.get('/api/v1/me/bookings?limit=50').set(auth)
+      const listed = list.body.data.find((item: { reference: string }) => item.reference === reference)
+      expect(expectedMethods.length).toBeGreaterThan(0)
+      expect(listed.paymentMethods).toEqual(expectedMethods)
+    })
   })
 
   describe('vendor settlement and handovers', () => {
