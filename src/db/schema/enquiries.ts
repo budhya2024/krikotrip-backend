@@ -54,6 +54,17 @@ export const enquiryActorTypeEnum = pgEnum('enquiry_actor_type', [
   'vendor',
 ])
 
+export const enquiryDurationPreferenceEnum = pgEnum('enquiry_duration_preference', [
+  '3_4_days',
+  '5_6_days',
+  '7_8_days',
+  '8_10_days',
+])
+
+export const enquiryTravelModeEnum = pgEnum('enquiry_travel_mode', ['flights', 'train'])
+
+export const enquiryItineraryStyleEnum = pgEnum('enquiry_itinerary_style', ['relaxed', 'easy', 'balanced', 'packed'])
+
 export const enquiries = pgTable(
   'enquiries',
   {
@@ -76,6 +87,11 @@ export const enquiries = pgTable(
     travellers: integer('travellers').default(1).notNull(),
     adults: integer('adults'),
     children: integer('children'),
+    infants: integer('infants'),
+    seniors: integer('seniors'),
+    durationPreference: enquiryDurationPreferenceEnum('duration_preference'),
+    travelMode: enquiryTravelModeEnum('travel_mode'),
+    itineraryStyle: enquiryItineraryStyleEnum('itinerary_style'),
     returnDate: text('return_date'),
     originCity: text('origin_city'),
     budgetPaise: integer('budget_paise'),
@@ -132,10 +148,12 @@ export const enquiries = pgTable(
     index('enquiries_assigned_vendor_id_idx').on(table.assignedVendorId),
     check(
       'enquiries_traveller_split_check',
-      sql`${table.adults} IS NULL OR ${table.children} IS NULL OR ${table.adults} + ${table.children} = ${table.travellers}`,
+      sql`${table.adults} IS NULL OR ${table.children} IS NULL OR ${table.adults} + ${table.children} + COALESCE(${table.infants}, 0) + COALESCE(${table.seniors}, 0) = ${table.travellers}`,
     ),
     check('enquiries_adults_check', sql`${table.adults} IS NULL OR ${table.adults} >= 0`),
     check('enquiries_children_check', sql`${table.children} IS NULL OR ${table.children} >= 0`),
+    check('enquiries_infants_check', sql`${table.infants} IS NULL OR ${table.infants} >= 0`),
+    check('enquiries_seniors_check', sql`${table.seniors} IS NULL OR ${table.seniors} >= 0`),
     check('enquiries_budget_paise_check', sql`${table.budgetPaise} IS NULL OR ${table.budgetPaise} >= 0`),
   ],
 )

@@ -31,6 +31,8 @@ const toVoucherBooking = ({
   travellers: enquiry.travellers,
   adults: enquiry.adults,
   children: enquiry.children,
+  infants: enquiry.infants,
+  seniors: enquiry.seniors,
   hotelCategory: enquiry.hotelCategory,
   mealPlan: enquiry.mealPlan,
   pickupPoint: enquiry.pickupPoint,

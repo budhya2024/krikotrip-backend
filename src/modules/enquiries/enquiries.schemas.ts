@@ -63,6 +63,14 @@ export const enquiryPaymentStatusSchema = z.enum([
 
 const enquiryTravellersSchema = z.coerce.number().int().min(1).max(50)
 
+const travellerGroupCountSchema = z.coerce.number().int().min(0).max(50)
+
+export const enquiryDurationPreferenceSchema = z.enum(['3_4_days', '5_6_days', '7_8_days', '8_10_days'])
+
+export const enquiryTravelModeSchema = z.enum(['flights', 'train'])
+
+export const enquiryItineraryStyleSchema = z.enum(['relaxed', 'easy', 'balanced', 'packed'])
+
 const enquiryTravelDateSchema = upcomingDateSchema.optional().nullable()
 
 const enquiryMessageSchema = z.string().trim().max(2000).optional().nullable()
@@ -96,6 +104,13 @@ export const updateEnquiryFollowUpBodySchema = z
     phone: phoneNumberSchema.optional(),
     travelDate: enquiryTravelDateSchema,
     travellers: enquiryTravellersSchema.optional(),
+    adults: travellerGroupCountSchema.optional(),
+    children: travellerGroupCountSchema.optional(),
+    infants: travellerGroupCountSchema.optional(),
+    seniors: travellerGroupCountSchema.optional(),
+    durationPreference: enquiryDurationPreferenceSchema.optional(),
+    travelMode: enquiryTravelModeSchema.optional(),
+    itineraryStyle: enquiryItineraryStyleSchema.optional(),
     message: enquiryMessageSchema,
   })
   .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
@@ -138,6 +153,11 @@ export const updateEnquiryTripDetailsBodySchema = z.object({
   adminNotes: z.string().max(5000).optional().nullable(),
   adults: z.number().int().min(0).max(50).optional().nullable(),
   children: z.number().int().min(0).max(50).optional().nullable(),
+  infants: z.number().int().min(0).max(50).optional().nullable(),
+  seniors: z.number().int().min(0).max(50).optional().nullable(),
+  durationPreference: enquiryDurationPreferenceSchema.optional().nullable(),
+  travelMode: enquiryTravelModeSchema.optional().nullable(),
+  itineraryStyle: enquiryItineraryStyleSchema.optional().nullable(),
   returnDate: isoDateSchema.optional().nullable(),
   originCity: z.string().trim().max(120).optional().nullable(),
   budgetPaise: z.number().int().min(0).max(1_000_000_000).optional().nullable(),
@@ -226,6 +246,8 @@ export const customerBookingItemSchema = z.object({
   travellerCount: z.number().int(),
   adults: z.number().int().nullable(),
   children: z.number().int().nullable(),
+  infants: z.number().int().nullable(),
+  seniors: z.number().int().nullable(),
   status: z.enum(['Confirmed', 'Completed', 'Cancelled', 'Pending', 'In Progress', 'New']),
   rawStatus: enquiryStatusSchema,
   amount: z.number(),
@@ -317,6 +339,11 @@ export const adminEnquiryDetailSchema = adminEnquiryListItemSchema.extend({
   pagePath: z.string().nullable(),
   adults: z.number().int().nullable(),
   children: z.number().int().nullable(),
+  infants: z.number().int().nullable(),
+  seniors: z.number().int().nullable(),
+  durationPreference: enquiryDurationPreferenceSchema.nullable(),
+  travelMode: enquiryTravelModeSchema.nullable(),
+  itineraryStyle: enquiryItineraryStyleSchema.nullable(),
   returnDate: z.string().nullable(),
   originCity: z.string().nullable(),
   budgetPaise: z.number().int().nullable(),

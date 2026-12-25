@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { enquiryNoteBodySchema, enquiryPaymentStatusSchema } from '@/modules/enquiries/enquiries.schemas'
+import {
+  enquiryDurationPreferenceSchema,
+  enquiryItineraryStyleSchema,
+  enquiryNoteBodySchema,
+  enquiryPaymentStatusSchema,
+  enquiryTravelModeSchema,
+} from '@/modules/enquiries/enquiries.schemas'
 import { isValidIsoDate } from '@/modules/enquiries/enquiry.policy'
 import {
   gstNumberSchema,
@@ -86,6 +92,11 @@ export const vendorLeadSchema = z.object({
   travellers: z.number().int(),
   adults: z.number().int().nullable(),
   children: z.number().int().nullable(),
+  infants: z.number().int().nullable(),
+  seniors: z.number().int().nullable(),
+  durationPreference: enquiryDurationPreferenceSchema.nullable(),
+  travelMode: enquiryTravelModeSchema.nullable(),
+  itineraryStyle: enquiryItineraryStyleSchema.nullable(),
   budgetPaise: z.number().int().nullable(),
   vendorPayoutPaise: z.number().int().nullable(),
   message: z.string().nullable(),
@@ -125,6 +136,8 @@ export const vendorBookingSchema = z.object({
   travellers: z.number().int(),
   adults: z.number().int().nullable(),
   children: z.number().int().nullable(),
+  infants: z.number().int().nullable(),
+  seniors: z.number().int().nullable(),
   bookingValuePaise: z.number().int().nullable(),
   payoutPaidPaise: z.number().int(),
   payoutStatus: z.enum(['paid', 'partial', 'pending']),

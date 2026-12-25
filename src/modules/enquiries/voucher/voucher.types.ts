@@ -15,6 +15,8 @@ export interface VoucherBooking {
   travellers: number
   adults: number | null
   children: number | null
+  infants: number | null
+  seniors: number | null
   hotelCategory: string | null
   mealPlan: string | null
   pickupPoint: string | null

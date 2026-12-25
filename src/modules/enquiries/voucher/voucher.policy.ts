@@ -62,13 +62,16 @@ const countOf = (count: number, singular: string, plural: string) =>
 const presentOnly = <T>(items: ReadonlyArray<T | null>): T[] => items.filter((item): item is T => item !== null)
 
 export const describeTravellers = (
-  booking: Pick<VoucherBooking, 'travellers' | 'adults' | 'children'>,
+  booking: Pick<VoucherBooking, 'travellers' | 'adults' | 'children'> &
+    Partial<Pick<VoucherBooking, 'infants' | 'seniors'>>,
 ): string => {
   const guests = countOf(booking.travellers, 'Guest', 'Guests')
   if (booking.adults === null || booking.children === null) return guests
   const split = presentOnly([
     booking.adults > 0 ? countOf(booking.adults, 'Adult', 'Adults') : null,
     booking.children > 0 ? countOf(booking.children, 'Child', 'Children') : null,
+    booking.infants ? countOf(booking.infants, 'Infant', 'Infants') : null,
+    booking.seniors ? countOf(booking.seniors, 'Senior', 'Seniors') : null,
   ])
   return split.length > 0 ? split.join(', ') : guests
 }

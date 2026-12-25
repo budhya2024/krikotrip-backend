@@ -26,6 +26,10 @@ const newLead: FollowUpEnquirySnapshot = {
   baseCostPaise: null,
   couponDiscountPaise: 0,
   loyaltyDiscountPaise: 0,
+  adults: null,
+  children: null,
+  infants: null,
+  seniors: null,
 }
 
 describe('enquiry follow-up policy', () => {
@@ -80,5 +84,37 @@ describe('enquiry follow-up policy', () => {
     expect(buildFollowUpUpdates({ ...newLead, status: 'pending' }, { travellers: 4 })).toEqual({ travellers: 4 })
     expect(buildFollowUpUpdates({ ...newLead, status: 'in_progress' }, { travellers: 4 })).toEqual({ travellers: 4 })
     expect(buildFollowUpUpdates({ ...newLead, baseCostPaise: 1500000 }, { travellers: 4 })).toEqual({ travellers: 4 })
+  })
+
+  it('saves the trip preferences and traveller groups from the later steps', () => {
+    expect(
+      buildFollowUpUpdates(newLead, {
+        travellers: 4,
+        adults: 2,
+        children: 1,
+        infants: 1,
+        seniors: 0,
+        durationPreference: '5_6_days',
+        travelMode: 'train',
+        itineraryStyle: 'balanced',
+      }),
+    ).toEqual({
+      travellers: 4,
+      estimatePaise: 8000000,
+      finalPricePaise: 8000000,
+      adults: 2,
+      children: 1,
+      infants: 1,
+      seniors: 0,
+      durationPreference: '5_6_days',
+      travelMode: 'train',
+      itineraryStyle: 'balanced',
+    })
+  })
+
+  it('rejects traveller groups that do not add up to the travellers', () => {
+    expect(
+      errorCodeOf(() => buildFollowUpUpdates(newLead, { travellers: 3, adults: 2, children: 0, infants: 0, seniors: 0 })),
+    ).toBe('BAD_REQUEST')
   })
 })

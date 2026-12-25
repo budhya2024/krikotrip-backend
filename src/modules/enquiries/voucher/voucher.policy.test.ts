@@ -27,6 +27,8 @@ const booking: VoucherBooking = {
   travellers: 3,
   adults: 2,
   children: 1,
+  infants: null,
+  seniors: null,
   hotelCategory: '4 Star Deluxe',
   mealPlan: 'MAP (Breakfast + Dinner)',
   pickupPoint: 'Srinagar Airport',
@@ -88,6 +90,9 @@ describe('booking voucher policy', () => {
     expect(describeTravellers({ travellers: 2, adults: 2, children: 0 })).toBe('2 Adults')
     expect(describeTravellers({ travellers: 1, adults: 1, children: 0 })).toBe('1 Adult')
     expect(describeTravellers({ travellers: 4, adults: 2, children: 2 })).toBe('2 Adults, 2 Children')
+    expect(describeTravellers({ travellers: 5, adults: 2, children: 1, infants: 1, seniors: 1 })).toBe(
+      '2 Adults, 1 Child, 1 Infant, 1 Senior',
+    )
     expect(describeTravellers({ travellers: 3, adults: 2, children: null })).toBe('3 Guests')
     expect(describeTravellers({ travellers: 1, adults: null, children: null })).toBe('1 Guest')
   })

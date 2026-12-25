@@ -656,6 +656,117 @@ describe('Enquiries & Bookings Module (M13-B1 to M13-B4)', () => {
     expect(leadNotifications[0]?.total).toBe(1)
   }, 30000)
 
+  it('saves the traveller groups and trip preferences from the later steps of the booking form', async () => {
+    const lead = await createGuestLead(`lead.prefs.${Date.now()}@example.com`)
+
+    const prefsRes = await followUp(lead.reference, {
+      followUpToken: lead.token,
+      travellers: 4,
+      adults: 2,
+      children: 1,
+      infants: 1,
+      seniors: 0,
+      durationPreference: '7_8_days',
+      travelMode: 'train',
+      itineraryStyle: 'packed',
+    })
+    expect(prefsRes.status).toBe(200)
+
+    const [stored] = await db.select().from(enquiries).where(eq(enquiries.id, lead.id))
+    expect(stored?.travellers).toBe(4)
+    expect([stored?.adults, stored?.children, stored?.infants, stored?.seniors]).toEqual([2, 1, 1, 0])
+    expect(stored?.durationPreference).toBe('7_8_days')
+    expect(stored?.travelMode).toBe('train')
+    expect(stored?.itineraryStyle).toBe('packed')
+
+    const badSplit = await followUp(lead.reference, { followUpToken: lead.token, travellers: 3, adults: 3, children: 1 })
+    expect(badSplit.status).toBe(400)
+    const badStyle = await followUp(lead.reference, { followUpToken: lead.token, itineraryStyle: 'lazy' })
+    expect(badStyle.status).toBe(400)
+  }, 30000)
+
+  it('lets admin change, add and clear every trip detail of a lead except the guest contact', async () => {
+    const adminAuth = await asAdmin()
+    const lead = await createGuestLead(`lead.admin.${Date.now()}@example.com`)
+    const newTravelDate = daysFromToday(20)
+
+    const editRes = await request
+      .patch(`/api/v1/admin/enquiries/${lead.id}/trip-details`)
+      .set(adminAuth)
+      .send({
+        travelDate: newTravelDate,
+        returnDate: daysFromToday(26),
+        travellers: 5,
+        adults: 2,
+        children: 1,
+        infants: 1,
+        seniors: 1,
+        durationPreference: '5_6_days',
+        travelMode: 'flights',
+        itineraryStyle: 'relaxed',
+        originCity: 'Kolkata',
+        budgetPaise: 15000000,
+      })
+    expect(editRes.status).toBe(200)
+    expect(editRes.body.data).toMatchObject({
+      travelDate: newTravelDate,
+      travellers: 5,
+      adults: 2,
+      children: 1,
+      infants: 1,
+      seniors: 1,
+      durationPreference: '5_6_days',
+      travelMode: 'flights',
+      itineraryStyle: 'relaxed',
+      originCity: 'Kolkata',
+      budgetPaise: 15000000,
+      customerName: 'Lead Traveler',
+    })
+
+    const clearRes = await request
+      .patch(`/api/v1/admin/enquiries/${lead.id}/trip-details`)
+      .set(adminAuth)
+      .send({
+        returnDate: null,
+        adults: null,
+        children: null,
+        infants: null,
+        seniors: null,
+        durationPreference: null,
+        travelMode: null,
+        itineraryStyle: null,
+        originCity: null,
+        budgetPaise: null,
+      })
+    expect(clearRes.status).toBe(200)
+    expect(clearRes.body.data).toMatchObject({
+      returnDate: null,
+      adults: null,
+      children: null,
+      infants: null,
+      seniors: null,
+      durationPreference: null,
+      travelMode: null,
+      itineraryStyle: null,
+      originCity: null,
+      budgetPaise: null,
+      travellers: 5,
+    })
+
+    const badSplit = await request
+      .patch(`/api/v1/admin/enquiries/${lead.id}/trip-details`)
+      .set(adminAuth)
+      .send({ adults: 2, children: 1, infants: 0, seniors: 0 })
+    expect(badSplit.status).toBe(400)
+
+    const contactAttempt = await request
+      .patch(`/api/v1/admin/enquiries/${lead.id}/trip-details`)
+      .set(adminAuth)
+      .send({ customerName: 'Someone Else', phone: '9000000000' })
+    expect(contactAttempt.status).toBe(200)
+    expect(contactAttempt.body.data.customerName).toBe('Lead Traveler')
+  }, 30000)
+
   it('refuses follow-up updates with a bad token or a token from another enquiry', async () => {
     const lead = await createGuestLead(`lead.guarded.${Date.now()}@example.com`)
     const otherLead = await createGuestLead(`lead.other.${Date.now()}@example.com`)

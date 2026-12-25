@@ -207,10 +207,12 @@ describe('enquiry pricing and date rules', () => {
   })
 
   describe('trip detail rules', () => {
-    it('requires adults and children to add up to the travellers when both are set', () => {
+    it('requires the traveller groups to add up to the travellers when adults and children are set', () => {
       expect(() => assertValidTravellerSplit({ travellers: 4, adults: 2, children: 2 })).not.toThrow()
       expect(() => assertValidTravellerSplit({ travellers: 4, adults: 2, children: null })).not.toThrow()
       expect(() => assertValidTravellerSplit({ travellers: 4, adults: 3, children: 2 })).toThrow(/add up/)
+      expect(() => assertValidTravellerSplit({ travellers: 5, adults: 2, children: 1, infants: 1, seniors: 1 })).not.toThrow()
+      expect(() => assertValidTravellerSplit({ travellers: 4, adults: 2, children: 1, infants: 1, seniors: 1 })).toThrow(/add up/)
     })
 
     it('refuses a return date before the travel date', () => {

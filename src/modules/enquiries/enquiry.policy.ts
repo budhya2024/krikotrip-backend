@@ -19,6 +19,12 @@ export type EnquirySource =
 
 export type EnquiryActorType = 'customer' | 'super_admin' | 'system' | 'vendor'
 
+export type EnquiryDurationPreference = '3_4_days' | '5_6_days' | '7_8_days' | '8_10_days'
+
+export type EnquiryTravelMode = 'flights' | 'train'
+
+export type EnquiryItineraryStyle = 'relaxed' | 'easy' | 'balanced' | 'packed'
+
 export const ALLOWED_TRANSITIONS: Record<EnquiryStatus, readonly EnquiryStatus[]> = {
   new: ['pending', 'in_progress', 'cancelled'],
   pending: ['in_progress', 'confirmed', 'cancelled'],
@@ -239,14 +245,19 @@ export const recalculateEstimateForTravellers = (
   }
 }
 
-export const assertValidTravellerSplit = (input: {
+export interface TravellerSplit {
   travellers: number
   adults: number | null
   children: number | null
-}): void => {
+  infants?: number | null | undefined
+  seniors?: number | null | undefined
+}
+
+export const assertValidTravellerSplit = (input: TravellerSplit): void => {
   if (input.adults === null || input.children === null) return
-  if (input.adults + input.children !== input.travellers) {
-    throw new AppError('BAD_REQUEST', 'Adults and children must add up to the number of travellers')
+  const groupTotal = input.adults + input.children + (input.infants ?? 0) + (input.seniors ?? 0)
+  if (groupTotal !== input.travellers) {
+    throw new AppError('BAD_REQUEST', 'The traveller groups must add up to the number of travellers')
   }
 }
 

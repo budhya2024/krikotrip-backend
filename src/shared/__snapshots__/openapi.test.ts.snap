@@ -12564,6 +12564,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "discountPaise": {
                           "type": "number",
                         },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "estimatePaise": {
                           "type": [
                             "number",
@@ -12594,6 +12610,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 "type": "string",
                               },
                               "type": "array",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed",
+                              ],
+                              "type": "string",
                             },
                             {
                               "type": "null",
@@ -12682,6 +12726,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "source": {
@@ -12785,6 +12841,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "flights",
+                                "train",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "travellers": {
@@ -12895,6 +12965,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -13496,6 +13571,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "discountPaise": {
                           "type": "number",
                         },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "estimatePaise": {
                           "type": [
                             "number",
@@ -13526,6 +13617,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 "type": "string",
                               },
                               "type": "array",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed",
+                              ],
+                              "type": "string",
                             },
                             {
                               "type": "null",
@@ -13614,6 +13733,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "source": {
@@ -13717,6 +13848,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "flights",
+                                "train",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "travellers": {
@@ -13827,6 +13972,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -14112,6 +14262,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "discountPaise": {
                           "type": "number",
                         },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "estimatePaise": {
                           "type": [
                             "number",
@@ -14142,6 +14308,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 "type": "string",
                               },
                               "type": "array",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed",
+                              ],
+                              "type": "string",
                             },
                             {
                               "type": "null",
@@ -14230,6 +14424,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "source": {
@@ -14333,6 +14539,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "flights",
+                                "train",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "travellers": {
@@ -14443,6 +14663,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -46947,6 +47172,16 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "adults": {
+                    "maximum": 50,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "children": {
+                    "maximum": 50,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
                   "customerEmail": {
                     "anyOf": [
                       {
@@ -46965,9 +47200,32 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "minLength": 2,
                     "type": "string",
                   },
+                  "durationPreference": {
+                    "enum": [
+                      "3_4_days",
+                      "5_6_days",
+                      "7_8_days",
+                      "8_10_days",
+                    ],
+                    "type": "string",
+                  },
                   "followUpToken": {
                     "maxLength": 2000,
                     "minLength": 1,
+                    "type": "string",
+                  },
+                  "infants": {
+                    "maximum": 50,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "itineraryStyle": {
+                    "enum": [
+                      "relaxed",
+                      "easy",
+                      "balanced",
+                      "packed",
+                    ],
                     "type": "string",
                   },
                   "message": {
@@ -46989,11 +47247,23 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "pattern": "^\\+\\d{1,4}$",
                     "type": "string",
                   },
+                  "seniors": {
+                    "maximum": 50,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
                   "travelDate": {
                     "type": [
                       "string",
                       "null",
                     ],
+                  },
+                  "travelMode": {
+                    "enum": [
+                      "flights",
+                      "train",
+                    ],
+                    "type": "string",
                   },
                   "travellers": {
                     "maximum": 50,
@@ -48196,6 +48466,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             },
                             "type": "array",
                           },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "loyaltyRedeemed": {
                             "additionalProperties": false,
                             "properties": {
@@ -48285,6 +48567,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "reference": {
                             "type": "string",
                           },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "status": {
                             "enum": [
                               "Confirmed",
@@ -48325,6 +48619,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "travellerCount",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
                           "status",
                           "rawStatus",
                           "amount",
@@ -48540,6 +48836,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "type": "string",
                           },
                           "type": "array",
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "loyaltyRedeemed": {
                           "additionalProperties": false,
@@ -48785,6 +49093,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "reference": {
                           "type": "string",
                         },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "status": {
                           "enum": [
                             "Confirmed",
@@ -48825,6 +49145,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellerCount",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "status",
                         "rawStatus",
                         "amount",
@@ -52390,6 +52712,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string",
                           },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "itinerarySummary": {
                             "items": {
                               "type": "string",
@@ -52431,6 +52765,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           },
                           "reference": {
                             "type": "string",
+                          },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
                           },
                           "startedAt": {
                             "type": [
@@ -52486,6 +52832,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "travellers",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
                           "bookingValuePaise",
                           "payoutPaidPaise",
                           "payoutStatus",
@@ -52749,6 +53097,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "itinerarySummary": {
                           "items": {
                             "type": "string",
@@ -52790,6 +53150,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         },
                         "reference": {
                           "type": "string",
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "startedAt": {
                           "type": [
@@ -52845,6 +53217,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -53136,6 +53510,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "itinerarySummary": {
                           "items": {
                             "type": "string",
@@ -53177,6 +53563,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         },
                         "reference": {
                           "type": "string",
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "startedAt": {
                           "type": [
@@ -53232,6 +53630,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -54556,6 +54956,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "itinerarySummary": {
                           "items": {
                             "type": "string",
@@ -54597,6 +55009,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         },
                         "reference": {
                           "type": "string",
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "startedAt": {
                           "type": [
@@ -54652,6 +55076,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -55064,6 +55490,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                 "type": "string",
                               },
+                              "infants": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "itinerarySummary": {
                                 "items": {
                                   "type": "string",
@@ -55105,6 +55543,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                               },
                               "reference": {
                                 "type": "string",
+                              },
+                              "seniors": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "startedAt": {
                                 "type": [
@@ -55160,6 +55610,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "travellers",
                               "adults",
                               "children",
+                              "infants",
+                              "seniors",
                               "bookingValuePaise",
                               "payoutPaidPaise",
                               "payoutStatus",
@@ -55252,6 +55704,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "hotelCategory": {
                                     "type": [
                                       "string",
@@ -55262,6 +55730,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                     "type": "string",
+                                  },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
                                   },
                                   "mealPlan": {
                                     "type": [
@@ -55332,6 +55828,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "source": {
                                     "enum": [
                                       "website",
@@ -55354,6 +55862,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "type": [
                                       "string",
                                       "null",
+                                    ],
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "flights",
+                                          "train",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
                                     ],
                                   },
                                   "travellers": {
@@ -55391,6 +55913,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -55478,6 +56005,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "hotelCategory": {
                                     "type": [
                                       "string",
@@ -55488,6 +56031,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                     "type": "string",
+                                  },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
                                   },
                                   "mealPlan": {
                                     "type": [
@@ -55558,6 +56129,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "source": {
                                     "enum": [
                                       "website",
@@ -55580,6 +56163,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "type": [
                                       "string",
                                       "null",
+                                    ],
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "flights",
+                                          "train",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
                                     ],
                                   },
                                   "travellers": {
@@ -55617,6 +56214,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -55704,6 +56306,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "hotelCategory": {
                                     "type": [
                                       "string",
@@ -55714,6 +56332,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                     "type": "string",
+                                  },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
                                   },
                                   "mealPlan": {
                                     "type": [
@@ -55784,6 +56430,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "source": {
                                     "enum": [
                                       "website",
@@ -55806,6 +56464,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "type": [
                                       "string",
                                       "null",
+                                    ],
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "flights",
+                                          "train",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
                                     ],
                                   },
                                   "travellers": {
@@ -55843,6 +56515,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -55930,6 +56607,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "hotelCategory": {
                                     "type": [
                                       "string",
@@ -55940,6 +56633,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                     "type": "string",
+                                  },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
                                   },
                                   "mealPlan": {
                                     "type": [
@@ -56010,6 +56731,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                                       "null",
                                     ],
                                   },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
                                   "source": {
                                     "enum": [
                                       "website",
@@ -56032,6 +56765,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                                     "type": [
                                       "string",
                                       "null",
+                                    ],
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "flights",
+                                          "train",
+                                        ],
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
                                     ],
                                   },
                                   "travellers": {
@@ -56069,6 +56816,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -56805,6 +57557,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "durationPreference": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "3_4_days",
+                                  "5_6_days",
+                                  "7_8_days",
+                                  "8_10_days",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "hotelCategory": {
                             "type": [
                               "string",
@@ -56815,6 +57583,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "type": "string",
+                          },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                          "itineraryStyle": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "relaxed",
+                                  "easy",
+                                  "balanced",
+                                  "packed",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
                           },
                           "mealPlan": {
                             "type": [
@@ -56885,6 +57681,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "source": {
                             "enum": [
                               "website",
@@ -56907,6 +57715,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "type": [
                               "string",
                               "null",
+                            ],
+                          },
+                          "travelMode": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "flights",
+                                  "train",
+                                ],
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
                             ],
                           },
                           "travellers": {
@@ -56944,6 +57766,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "travellers",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
+                          "durationPreference",
+                          "travelMode",
+                          "itineraryStyle",
                           "budgetPaise",
                           "vendorPayoutPaise",
                           "message",
@@ -57179,6 +58006,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "hotelCategory": {
                           "type": [
                             "string",
@@ -57189,6 +58032,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "mealPlan": {
                           "type": [
@@ -57296,6 +58167,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "source": {
                           "enum": [
                             "website",
@@ -57318,6 +58201,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "flights",
+                                "train",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "travellers": {
@@ -57355,6 +58252,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "budgetPaise",
                         "vendorPayoutPaise",
                         "message",
@@ -57641,6 +58543,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "itinerarySummary": {
                           "items": {
                             "type": "string",
@@ -57682,6 +58596,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                         },
                         "reference": {
                           "type": "string",
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "startedAt": {
                           "type": [
@@ -57737,6 +58663,8 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -58252,6 +59180,22 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "hotelCategory": {
                           "type": [
                             "string",
@@ -58262,6 +59206,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string",
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
                         },
                         "mealPlan": {
                           "type": [
@@ -58369,6 +59341,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "source": {
                           "enum": [
                             "website",
@@ -58391,6 +59375,20 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "type": [
                             "string",
                             "null",
+                          ],
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "flights",
+                                "train",
+                              ],
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
                           ],
                         },
                         "travellers": {
@@ -58428,6 +59426,11 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "budgetPaise",
                         "vendorPayoutPaise",
                         "message",

@@ -28187,6 +28187,51 @@
                     "minimum": 1,
                     "maximum": 50
                   },
+                  "adults": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "children": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "infants": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "seniors": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "durationPreference": {
+                    "type": "string",
+                    "enum": [
+                      "3_4_days",
+                      "5_6_days",
+                      "7_8_days",
+                      "8_10_days"
+                    ]
+                  },
+                  "travelMode": {
+                    "type": "string",
+                    "enum": [
+                      "flights",
+                      "train"
+                    ]
+                  },
+                  "itineraryStyle": {
+                    "type": "string",
+                    "enum": [
+                      "relaxed",
+                      "easy",
+                      "balanced",
+                      "packed"
+                    ]
+                  },
                   "message": {
                     "anyOf": [
                       {
@@ -28477,6 +28522,30 @@
                               }
                             ]
                           },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -28611,6 +28680,8 @@
                           "travellerCount",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
                           "status",
                           "rawStatus",
                           "amount",
@@ -28809,6 +28880,30 @@
                           ]
                         },
                         "children": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
                           "anyOf": [
                             {
                               "type": "integer",
@@ -29109,6 +29204,8 @@
                         "travellerCount",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "status",
                         "rawStatus",
                         "amount",
@@ -30085,6 +30182,76 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "returnDate": {
                           "type": [
                             "string",
@@ -30327,6 +30494,11 @@
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -30686,6 +30858,76 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "returnDate": {
                           "type": [
                             "string",
@@ -30928,6 +31170,11 @@
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -31300,6 +31547,76 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "returnDate": {
                           "type": [
                             "string",
@@ -31542,6 +31859,11 @@
                         "pagePath",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "returnDate",
                         "originCity",
                         "budgetPaise",
@@ -43848,6 +44170,76 @@
                                       }
                                     ]
                                   },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "flights",
+                                          "train"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "budgetPaise": {
                                     "anyOf": [
                                       {
@@ -43950,6 +44342,11 @@
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -44074,6 +44471,76 @@
                                       }
                                     ]
                                   },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "flights",
+                                          "train"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "budgetPaise": {
                                     "anyOf": [
                                       {
@@ -44176,6 +44643,11 @@
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -44300,6 +44772,76 @@
                                       }
                                     ]
                                   },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "flights",
+                                          "train"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "budgetPaise": {
                                     "anyOf": [
                                       {
@@ -44402,6 +44944,11 @@
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -44526,6 +45073,76 @@
                                       }
                                     ]
                                   },
+                                  "infants": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "seniors": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "durationPreference": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "3_4_days",
+                                          "5_6_days",
+                                          "7_8_days",
+                                          "8_10_days"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "travelMode": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "flights",
+                                          "train"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "itineraryStyle": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "relaxed",
+                                          "easy",
+                                          "balanced",
+                                          "packed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "budgetPaise": {
                                     "anyOf": [
                                       {
@@ -44628,6 +45245,11 @@
                                   "travellers",
                                   "adults",
                                   "children",
+                                  "infants",
+                                  "seniors",
+                                  "durationPreference",
+                                  "travelMode",
+                                  "itineraryStyle",
                                   "budgetPaise",
                                   "vendorPayoutPaise",
                                   "message",
@@ -44728,6 +45350,30 @@
                                 ]
                               },
                               "children": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "infants": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "seniors": {
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -44846,6 +45492,8 @@
                               "travellers",
                               "adults",
                               "children",
+                              "infants",
+                              "seniors",
                               "bookingValuePaise",
                               "payoutPaidPaise",
                               "payoutStatus",
@@ -45133,6 +45781,76 @@
                               }
                             ]
                           },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "durationPreference": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "3_4_days",
+                                  "5_6_days",
+                                  "7_8_days",
+                                  "8_10_days"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "travelMode": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "flights",
+                                  "train"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "itineraryStyle": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "relaxed",
+                                  "easy",
+                                  "balanced",
+                                  "packed"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "budgetPaise": {
                             "anyOf": [
                               {
@@ -45235,6 +45953,11 @@
                           "travellers",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
+                          "durationPreference",
+                          "travelMode",
+                          "itineraryStyle",
                           "budgetPaise",
                           "vendorPayoutPaise",
                           "message",
@@ -45505,6 +46228,76 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "budgetPaise": {
                           "anyOf": [
                             {
@@ -45644,6 +46437,11 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "budgetPaise",
                         "vendorPayoutPaise",
                         "message",
@@ -46123,6 +46921,76 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "durationPreference": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3_4_days",
+                                "5_6_days",
+                                "7_8_days",
+                                "8_10_days"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "travelMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "flights",
+                                "train"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "itineraryStyle": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "relaxed",
+                                "easy",
+                                "balanced",
+                                "packed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "budgetPaise": {
                           "anyOf": [
                             {
@@ -46262,6 +47130,11 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
+                        "durationPreference",
+                        "travelMode",
+                        "itineraryStyle",
                         "budgetPaise",
                         "vendorPayoutPaise",
                         "message",
@@ -46583,6 +47456,30 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "bookingValuePaise": {
                           "anyOf": [
                             {
@@ -46690,6 +47587,8 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -47038,6 +47937,30 @@
                               }
                             ]
                           },
+                          "infants": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "seniors": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "bookingValuePaise": {
                             "anyOf": [
                               {
@@ -47145,6 +48068,8 @@
                           "travellers",
                           "adults",
                           "children",
+                          "infants",
+                          "seniors",
                           "bookingValuePaise",
                           "payoutPaidPaise",
                           "payoutStatus",
@@ -47395,6 +48320,30 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "bookingValuePaise": {
                           "anyOf": [
                             {
@@ -47502,6 +48451,8 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -47754,6 +48705,30 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "bookingValuePaise": {
                           "anyOf": [
                             {
@@ -47861,6 +48836,8 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",
@@ -48172,6 +49149,30 @@
                             }
                           ]
                         },
+                        "infants": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "seniors": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "bookingValuePaise": {
                           "anyOf": [
                             {
@@ -48279,6 +49280,8 @@
                         "travellers",
                         "adults",
                         "children",
+                        "infants",
+                        "seniors",
                         "bookingValuePaise",
                         "payoutPaidPaise",
                         "payoutStatus",

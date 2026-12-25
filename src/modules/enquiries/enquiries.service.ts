@@ -60,6 +60,9 @@ import {
   assertPricingAllowed,
   assertReturnNotBeforeTravel,
   assertValidTravellerSplit,
+  type EnquiryDurationPreference,
+  type EnquiryItineraryStyle,
+  type EnquiryTravelMode,
   assertValidTransition,
   calculateAdminQuote,
   isClosedEnquiryStatus,
@@ -621,6 +624,8 @@ const toCustomerBooking = (row: CustomerBookingRow) => {
     travellerCount: e.travellers,
     adults: e.adults,
     children: e.children,
+    infants: e.infants,
+    seniors: e.seniors,
     status: customerBookingStatusLabels[e.status],
     rawStatus: e.status,
     amount: (e.finalPricePaise ?? e.estimatePaise ?? 0) / 100,
@@ -943,6 +948,11 @@ export const getAdminEnquiryById = async (id: string) => {
     vendorLeadStatus: e.vendorLeadStatus,
     adults: e.adults,
     children: e.children,
+    infants: e.infants,
+    seniors: e.seniors,
+    durationPreference: e.durationPreference,
+    travelMode: e.travelMode,
+    itineraryStyle: e.itineraryStyle,
     returnDate: e.returnDate,
     originCity: e.originCity,
     budgetPaise: e.budgetPaise,
@@ -1249,6 +1259,11 @@ export type AdminTripDetailsInput = {
   adminNotes?: string | null | undefined
   adults?: number | null | undefined
   children?: number | null | undefined
+  infants?: number | null | undefined
+  seniors?: number | null | undefined
+  durationPreference?: EnquiryDurationPreference | null | undefined
+  travelMode?: EnquiryTravelMode | null | undefined
+  itineraryStyle?: EnquiryItineraryStyle | null | undefined
   returnDate?: string | null | undefined
   originCity?: string | null | undefined
   budgetPaise?: number | null | undefined
@@ -1262,6 +1277,11 @@ const vendorVisibleTripFields = [
   'travellers',
   'adults',
   'children',
+  'infants',
+  'seniors',
+  'durationPreference',
+  'travelMode',
+  'itineraryStyle',
   'returnDate',
   'originCity',
   'budgetPaise',
@@ -1304,6 +1324,11 @@ export const updateAdminEnquiryTripDetails = async (
     if (input.adminNotes !== undefined) updates.adminNotes = input.adminNotes
     if (input.adults !== undefined) updates.adults = input.adults
     if (input.children !== undefined) updates.children = input.children
+    if (input.infants !== undefined) updates.infants = input.infants
+    if (input.seniors !== undefined) updates.seniors = input.seniors
+    if (input.durationPreference !== undefined) updates.durationPreference = input.durationPreference
+    if (input.travelMode !== undefined) updates.travelMode = input.travelMode
+    if (input.itineraryStyle !== undefined) updates.itineraryStyle = input.itineraryStyle
     if (input.returnDate !== undefined) updates.returnDate = input.returnDate
     if (input.originCity !== undefined) updates.originCity = input.originCity?.trim() || null
     if (input.budgetPaise !== undefined) updates.budgetPaise = input.budgetPaise
@@ -1312,6 +1337,8 @@ export const updateAdminEnquiryTripDetails = async (
       travellers: updates.travellers ?? existing.travellers,
       adults: updates.adults !== undefined ? updates.adults : existing.adults,
       children: updates.children !== undefined ? updates.children : existing.children,
+      infants: updates.infants !== undefined ? updates.infants : existing.infants,
+      seniors: updates.seniors !== undefined ? updates.seniors : existing.seniors,
     })
     assertReturnNotBeforeTravel(
       updates.travelDate !== undefined ? updates.travelDate : existing.travelDate,
