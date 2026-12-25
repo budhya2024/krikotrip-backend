@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, like, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { db } from '@/db/client'
 import {
@@ -492,7 +492,12 @@ describe('lead broadcast to destination vendors', () => {
 
       const first = await assign(alpha.vendorId)
       expect(first.status).toBe(200)
-      expect(first.body.data).toEqual({ id: lead.id, assignedVendorId: alpha.vendorId, vendorLeadStatus: 'accepted' })
+      expect(first.body.data).toEqual({
+        id: lead.id,
+        assignedVendorId: alpha.vendorId,
+        vendorLeadStatus: 'accepted',
+        vendorCollectionReset: false,
+      })
       expect(await loadEnquiry(lead.id)).toMatchObject({ status: 'in_progress', assignedVendorId: alpha.vendorId })
       let offers = await offerStatuses(lead.id)
       expect([offers.get(alpha.vendorId), offers.get(beta.vendorId), offers.get(gamma.vendorId)]).toEqual(['accepted', 'closed', 'closed'])
@@ -510,13 +515,57 @@ describe('lead broadcast to destination vendors', () => {
       expect((await portalLead(alpha.adminAuth, lead.id)).body.data).toMatchObject({ status: 'reassigned', customerName: null })
 
       const removed = await assign(null)
-      expect(removed.body.data).toEqual({ id: lead.id, assignedVendorId: null, vendorLeadStatus: 'unassigned' })
+      expect(removed.body.data).toEqual({
+        id: lead.id,
+        assignedVendorId: null,
+        vendorLeadStatus: 'unassigned',
+        vendorCollectionReset: false,
+      })
       expect(await loadEnquiry(lead.id)).toMatchObject({ status: 'in_progress', assignedVendorId: null, vendorLeadStatus: 'unassigned' })
       expect((await offerStatuses(lead.id)).get(beta.vendorId)).toBe('removed')
       expect(await recipientsFor('vendor_lead_removed', lead.reference)).toEqual(partnerRecipients(alpha, beta))
 
       const customerEmailsAfter = await db.select().from(emailOutbox).where(eq(emailOutbox.toEmail, lead.customerEmail ?? ''))
       expect(customerEmailsAfter).toHaveLength(customerEmailsBefore.length)
+    })
+
+    it('turns vendor collection off when admin reassigns or removes the partner, but not on the first assignment', async () => {
+      const lead = await insertLead({ vendorCollectionAllowed: true, finalPricePaise: 100_000 })
+      await db.insert(enquiryPaymentPlanItems).values([
+        { enquiryId: lead.id, sortOrder: 0, label: 'Advance', amountPaise: 40_000, dueOn: 'trip_start', collector: 'vendor' },
+        { enquiryId: lead.id, sortOrder: 1, label: 'Balance', amountPaise: 60_000, dueOn: 'trip_end', collector: 'agency' },
+      ])
+      const admin = await asAdmin()
+      const assign = (vendorId: string | null) =>
+        request.put(`/api/v1/admin/enquiries/${lead.id}/vendor-assignment`).set(admin).send({ vendorId })
+      const collectorsOf = async () =>
+        (
+          await db
+            .select({ collector: enquiryPaymentPlanItems.collector })
+            .from(enquiryPaymentPlanItems)
+            .where(eq(enquiryPaymentPlanItems.enquiryId, lead.id))
+            .orderBy(enquiryPaymentPlanItems.sortOrder)
+        ).map((item) => item.collector)
+
+      const first = await assign(alpha.vendorId)
+      expect(first.body.data.vendorCollectionReset).toBe(false)
+      expect((await loadEnquiry(lead.id)).vendorCollectionAllowed).toBe(true)
+      expect(await collectorsOf()).toEqual(['vendor', 'agency'])
+
+      const reassigned = await assign(beta.vendorId)
+      expect(reassigned.body.data.vendorCollectionReset).toBe(true)
+      expect((await loadEnquiry(lead.id)).vendorCollectionAllowed).toBe(false)
+      expect(await collectorsOf()).toEqual(['agency', 'agency'])
+      const [history] = await db
+        .select({ note: enquiryStatusHistory.note })
+        .from(enquiryStatusHistory)
+        .where(and(eq(enquiryStatusHistory.enquiryId, lead.id), like(enquiryStatusHistory.note, 'Reassigned%')))
+      expect(history?.note).toContain('Vendor payment collection has been turned off. 1 vendor payment plan part moved to the agency.')
+
+      await db.update(enquiries).set({ vendorCollectionAllowed: true }).where(eq(enquiries.id, lead.id))
+      const removed = await assign(null)
+      expect(removed.body.data.vendorCollectionReset).toBe(true)
+      expect((await loadEnquiry(lead.id)).vendorCollectionAllowed).toBe(false)
     })
   })
 

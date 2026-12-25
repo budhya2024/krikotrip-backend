@@ -81,13 +81,37 @@ const vendorCountLabel = (count: number) => `${count} destination vendor${count 
 
 const withNote = (text: string, note: string | null) => (note ? `${text}: ${note}` : text)
 
-const vendorCollectionResetNotice = (collectionWasAllowed: boolean, movedPlanItemCount: number) => {
-  if (!collectionWasAllowed && movedPlanItemCount === 0) return ''
+interface VendorCollectionReset {
+  collectionWasAllowed: boolean
+  movedPlanItemCount: number
+}
+
+const wasVendorCollectionReset = (reset: VendorCollectionReset) =>
+  reset.collectionWasAllowed || reset.movedPlanItemCount > 0
+
+const vendorCollectionResetNotice = (reset: VendorCollectionReset) => {
+  if (!wasVendorCollectionReset(reset)) return ''
   const movedParts =
-    movedPlanItemCount > 0
-      ? ` ${movedPlanItemCount} vendor payment plan part${movedPlanItemCount === 1 ? '' : 's'} moved to the agency.`
+    reset.movedPlanItemCount > 0
+      ? ` ${reset.movedPlanItemCount} vendor payment plan part${reset.movedPlanItemCount === 1 ? '' : 's'} moved to the agency.`
       : ''
   return ` Vendor payment collection has been turned off.${movedParts}`
+}
+
+const withCollectionNotice = (note: string | null, reset: VendorCollectionReset): string | null => {
+  const notice = vendorCollectionResetNotice(reset).trim()
+  if (!notice) return note
+  return note ? `${note}. ${notice}` : notice
+}
+
+const resetVendorCollection = async (tx: DbTransaction, enquiry: Enquiry): Promise<VendorCollectionReset> => {
+  if (enquiry.vendorCollectionAllowed) {
+    await tx.update(enquiries).set({ vendorCollectionAllowed: false }).where(eq(enquiries.id, enquiry.id))
+  }
+  return {
+    collectionWasAllowed: enquiry.vendorCollectionAllowed,
+    movedPlanItemCount: await moveVendorPlanItemsToAgency(tx, enquiry.id),
+  }
 }
 
 const insertLeadHistory = async (tx: DbTransaction, enquiry: Enquiry, entry: LeadHistoryEntry) => {
@@ -408,7 +432,7 @@ const giveLeadToVendor = async (
   enquiry: Enquiry,
   vendor: VendorSummary,
   previousOwner: VendorSummary | null,
-  context: { actorUserId: string; note: string | null; now: Date },
+  context: { actorUserId: string; note: string | null; historyNote: string | null; now: Date },
 ) => {
   const nextStatus = statusOnLeadOwnership(enquiry.status)
   const ownerChanged = leadOwnerId(enquiry) !== vendor.id
@@ -434,7 +458,7 @@ const giveLeadToVendor = async (
       previousOwner
         ? `Reassigned from ${previousOwner.businessName} to ${vendor.businessName}`
         : `Assigned to ${vendor.businessName}`,
-      context.note,
+      context.historyNote,
     ),
   })
   if (ownerChanged) {
@@ -458,7 +482,7 @@ const takeLeadBack = async (
   tx: DbTransaction,
   enquiry: Enquiry,
   previousOwner: VendorSummary | null,
-  context: { actorUserId: string; note: string | null },
+  context: { actorUserId: string; note: string | null; historyNote: string | null },
 ) => {
   await closeOpenVendorOffers(tx, enquiry.id)
   await tx
@@ -478,7 +502,7 @@ const takeLeadBack = async (
     actorUserId: context.actorUserId,
     note: withNote(
       previousOwner ? `Removed partner ${previousOwner.businessName}` : 'Withdrew the lead from destination vendors',
-      context.note,
+      context.historyNote,
     ),
   })
 }
@@ -498,13 +522,17 @@ export const assignLeadToVendor = async (
     const previousOwnerId = leadOwnerId(enquiry)
     const previousOwner =
       previousOwnerId && previousOwnerId !== vendor?.id ? await findVendorSummary(tx, previousOwnerId) : null
+    const collectionReset: VendorCollectionReset = previousOwner
+      ? await resetVendorCollection(tx, enquiry)
+      : { collectionWasAllowed: false, movedPlanItemCount: 0 }
     if (previousOwner) {
       await removeLeadOwner(tx, enquiry, previousOwner, now)
     }
+    const historyNote = withCollectionNotice(note, collectionReset)
     if (vendor) {
-      await giveLeadToVendor(tx, enquiry, vendor, previousOwner, { actorUserId, note, now })
+      await giveLeadToVendor(tx, enquiry, vendor, previousOwner, { actorUserId, note, historyNote, now })
     } else {
-      await takeLeadBack(tx, enquiry, previousOwner, { actorUserId, note })
+      await takeLeadBack(tx, enquiry, previousOwner, { actorUserId, note, historyNote })
     }
     await auditLog(tx, {
       actorUserId,
@@ -512,11 +540,23 @@ export const assignLeadToVendor = async (
       action: 'enquiry.vendor_assignment',
       entityType: 'enquiry',
       entityId: enquiry.id,
-      changes: { fromVendorId: previousOwnerId, toVendorId: vendor?.id ?? null, note },
+      changes: {
+        fromVendorId: previousOwnerId,
+        toVendorId: vendor?.id ?? null,
+        note,
+        ...(wasVendorCollectionReset(collectionReset)
+          ? { vendorCollectionAllowed: false, movedPlanItemCount: collectionReset.movedPlanItemCount }
+          : {}),
+      },
       ...auditFields(auditContext),
     })
     const vendorLeadStatus: EnquiryVendorLeadStatus = vendor ? 'accepted' : 'unassigned'
-    return { id: enquiry.id, assignedVendorId: vendor?.id ?? null, vendorLeadStatus }
+    return {
+      id: enquiry.id,
+      assignedVendorId: vendor?.id ?? null,
+      vendorLeadStatus,
+      vendorCollectionReset: wasVendorCollectionReset(collectionReset),
+    }
   })
 }
 
@@ -556,12 +596,11 @@ export const cancelVendorTrip = async (
         vendorCoordinatorPhone: null,
         vendorAssignedAt: null,
         vendorRespondedAt: null,
-        vendorCollectionAllowed: false,
         status: nextStatus,
         confirmedAt: null,
       })
       .where(eq(enquiries.id, enquiry.id))
-    const movedPlanItemCount = await moveVendorPlanItemsToAgency(tx, enquiry.id)
+    const collectionReset = await resetVendorCollection(tx, enquiry)
     await insertLeadHistory(tx, enquiry, {
       toStatus: nextStatus,
       actorType: 'vendor',
@@ -586,7 +625,7 @@ export const cancelVendorTrip = async (
         reopenedCount > 0
           ? `The lead is open again to ${vendorCountLabel(reopenedCount)}.`
           : 'No other destination vendor is available. Please assign a partner.'
-      }${vendorCollectionResetNotice(enquiry.vendorCollectionAllowed, movedPlanItemCount)}`,
+      }${vendorCollectionResetNotice(collectionReset)}`,
       entityType: 'enquiry',
       entityId: enquiry.id,
       targetTab: 'booking-enquiries',
@@ -605,7 +644,7 @@ export const cancelVendorTrip = async (
         reopenedCount,
         vendorLeadStatus,
         vendorCollectionAllowed: false,
-        movedPlanItemCount,
+        movedPlanItemCount: collectionReset.movedPlanItemCount,
       },
       ...auditFields(auditContext),
     })

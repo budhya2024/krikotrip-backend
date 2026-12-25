@@ -505,6 +505,7 @@ registerRoute({
           id: z.string().uuid(),
           assignedVendorId: z.string().uuid().nullable(),
           vendorLeadStatus: vendorLeadStatusSchema,
+          vendorCollectionReset: z.boolean(),
         }),
       }),
     },

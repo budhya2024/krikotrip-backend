@@ -40755,12 +40755,16 @@
                             "accepted",
                             "declined"
                           ]
+                        },
+                        "vendorCollectionReset": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "id",
                         "assignedVendorId",
-                        "vendorLeadStatus"
+                        "vendorLeadStatus",
+                        "vendorCollectionReset"
                       ],
                       "additionalProperties": false
                     }
