@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { env } from '@/config/env'
 import { db, type DbTransaction } from '@/db/client'
@@ -226,16 +226,14 @@ const sendEmailCode = async (input: { email: string; purpose: EmailCodePurpose; 
   }
 }
 
-const consumeEmailCode = async (input: { email: string; purpose: EmailCodePurpose; code: string }) => {
-  const email = normalizeEmail(input.email)
-  const now = new Date()
-  const [record] = await db
-    .select()
+const latestOpenEmailCodeId = (email: string, purpose: EmailCodePurpose, now: Date) =>
+  db
+    .select({ id: authEmailCodes.id })
     .from(authEmailCodes)
     .where(
       and(
         eq(authEmailCodes.email, email),
-        eq(authEmailCodes.purpose, input.purpose),
+        eq(authEmailCodes.purpose, purpose),
         isNull(authEmailCodes.consumedAt),
         gt(authEmailCodes.expiresAt, now),
       ),
@@ -243,23 +241,38 @@ const consumeEmailCode = async (input: { email: string; purpose: EmailCodePurpos
     .orderBy(desc(authEmailCodes.createdAt))
     .limit(1)
 
-  if (!record || record.attempts >= EMAIL_CODE_MAX_ATTEMPTS) {
+const claimEmailCodeAttempt = async (email: string, purpose: EmailCodePurpose, now: Date) => {
+  const [claimed] = await db
+    .update(authEmailCodes)
+    .set({ attempts: sql`${authEmailCodes.attempts} + 1` })
+    .where(
+      and(
+        eq(authEmailCodes.id, latestOpenEmailCodeId(email, purpose, now)),
+        lt(authEmailCodes.attempts, EMAIL_CODE_MAX_ATTEMPTS),
+        isNull(authEmailCodes.consumedAt),
+      ),
+    )
+    .returning({ id: authEmailCodes.id, codeHash: authEmailCodes.codeHash })
+  return claimed ?? null
+}
+
+export const consumeEmailCode = async (input: { email: string; purpose: EmailCodePurpose; code: string }) => {
+  const email = normalizeEmail(input.email)
+  const now = new Date()
+  const claimed = await claimEmailCodeAttempt(email, input.purpose, now)
+  if (!claimed) {
     throw invalidCode()
   }
 
   const candidateHash = hashEmailCode(env.JWT_SECRET, { email, purpose: input.purpose, code: input.code })
-  if (!emailCodeMatches(record.codeHash, candidateHash)) {
-    await db
-      .update(authEmailCodes)
-      .set({ attempts: record.attempts + 1 })
-      .where(eq(authEmailCodes.id, record.id))
+  if (!emailCodeMatches(claimed.codeHash, candidateHash)) {
     throw invalidCode()
   }
 
   const [consumed] = await db
     .update(authEmailCodes)
     .set({ consumedAt: now })
-    .where(and(eq(authEmailCodes.id, record.id), isNull(authEmailCodes.consumedAt)))
+    .where(and(eq(authEmailCodes.id, claimed.id), isNull(authEmailCodes.consumedAt)))
     .returning({ id: authEmailCodes.id })
   if (!consumed) {
     throw invalidCode()

@@ -481,6 +481,80 @@ describe('lead broadcast to destination vendors', () => {
     })
   })
 
+  describe('admin closing and deleting leads', () => {
+    const setStatus = async (enquiryId: string, status: string, cancelReason?: string) =>
+      request
+        .patch(`/api/v1/admin/enquiries/${enquiryId}/status`)
+        .set(await asAdmin())
+        .send(cancelReason ? { status, cancelReason } : { status })
+
+    const portalLeadIds = async (auth: AuthHeader, status: string) => {
+      const res = await request.get(`/api/v1/vendor/leads?status=${status}&limit=100`).set(auth)
+      expect(res.status).toBe(200)
+      return res.body.data.map((lead: { id: string }) => lead.id)
+    }
+
+    it('closes open offers when admin confirms or completes a lead no partner took', async () => {
+      const lead = await insertLead({ status: 'in_progress' })
+      await broadcast(lead.id)
+      expect((await setStatus(lead.id, 'confirmed')).status).toBe(200)
+      expect([...(await offerStatuses(lead.id)).values()].every((status) => status === 'closed')).toBe(true)
+      expect((await loadEnquiry(lead.id)).vendorLeadStatus).toBe('unassigned')
+      expect((await portalLead(beta.adminAuth, lead.id)).body.data.status).toBe('closed')
+
+      const confirmedLead = await insertLead({ status: 'confirmed', confirmedAt: new Date() })
+      await broadcast(confirmedLead.id)
+      expect((await loadEnquiry(confirmedLead.id)).vendorLeadStatus).toBe('sent_to_vendor')
+      expect((await setStatus(confirmedLead.id, 'completed')).status).toBe(200)
+      expect([...(await offerStatuses(confirmedLead.id)).values()].every((status) => status === 'closed')).toBe(true)
+      expect((await loadEnquiry(confirmedLead.id)).vendorLeadStatus).toBe('unassigned')
+    })
+
+    it('keeps the partner on a lead admin confirms', async () => {
+      const lead = await insertOwnedLead(alpha)
+      expect((await setStatus(lead.id, 'confirmed')).status).toBe(200)
+      expect(await loadEnquiry(lead.id)).toMatchObject({ vendorLeadStatus: 'accepted', assignedVendorId: alpha.vendorId })
+      expect((await offerStatuses(lead.id)).get(alpha.vendorId)).toBe('accepted')
+      expect((await portalLead(alpha.adminAuth, lead.id)).body.data.status).toBe('converted')
+    })
+
+    it('shows an owned lead admin cancelled as closed, with no convert or cancel action', async () => {
+      const lead = await insertOwnedLead(alpha)
+      expect((await setStatus(lead.id, 'cancelled', 'Customer changed plans')).status).toBe(200)
+      const detail = await portalLead(alpha.adminAuth, lead.id)
+      expect(detail.body.data).toMatchObject({ status: 'closed', canCancel: false, customerName: null })
+      expect(await portalLeadIds(alpha.adminAuth, 'closed')).toContain(lead.id)
+      expect(await portalLeadIds(alpha.adminAuth, 'accepted')).not.toContain(lead.id)
+      expect(await portalLeadIds(alpha.adminAuth, 'converted')).not.toContain(lead.id)
+      expect((await request.post(`/api/v1/vendor/leads/${lead.id}/convert`).set(alpha.adminAuth).send({})).status).toBe(409)
+    })
+
+    it('removes the partner and tells them when admin deletes an owned lead', async () => {
+      const lead = await insertOwnedLead(alpha)
+      const res = await request.delete(`/api/v1/admin/enquiries/${lead.id}`).set(await asAdmin())
+      expect(res.status).toBe(200)
+      expect(await loadEnquiry(lead.id)).toMatchObject({
+        assignedVendorId: null,
+        vendorLeadStatus: 'unassigned',
+        vendorAssignedAt: null,
+      })
+      expect((await offerStatuses(lead.id)).get(alpha.vendorId)).toBe('removed')
+      expect(await recipientsFor('vendor_lead_removed', lead.reference)).toEqual(partnerRecipients(alpha))
+      expect(await vendorNotificationTitles(alpha.vendorId, lead.id)).toContain('Trip moved')
+      expect((await portalLead(alpha.adminAuth, lead.id)).status).toBe(404)
+    })
+
+    it('closes every open offer when admin deletes a lead still with vendors', async () => {
+      const lead = await insertOpenLead([alpha, beta])
+      const res = await request.delete(`/api/v1/admin/enquiries/${lead.id}`).set(await asAdmin())
+      expect(res.status).toBe(200)
+      const offers = await offerStatuses(lead.id)
+      expect([offers.get(alpha.vendorId), offers.get(beta.vendorId)]).toEqual(['closed', 'closed'])
+      expect((await loadEnquiry(lead.id)).vendorLeadStatus).toBe('unassigned')
+      expect(await recipientsFor('vendor_lead_removed', lead.reference)).toEqual([])
+    })
+  })
+
   describe('admin assignment', () => {
     it('gives the lead to a vendor at once, reassigns it and removes the partner', async () => {
       const lead = await insertLead()

@@ -1,10 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { and, eq, inArray } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
+import { env } from '@/config/env'
 import { db } from '@/db/client'
-import { authRefreshTokens, customerProfiles, systemSettings, users } from '@/db/schema'
+import { authEmailCodes, authRefreshTokens, customerProfiles, systemSettings, users } from '@/db/schema'
 import { invalidateAccountCache } from '@/integrations/auth/account'
+import { AppError } from '@/shared/errors'
 import { createTestApp } from '@/testing/app'
+import { EMAIL_CODE_MAX_ATTEMPTS, EMAIL_CODE_TTL_MS, hashEmailCode } from './auth.policy'
+import { consumeEmailCode } from './auth.service'
 
 const { request } = createTestApp()
 const origin = 'http://localhost:3000'
@@ -222,5 +226,78 @@ describe('self-hosted auth (M18-B1)', () => {
       .set('Cookie', cookieHeader(cookiesFrom(adminSignIn), ['kt_admin_access']))
       .send({ newEmail: `changed.${runId}@example.com` })
     expect(emailChange.status).toBe(403)
+  })
+})
+
+describe('email code attempts', () => {
+  const codeEmail = `auth.code.${runId}@example.com`
+  const correctCode = '482915'
+
+  const insertSignInCode = async () => {
+    const [created] = await db
+      .insert(authEmailCodes)
+      .values({
+        email: codeEmail,
+        purpose: 'sign_in',
+        codeHash: hashEmailCode(env.JWT_SECRET, { email: codeEmail, purpose: 'sign_in', code: correctCode }),
+        expiresAt: new Date(Date.now() + EMAIL_CODE_TTL_MS),
+      })
+      .returning({ id: authEmailCodes.id })
+    if (!created) throw new Error('Failed to insert email code')
+    return created.id
+  }
+
+  const guess = async (code: string): Promise<'accepted' | 'rejected'> => {
+    try {
+      await consumeEmailCode({ email: codeEmail.toUpperCase(), purpose: 'sign_in', code })
+      return 'accepted'
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'UNAUTHENTICATED') return 'rejected'
+      throw error
+    }
+  }
+
+  afterAll(async () => {
+    await db.delete(authEmailCodes).where(eq(authEmailCodes.email, codeEmail))
+  })
+
+  const expectExhausted = async (codeId: string) => {
+    const [stored] = await db.select().from(authEmailCodes).where(eq(authEmailCodes.id, codeId))
+    expect(stored?.attempts).toBe(EMAIL_CODE_MAX_ATTEMPTS)
+    expect(stored?.consumedAt).toBeNull()
+    expect(await guess(correctCode)).toBe('rejected')
+    const [afterCorrect] = await db.select().from(authEmailCodes).where(eq(authEmailCodes.id, codeId))
+    expect(afterCorrect?.attempts).toBe(EMAIL_CODE_MAX_ATTEMPTS)
+    expect(afterCorrect?.consumedAt).toBeNull()
+  }
+
+  const guessWrongInParallel = async (count: number, offset: number) => {
+    const results = await Promise.all(Array.from({ length: count }, (_, index) => guess(String(offset + index))))
+    expect(results.every((result) => result === 'rejected')).toBe(true)
+  }
+
+  it('counts every parallel wrong guess so none is lost', async () => {
+    const codeId = await insertSignInCode()
+    await guessWrongInParallel(EMAIL_CODE_MAX_ATTEMPTS, 100000)
+    await expectExhausted(codeId)
+  })
+
+  it('checks at most the maximum attempts when many wrong guesses race', async () => {
+    await db.delete(authEmailCodes).where(eq(authEmailCodes.email, codeEmail))
+    const codeId = await insertSignInCode()
+    await guessWrongInParallel(EMAIL_CODE_MAX_ATTEMPTS * 4, 300000)
+    await expectExhausted(codeId)
+  })
+
+  it('accepts the right code once while attempts remain', async () => {
+    await db.delete(authEmailCodes).where(eq(authEmailCodes.email, codeEmail))
+    const codeId = await insertSignInCode()
+    const wrongGuesses = Array.from({ length: EMAIL_CODE_MAX_ATTEMPTS - 1 }, (_, index) => guess(String(200000 + index)))
+    expect((await Promise.all(wrongGuesses)).every((result) => result === 'rejected')).toBe(true)
+
+    expect(await guess(correctCode)).toBe('accepted')
+    expect(await guess(correctCode)).toBe('rejected')
+    const [stored] = await db.select().from(authEmailCodes).where(eq(authEmailCodes.id, codeId))
+    expect(stored?.consumedAt).not.toBeNull()
   })
 })

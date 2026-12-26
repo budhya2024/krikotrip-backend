@@ -48,7 +48,11 @@ import { getCustomerPayments } from '@/modules/payments/payments.service'
 import { assertFinalPriceCoversReceived } from '@/modules/payments/payments.policy'
 import { refreshPaymentCache } from '@/modules/payments/payments.repository'
 import { customerOwnedBooking, lockEnquiryForUpdate } from './enquiries.repository'
-import { closeLeadOffersOnCancel, offerCompletedLeadToVendors } from './lead-offers.service'
+import {
+  closeLeadOffersOnStatusChange,
+  offerCompletedLeadToVendors,
+  releaseLeadOnEnquiryDelete,
+} from './lead-offers.service'
 import { listEnquiryVendorOffers, openOfferCountSql } from './lead-offers.repository'
 import type { AdminEnquiriesFilter } from './enquiries.schemas'
 import { signEnquiryFollowUpToken, verifyEnquiryFollowUpToken } from './enquiry-follow-up-token'
@@ -1175,9 +1179,7 @@ export const updateAdminEnquiryStatus = async (
   await db.transaction(async (tx) => {
     const existing = await lockEnquiryForUpdate(tx, id)
     await applyEnquiryStatusTransition(tx, existing, input, { type: 'super_admin', userId: adminUserId }, { auditContext })
-    if (input.status === 'cancelled') {
-      await closeLeadOffersOnCancel(tx, existing)
-    }
+    await closeLeadOffersOnStatusChange(tx, existing, input.status)
     await notifyVendorOfBookingChange(tx, existing, bookingStatusChangeNotice(existing, input.status))
   })
 
@@ -1396,6 +1398,8 @@ export const deleteAdminEnquiry = async (
       await releaseCustomerHolds(tx, existing, adminUserId, `Released hold on enquiry deletion ${existing.reference}`)
     }
 
+    const removedVendorId = await releaseLeadOnEnquiryDelete(tx, existing)
+
     const now = new Date()
     await tx
       .update(enquiries)
@@ -1411,7 +1415,7 @@ export const deleteAdminEnquiry = async (
       action: 'enquiry.delete',
       entityType: 'enquiry',
       entityId: id,
-      changes: { deletedAt: now },
+      changes: { deletedAt: now, removedVendorId },
       ...(auditContext?.ip ? { ip: auditContext.ip } : {}),
       ...(auditContext?.userAgent ? { userAgent: auditContext.userAgent } : {}),
       ...(auditContext?.requestId ? { requestId: auditContext.requestId } : {}),

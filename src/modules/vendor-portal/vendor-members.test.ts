@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { eq, inArray } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { db } from '@/db/client'
-import { emailOutbox, users, vendorMembers, vendors } from '@/db/schema'
+import { emailOutbox, enquiries, users, vendorMembers, vendors } from '@/db/schema'
+import { signAccessToken } from '@/integrations/auth/access-token'
+import { setTestAccountResolver } from '@/integrations/auth/account'
 import { createTestApp } from '@/testing/app'
 import {
   createUserFixture,
@@ -101,7 +103,7 @@ describe('vendor members and invitations (M19-B2)', () => {
       .post('/api/v1/vendor/invitations/accept')
       .send({ token, name: 'Ravi Kumar', password: 'Houseboat-Sunset-2026' })
     expect(accepted.status).toBe(200)
-    expect(accepted.body.data.user).toMatchObject({ email, name: 'Ravi Kumar', emailVerified: true })
+    expect(accepted.body.data.user).toMatchObject({ email, name: 'Ravi Kumar', emailVerified: false })
     const cookies = setCookieLines(accepted)
     expect(cookies.some((line) => line.startsWith('kt_vendor_access='))).toBe(true)
     expect(cookies.some((line) => line.startsWith('kt_vendor_refresh='))).toBe(true)
@@ -295,6 +297,62 @@ describe('vendor members and invitations (M19-B2)', () => {
     const removed = await request.delete(`/api/v1/vendor/members/${invite.body.data.member.id}`).set(adminAuth)
     expect(removed.status).toBe(200)
     expect(removed.body.data).toEqual({ deleted: true })
+  })
+
+  it('does not treat an invite-created account as a verified customer email', async () => {
+    const email = emailFor('portal-invite-unverified')
+    userEmails.push(email)
+    const invite = await request
+      .post('/api/v1/vendor/members')
+      .set(adminAuth)
+      .send({ name: 'Self Accepted', email, role: 'staff' })
+    expect(invite.status).toBe(201)
+
+    const accepted = await request
+      .post('/api/v1/vendor/invitations/accept')
+      .send({ token: tokenFromUrl(invite.body.data.inviteUrl), password: 'Houseboat-Sunset-2026' })
+    expect(accepted.status).toBe(200)
+    expect(accepted.body.data.user.emailVerified).toBe(false)
+    const userId: string = accepted.body.data.user.id
+
+    const [stored] = await db.select({ emailVerifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, userId))
+    expect(stored?.emailVerifiedAt).toBeNull()
+
+    const [guestEnquiry] = await db
+      .insert(enquiries)
+      .values({
+        reference: `KT-VM-${uuidv7().slice(-10)}`,
+        source: 'package_booking',
+        customerName: 'Guest Traveller',
+        customerEmail: email.toUpperCase(),
+        phone: '9811122233',
+        travellers: 2,
+        status: 'new',
+      })
+      .returning({ id: enquiries.id })
+    if (!guestEnquiry) throw new Error('Failed to insert guest enquiry')
+
+    setTestAccountResolver(null)
+    try {
+      const vendorAuth = { Authorization: `Bearer ${await signAccessToken({ userId, audience: 'vendor' })}` }
+      const session = await request.get('/api/v1/vendor/me').set(vendorAuth)
+      expect(session.status).toBe(200)
+      expect((await request.get('/api/v1/vendor/leads').set(vendorAuth)).status).toBe(200)
+
+      const customerAuth = { Authorization: `Bearer ${await signAccessToken({ userId, audience: 'customer' })}` }
+      const bookings = await request.get('/api/v1/me/bookings').set(customerAuth)
+      expect(bookings.status).toBe(403)
+      expect(bookings.body.error.message).toBe('Email verification required')
+
+      const [enquiry] = await db
+        .select({ customerUserId: enquiries.customerUserId })
+        .from(enquiries)
+        .where(eq(enquiries.id, guestEnquiry.id))
+      expect(enquiry?.customerUserId).toBeNull()
+    } finally {
+      await installTestJwks()
+      await db.delete(enquiries).where(eq(enquiries.id, guestEnquiry.id))
+    }
   })
 
   it('keeps the last active vendor admin and stops self-removal', async () => {

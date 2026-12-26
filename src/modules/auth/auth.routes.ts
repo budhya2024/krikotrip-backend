@@ -1,4 +1,5 @@
 import { type Request, type Response, Router } from 'express'
+import { ipKeyGenerator } from 'express-rate-limit'
 import {
   clearAuthCookies,
   readRefreshCookie,
@@ -48,10 +49,30 @@ const emailKey = (req: Request): string => {
   return `${req.ip ?? 'unknown'}:${normalizeEmail(email)}`
 }
 
+const nonBlankString = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value : null
+
+const bodyCodeEmail = (req: Request): string | null => {
+  const body: unknown = req.body
+  if (typeof body !== 'object' || body === null) return null
+  if ('email' in body) return nonBlankString(body.email)
+  if ('newEmail' in body) return nonBlankString(body.newEmail)
+  return null
+}
+
+const clientIpKey = (req: Request): string => `ip:${ipKeyGenerator(req.ip ?? 'unknown')}`
+
+const codeEmailKey = (req: Request): string => {
+  const email = bodyCodeEmail(req) ?? req.principal?.email ?? null
+  return email ? `email:${normalizeEmail(email)}` : clientIpKey(req)
+}
+
 const signInRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 10, keyGenerator: emailKey })
 const signUpRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, limit: 5 })
-const emailCodeRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, limit: 5, keyGenerator: emailKey })
-const codeVerifyRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 15, keyGenerator: emailKey })
+const emailCodeIpRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, limit: 20, keyGenerator: clientIpKey })
+const emailCodeRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, limit: 5, keyGenerator: codeEmailKey })
+const codeVerifyIpRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 30, keyGenerator: clientIpKey })
+const codeVerifyRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 15, keyGenerator: codeEmailKey })
 const refreshRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 120 })
 const passwordChangeRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 10 })
 
@@ -84,6 +105,7 @@ authRouter.post(
   '/customer/verify-email',
   authenticateAs('customer'),
   requireAuth,
+  codeVerifyIpRateLimiter,
   codeVerifyRateLimiter,
   async (req, res) => {
     const input = verifyEmailSchema.parse(req.body)
@@ -95,6 +117,7 @@ authRouter.post(
   '/customer/verify-email/resend',
   authenticateAs('customer'),
   requireAuth,
+  emailCodeIpRateLimiter,
   emailCodeRateLimiter,
   async (req, res) => {
     await resendVerificationCode(getPrincipal(req).userId)
@@ -102,13 +125,13 @@ authRouter.post(
   },
 )
 
-authRouter.post('/password/forgot', emailCodeRateLimiter, async (req, res) => {
+authRouter.post('/password/forgot', emailCodeIpRateLimiter, emailCodeRateLimiter, async (req, res) => {
   const input = forgotPasswordSchema.parse(req.body)
   await requestPasswordReset(input.email)
   accepted(res)
 })
 
-authRouter.post('/password/reset', codeVerifyRateLimiter, async (req, res) => {
+authRouter.post('/password/reset', codeVerifyIpRateLimiter, codeVerifyRateLimiter, async (req, res) => {
   await resetPassword(resetPasswordSchema.parse(req.body))
   accepted(res)
 })
@@ -119,14 +142,14 @@ authRouter.post('/:audience/sign-in', signInRateLimiter, async (req, res) => {
   respondWithSession(res, audience, await signInWithPassword(audience, input, requestContext(req)))
 })
 
-authRouter.post('/:audience/email-code', emailCodeRateLimiter, async (req, res) => {
+authRouter.post('/:audience/email-code', emailCodeIpRateLimiter, emailCodeRateLimiter, async (req, res) => {
   const audience = parseAudience(req)
   const input = emailCodeRequestSchema.parse(req.body)
   await requestSignInCode(audience, input.email)
   accepted(res)
 })
 
-authRouter.post('/:audience/email-code/verify', codeVerifyRateLimiter, async (req, res) => {
+authRouter.post('/:audience/email-code/verify', codeVerifyIpRateLimiter, codeVerifyRateLimiter, async (req, res) => {
   const audience = parseAudience(req)
   const input = emailCodeSignInSchema.parse(req.body)
   respondWithSession(res, audience, await signInWithEmailCode(audience, input, requestContext(req)))
@@ -140,7 +163,7 @@ authRouter.post('/:audience/password', passwordChangeRateLimiter, async (req, re
   respondWithSession(res, audience, session)
 })
 
-authRouter.post('/:audience/email/change', emailCodeRateLimiter, async (req, res) => {
+authRouter.post('/:audience/email/change', emailCodeIpRateLimiter, emailCodeRateLimiter, async (req, res) => {
   const audience = parseAudience(req)
   await authenticateRequest(req, audience)
   const input = emailChangeRequestSchema.parse(req.body)
@@ -148,7 +171,7 @@ authRouter.post('/:audience/email/change', emailCodeRateLimiter, async (req, res
   accepted(res)
 })
 
-authRouter.post('/:audience/email/change/confirm', codeVerifyRateLimiter, async (req, res) => {
+authRouter.post('/:audience/email/change/confirm', codeVerifyIpRateLimiter, codeVerifyRateLimiter, async (req, res) => {
   const audience = parseAudience(req)
   await authenticateRequest(req, audience)
   const input = confirmEmailChangeSchema.parse(req.body)

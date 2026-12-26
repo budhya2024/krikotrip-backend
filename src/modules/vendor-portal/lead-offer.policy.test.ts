@@ -5,6 +5,7 @@ import {
   assertOfferOpenForResponse,
   assertVendorCanCancel,
   canAutoOfferLead,
+  closesOpenLeadOffers,
   durationPreferenceLabel,
   lastVendorCancelDate,
   LEAD_TAKEN_MESSAGE,
@@ -52,12 +53,13 @@ describe('lead offer policy', () => {
       expect(resolvePortalLeadStatus(offerState({ enquiryStatus: 'completed' }))).toBe('closed')
     })
 
-    it('shows an accepted offer as accepted until the enquiry is converted', () => {
+    it('shows an accepted offer as accepted until the enquiry is converted, and closed once admin cancels it', () => {
       const owned = { offerStatus: 'accepted' as const, vendorLeadStatus: 'accepted' as const, assignedVendorId: vendorId }
       expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'in_progress' }))).toBe('accepted')
       expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'confirmed', confirmedAt: new Date() }))).toBe('converted')
       expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'completed' }))).toBe('converted')
-      expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'cancelled', confirmedAt: null }))).toBe('accepted')
+      expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'cancelled', confirmedAt: null }))).toBe('closed')
+      expect(resolvePortalLeadStatus(offerState({ ...owned, enquiryStatus: 'cancelled', confirmedAt: new Date() }))).toBe('closed')
     })
 
     it('tells a vendor whose offer closed whether another vendor took the lead', () => {
@@ -181,6 +183,15 @@ describe('lead offer policy', () => {
       expect(statusOnLeadOwnership('pending')).toBe('in_progress')
       expect(statusOnLeadOwnership('in_progress')).toBe('in_progress')
       expect(statusOnLeadOwnership('confirmed')).toBe('confirmed')
+    })
+
+    it('closes open offers once a lead is confirmed, completed or cancelled', () => {
+      expect(closesOpenLeadOffers('confirmed')).toBe(true)
+      expect(closesOpenLeadOffers('completed')).toBe(true)
+      expect(closesOpenLeadOffers('cancelled')).toBe(true)
+      expect(closesOpenLeadOffers('new')).toBe(false)
+      expect(closesOpenLeadOffers('pending')).toBe(false)
+      expect(closesOpenLeadOffers('in_progress')).toBe(false)
     })
 
     it('keeps a lead with vendors only while an offer is open', () => {

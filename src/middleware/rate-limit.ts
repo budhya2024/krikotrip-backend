@@ -1,5 +1,12 @@
+import type { Request } from 'express'
 import { rateLimit, type Options } from 'express-rate-limit'
+import { env } from '@/config/env'
 import { AppError } from '@/shared/errors'
+import {
+  deriveInternalRequestToken,
+  INTERNAL_REQUEST_HEADER,
+  matchesInternalRequestToken,
+} from '@/shared/internal-request'
 
 interface RateLimitPolicy {
   windowMs: number
@@ -31,10 +38,15 @@ const isVendorInvitationPath = (path: string): boolean => path.startsWith('/vend
 const hasOwnRateLimiter = (path: string): boolean =>
   isAdminApiPath(path) || (isVendorApiPath(path) && !isVendorInvitationPath(path))
 
+const internalRequestToken = deriveInternalRequestToken(env.REVALIDATE_SECRET)
+
+const isTrustedInternalRequest = (req: Request): boolean =>
+  matchesInternalRequestToken(internalRequestToken, req.get(INTERNAL_REQUEST_HEADER))
+
 export const globalApiRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 300,
-  skip: (req) => hasOwnRateLimiter(req.path),
+  skip: (req) => hasOwnRateLimiter(req.path) || isTrustedInternalRequest(req),
 })
 
 export const vendorApiRateLimiter = createRateLimiter({

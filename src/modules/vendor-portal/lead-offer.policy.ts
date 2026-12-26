@@ -40,6 +40,7 @@ export const resolvePortalLeadStatus = (input: PortalLeadStatusInput): PortalLea
     case 'open':
       return isClosedEnquiryStatus(input.enquiryStatus) ? 'closed' : 'new'
     case 'accepted':
+      if (input.enquiryStatus === 'cancelled') return 'closed'
       return isConvertedEnquiry(input.enquiryStatus, input.confirmedAt) ? 'converted' : 'accepted'
     case 'declined':
       return 'rejected'
@@ -142,6 +143,9 @@ export const assertLeadOpenForVendorChanges = (status: EnquiryStatus): void => {
     throw new AppError('BAD_REQUEST', `Vendor changes are not allowed on a ${status} enquiry`)
   }
 }
+
+export const closesOpenLeadOffers = (status: EnquiryStatus): boolean =>
+  status === 'confirmed' || isClosedEnquiryStatus(status)
 
 export const leadStatusForOpenOffers = (openOfferCount: number): EnquiryVendorLeadStatus =>
   openOfferCount > 0 ? 'sent_to_vendor' : 'unassigned'

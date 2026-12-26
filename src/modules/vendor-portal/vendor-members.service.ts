@@ -442,7 +442,6 @@ const resolveAcceptingUser = async (
         name: input.name?.trim() || invitation.member.name,
         passwordHash: await hashPassword(input.password),
         passwordChangedAt: now,
-        emailVerifiedAt: now,
       })
       .returning({ id: users.id })
     return requireRow(created, 'Failed to create account').id

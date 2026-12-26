@@ -29,6 +29,8 @@ export const bookingScope = (vendorId: string): SQL => sql`${ownedLeadScope(vend
 
 const closedEnquiryCondition: SQL = sql`(${enquiries.status} in ('completed', 'cancelled'))`
 
+const cancelledEnquiryCondition: SQL = sql`(${enquiries.status} = 'cancelled')`
+
 const takenByAnotherVendorCondition: SQL = sql`(${enquiries.vendorLeadStatus} = 'accepted' and ${enquiries.assignedVendorId} is not null and ${enquiries.assignedVendorId} <> ${enquiryVendorOffers.vendorId})`
 
 export const leadStatusCondition = (status: PortalLeadStatus): SQL => {
@@ -36,15 +38,15 @@ export const leadStatusCondition = (status: PortalLeadStatus): SQL => {
     case 'new':
       return sql`${enquiryVendorOffers.status} = 'open' and not ${closedEnquiryCondition}`
     case 'accepted':
-      return sql`${enquiryVendorOffers.status} = 'accepted' and not ${convertedCondition}`
+      return sql`${enquiryVendorOffers.status} = 'accepted' and not ${convertedCondition} and not ${cancelledEnquiryCondition}`
     case 'converted':
-      return sql`${enquiryVendorOffers.status} = 'accepted' and ${convertedCondition}`
+      return sql`${enquiryVendorOffers.status} = 'accepted' and ${convertedCondition} and not ${cancelledEnquiryCondition}`
     case 'rejected':
       return sql`${enquiryVendorOffers.status} = 'declined'`
     case 'taken':
       return sql`${enquiryVendorOffers.status} = 'closed' and ${takenByAnotherVendorCondition}`
     case 'closed':
-      return sql`((${enquiryVendorOffers.status} = 'closed' and not ${takenByAnotherVendorCondition}) or (${enquiryVendorOffers.status} = 'open' and ${closedEnquiryCondition}))`
+      return sql`((${enquiryVendorOffers.status} = 'closed' and not ${takenByAnotherVendorCondition}) or (${enquiryVendorOffers.status} = 'open' and ${closedEnquiryCondition}) or (${enquiryVendorOffers.status} = 'accepted' and ${cancelledEnquiryCondition}))`
     case 'cancelled':
       return sql`${enquiryVendorOffers.status} = 'cancelled'`
     case 'reassigned':

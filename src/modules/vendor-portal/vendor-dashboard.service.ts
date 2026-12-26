@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, desc, eq, gte, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { enquiries, enquiryVendorOffers, vendorPayouts } from '@/db/schema'
 import { mapVendorBookings } from './vendor-bookings.service'
@@ -100,7 +100,7 @@ const loadRecentLeads = async (
   return rows.map((row) => toVendorLead(row, context))
 }
 
-const acceptedOrConverted = eq(enquiryVendorOffers.status, 'accepted')
+const acceptedOrConverted = or(leadStatusCondition('accepted'), leadStatusCondition('converted'))
 
 const loadRecentCompletedTours = async (vendorId: string, range: DashboardRange) => {
   const rows = await selectBookingRows(vendorId)

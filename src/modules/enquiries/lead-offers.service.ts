@@ -21,6 +21,7 @@ import {
   assertOfferOpenForResponse,
   assertVendorCanCancel,
   canAutoOfferLead,
+  closesOpenLeadOffers,
   durationPreferenceLabel,
   LEAD_NO_LONGER_OPEN_MESSAGE,
   leadOwnerId,
@@ -226,7 +227,8 @@ export const offerCompletedLeadToVendors = async (tx: DbTransaction, enquiry: En
   })
 }
 
-export const closeLeadOffersOnCancel = async (tx: DbTransaction, enquiry: Enquiry) => {
+export const closeLeadOffersOnStatusChange = async (tx: DbTransaction, enquiry: Enquiry, nextStatus: EnquiryStatus) => {
+  if (!closesOpenLeadOffers(nextStatus)) return
   await closeOpenVendorOffers(tx, enquiry.id)
   if (enquiry.vendorLeadStatus === 'sent_to_vendor') {
     await tx.update(enquiries).set({ vendorLeadStatus: 'unassigned' }).where(eq(enquiries.id, enquiry.id))
@@ -425,6 +427,28 @@ const removeLeadOwner = async (tx: DbTransaction, enquiry: Enquiry, owner: Vendo
     title: 'Trip moved',
     message: `KrikoTrip has moved trip ${enquiry.reference} away from you. You no longer need to work on it.`,
   })
+}
+
+export const releaseLeadOnEnquiryDelete = async (tx: DbTransaction, enquiry: Enquiry): Promise<string | null> => {
+  const ownerId = leadOwnerId(enquiry)
+  const owner = ownerId ? await findVendorSummary(tx, ownerId) : null
+  await closeOpenVendorOffers(tx, enquiry.id)
+  if (owner) {
+    await removeLeadOwner(tx, enquiry, owner, new Date())
+  }
+  if (enquiry.assignedVendorId === null && enquiry.vendorLeadStatus === 'unassigned') return ownerId
+  await tx
+    .update(enquiries)
+    .set({
+      assignedVendorId: null,
+      vendorLeadStatus: 'unassigned',
+      vendorAssignedAt: null,
+      vendorRespondedAt: null,
+      vendorCoordinatorName: null,
+      vendorCoordinatorPhone: null,
+    })
+    .where(eq(enquiries.id, enquiry.id))
+  return ownerId
 }
 
 const giveLeadToVendor = async (
