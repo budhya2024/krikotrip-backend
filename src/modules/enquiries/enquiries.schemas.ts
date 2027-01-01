@@ -91,6 +91,7 @@ export const createEnquiryBodySchema = z
     message: enquiryMessageSchema,
     pagePath: pagePathSchema,
     couponCode: z.string().trim().max(50).optional().nullable(),
+    offerId: z.string().uuid().optional().nullable(),
     redeemLoyaltyPoints: z.boolean().optional().default(false),
   })
   .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
@@ -132,6 +133,7 @@ export const createCallbackRequestBodySchema = z
     travellers: z.coerce.number().int().min(1).max(50).optional(),
     adults: z.coerce.number().int().min(0).max(50).optional().nullable(),
     children: z.coerce.number().int().min(0).max(50).optional().nullable(),
+    offerId: z.string().uuid().optional().nullable(),
   })
   .refine((input) => isValidPhoneForCountry(input.phoneCountryCode, input.phone), indianMobileIssue)
 
@@ -295,6 +297,12 @@ export const customerBookingDetailResponseSchema = z.object({
   data: customerBookingItemSchema.extend({ payments: customerPaymentsSchema }),
 })
 
+export const leadOfferSchema = z.object({
+  id: z.string().uuid().nullable(),
+  title: z.string(),
+  badgeLabel: z.string().nullable(),
+})
+
 export const adminEnquiryListItemSchema = z.object({
   id: z.string().uuid(),
   reference: z.string(),
@@ -332,6 +340,7 @@ export const adminEnquiryListItemSchema = z.object({
   assignedVendorName: z.string().nullable(),
   vendorLeadStatus: vendorLeadStatusSchema,
   openOfferCount: z.number().int(),
+  offer: leadOfferSchema.nullable(),
   confirmedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   cancelledAt: z.string().nullable(),

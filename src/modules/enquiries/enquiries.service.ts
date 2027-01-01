@@ -64,6 +64,7 @@ import {
   type EnquiryFollowUpChanges,
 } from './enquiry-follow-up.policy'
 import { formatEnquiryReference } from '@/shared/ids'
+import { findLiveOffer, type LiveOfferSnapshot } from '@/modules/content/offers/offers.service'
 import {
   assertPricingAllowed,
   assertReturnNotBeforeTravel,
@@ -99,11 +100,26 @@ export interface CreateEnquiryInput {
   message?: string | null | undefined
   pagePath?: string | null | undefined
   couponCode?: string | null | undefined
+  offerId?: string | null | undefined
   redeemLoyaltyPoints?: boolean | undefined
   customerUserId?: string | null | undefined
   customerEmailVerified?: boolean | undefined
   ipHash?: string | null | undefined
 }
+
+const resolveLeadOffer = (tx: DbTransaction, offerId: string | null | undefined) =>
+  offerId ? findLiveOffer(tx, offerId) : Promise.resolve(null)
+
+const leadOfferColumns = (offer: LiveOfferSnapshot | null) => ({
+  offerId: offer?.id ?? null,
+  offerTitleSnapshot: offer?.title ?? null,
+  offerBadgeSnapshot: offer?.badgeLabel ?? null,
+})
+
+const toLeadOffer = (enquiry: { offerId: string | null; offerTitleSnapshot: string | null; offerBadgeSnapshot: string | null }) =>
+  enquiry.offerTitleSnapshot
+    ? { id: enquiry.offerId, title: enquiry.offerTitleSnapshot, badgeLabel: enquiry.offerBadgeSnapshot }
+    : null
 
 export const createPublicEnquiry = async (
   input: CreateEnquiryInput,
@@ -231,6 +247,8 @@ export const createPublicEnquiry = async (
       redeemMaxPercentOfOrder: loyaltyConfig.redeemMaxPercentOfOrder,
     })
 
+    const offer = await resolveLeadOffer(tx, input.offerId)
+
     const seqResult = (await tx.execute(
       sql`SELECT nextval('enquiry_reference_seq') as seq`,
     )) as unknown as { rows: { seq: string }[] }
@@ -254,6 +272,7 @@ export const createPublicEnquiry = async (
         travellers,
         message: input.message ? input.message.trim() : null,
         pagePath: input.pagePath || null,
+        ...leadOfferColumns(offer),
         status: 'new',
         unitPricePaise,
         estimatePaise: estimateResult.estimatePaise,
@@ -436,6 +455,7 @@ export interface CreateCallbackRequestInput {
   travellers?: number | undefined
   adults?: number | null | undefined
   children?: number | null | undefined
+  offerId?: string | null | undefined
   customerUserId?: string | null | undefined
   ipHash?: string | null | undefined
 }
@@ -473,6 +493,8 @@ export const createCallbackRequest = async (
       }
     }
 
+    const offer = await resolveLeadOffer(tx, input.offerId)
+
     const seqResult = (await tx.execute(
       sql`SELECT nextval('enquiry_reference_seq') as seq`,
     )) as unknown as { rows: { seq: string }[] }
@@ -493,6 +515,7 @@ export const createCallbackRequest = async (
         phoneCountryCode: input.phoneCountryCode || '+91',
         phone: input.phone.trim(),
         pagePath: input.pagePath || null,
+        ...leadOfferColumns(offer),
         message: input.message ? input.message.trim() : null,
         travelDate: input.travelDate ?? null,
         travellers: callbackTravellers,
@@ -850,6 +873,7 @@ export const listAdminEnquiries = async (options: ListAdminEnquiriesOptions = {}
       assignedVendorName: r.assignedVendorName,
       vendorLeadStatus: e.vendorLeadStatus,
       openOfferCount: r.openOfferCount,
+      offer: toLeadOffer(e),
       confirmedAt: e.confirmedAt ? e.confirmedAt.toISOString() : null,
       completedAt: e.completedAt ? e.completedAt.toISOString() : null,
       cancelledAt: e.cancelledAt ? e.cancelledAt.toISOString() : null,
@@ -959,6 +983,7 @@ export const getAdminEnquiryById = async (id: string) => {
     assignedVendorName: row.assignedVendorName,
     vendorLeadStatus: e.vendorLeadStatus,
     openOfferCount: vendorOffers.filter((offer) => offer.status === 'open').length,
+    offer: toLeadOffer(e),
     vendorOffers,
     adults: e.adults,
     children: e.children,

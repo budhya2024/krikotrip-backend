@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNull, lte, gte, or } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, type DbTransaction } from '@/db/client'
 import { homeOffers, mediaAssets } from '@/db/schema'
 import { resolveMediaUrl } from '@/integrations/storage/object-storage'
 import { auditLog } from '@/modules/audit/audit.service'
@@ -28,8 +28,32 @@ const getTodayDateString = (): string => {
   return `${year}-${month}-${day}`
 }
 
-export const listPublicOffers = async (): Promise<PublicOffer[]> => {
+const liveOfferConditions = () => {
   const today = getTodayDateString()
+  return [
+    eq(homeOffers.isActive, true),
+    isNull(homeOffers.deletedAt),
+    or(isNull(homeOffers.validFrom), lte(homeOffers.validFrom, today)),
+    or(isNull(homeOffers.validUntil), gte(homeOffers.validUntil, today)),
+  ]
+}
+
+export interface LiveOfferSnapshot {
+  id: string
+  title: string
+  badgeLabel: string | null
+}
+
+export const findLiveOffer = async (tx: DbTransaction, id: string): Promise<LiveOfferSnapshot | null> => {
+  const [offer] = await tx
+    .select({ id: homeOffers.id, title: homeOffers.title, badgeLabel: homeOffers.badgeLabel })
+    .from(homeOffers)
+    .where(and(eq(homeOffers.id, id), ...liveOfferConditions()))
+    .limit(1)
+  return offer ?? null
+}
+
+export const listPublicOffers = async (): Promise<PublicOffer[]> => {
 
   const rows = await db
     .select({
@@ -46,14 +70,7 @@ export const listPublicOffers = async (): Promise<PublicOffer[]> => {
     })
     .from(homeOffers)
     .leftJoin(mediaAssets, eq(homeOffers.photoMediaId, mediaAssets.id))
-    .where(
-      and(
-        eq(homeOffers.isActive, true),
-        isNull(homeOffers.deletedAt),
-        or(isNull(homeOffers.validFrom), lte(homeOffers.validFrom, today)),
-        or(isNull(homeOffers.validUntil), gte(homeOffers.validUntil, today)),
-      ),
-    )
+    .where(and(...liveOfferConditions()))
     .orderBy(asc(homeOffers.displayOrder), desc(homeOffers.createdAt))
 
   return rows.map((row) => ({

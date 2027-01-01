@@ -9617,6 +9617,45 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "offer": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "badgeLabel": {
+                                    "type": [
+                                      "string",
+                                      "null",
+                                    ],
+                                  },
+                                  "id": {
+                                    "anyOf": [
+                                      {
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "type": "string",
+                                      },
+                                      {
+                                        "type": "null",
+                                      },
+                                    ],
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "badgeLabel",
+                                ],
+                                "type": "object",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
                           "openOfferCount": {
                             "maximum": 9007199254740991,
                             "minimum": -9007199254740991,
@@ -9764,6 +9803,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                           "assignedVendorName",
                           "vendorLeadStatus",
                           "openOfferCount",
+                          "offer",
                           "confirmedAt",
                           "completedAt",
                           "cancelledAt",
@@ -12693,6 +12733,45 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "offer": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "badgeLabel": {
+                                  "type": [
+                                    "string",
+                                    "null",
+                                  ],
+                                },
+                                "id": {
+                                  "anyOf": [
+                                    {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "title": {
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "badgeLabel",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "openOfferCount": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -13044,6 +13123,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "assignedVendorName",
                         "vendorLeadStatus",
                         "openOfferCount",
+                        "offer",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -13771,6 +13851,45 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "offer": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "badgeLabel": {
+                                  "type": [
+                                    "string",
+                                    "null",
+                                  ],
+                                },
+                                "id": {
+                                  "anyOf": [
+                                    {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "title": {
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "badgeLabel",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "openOfferCount": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -14122,6 +14241,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "assignedVendorName",
                         "vendorLeadStatus",
                         "openOfferCount",
+                        "offer",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -14533,6 +14653,45 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "offer": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "badgeLabel": {
+                                  "type": [
+                                    "string",
+                                    "null",
+                                  ],
+                                },
+                                "id": {
+                                  "anyOf": [
+                                    {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "title": {
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "badgeLabel",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
                         "openOfferCount": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -14884,6 +15043,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                         "assignedVendorName",
                         "vendorLeadStatus",
                         "openOfferCount",
+                        "offer",
                         "confirmedAt",
                         "completedAt",
                         "cancelledAt",
@@ -46699,6 +46859,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                       },
                     ],
                   },
+                  "offerId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "packageSlug": {
                     "anyOf": [
                       {
@@ -47334,6 +47506,18 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "anyOf": [
                       {
                         "maxLength": 2000,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "offerId": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "type": "string",
                       },
                       {

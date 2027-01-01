@@ -15,6 +15,7 @@ import {
 import { createdAtColumn, idColumn, softDelete, timestamps } from './_columns'
 import { users } from './auth'
 import { destinations, tourPackages } from './catalog'
+import { homeOffers } from './content'
 import { vendors } from './vendors'
 
 export const enquirySourceEnum = pgEnum('enquiry_source', [
@@ -107,6 +108,9 @@ export const enquiries = pgTable(
     budgetPaise: integer('budget_paise'),
     message: text('message'),
     pagePath: text('page_path'),
+    offerId: uuid('offer_id').references(() => homeOffers.id, { onDelete: 'set null' }),
+    offerTitleSnapshot: text('offer_title_snapshot'),
+    offerBadgeSnapshot: text('offer_badge_snapshot'),
     status: enquiryStatusEnum('status').default('new').notNull(),
     unitPricePaise: integer('unit_price_paise'),
     estimatePaise: integer('estimate_paise'),
