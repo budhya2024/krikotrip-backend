@@ -18672,6 +18672,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
                           "createdAt": {
                             "type": "string",
                           },
@@ -18702,15 +18708,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "title": {
+                            "type": "string",
+                          },
                           "updatedAt": {
                             "type": "string",
+                          },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
                           },
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoMediaId",
                           "photoUrl",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder",
                           "isActive",
                           "createdAt",
@@ -18786,6 +18811,17 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "badgeLabel": {
+                    "anyOf": [
+                      {
+                        "maxLength": 100,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "displayOrder": {
                     "default": 0,
                     "maximum": 9007199254740991,
@@ -18805,8 +18841,36 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string",
                   },
+                  "title": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                 },
                 "required": [
+                  "title",
                   "photoMediaId",
                   "linkUrl",
                   "displayOrder",
@@ -18828,6 +18892,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
                         "createdAt": {
                           "type": "string",
                         },
@@ -18858,15 +18928,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "title": {
+                          "type": "string",
+                        },
                         "updatedAt": {
                           "type": "string",
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -18972,6 +19061,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
                           "createdAt": {
                             "type": "string",
                           },
@@ -19002,15 +19097,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "title": {
+                            "type": "string",
+                          },
                           "updatedAt": {
                             "type": "string",
+                          },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
                           },
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoMediaId",
                           "photoUrl",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder",
                           "isActive",
                           "createdAt",
@@ -19096,6 +19210,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
                         "createdAt": {
                           "type": "string",
                         },
@@ -19126,15 +19246,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "title": {
+                          "type": "string",
+                        },
                         "updatedAt": {
                           "type": "string",
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -19219,6 +19358,17 @@ exports[`openapi matches openapi snapshot 1`] = `
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "badgeLabel": {
+                    "anyOf": [
+                      {
+                        "maxLength": 100,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "displayOrder": {
                     "maximum": 9007199254740991,
                     "minimum": -9007199254740991,
@@ -19235,6 +19385,33 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string",
+                  },
+                  "title": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string",
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
                   },
                 },
                 "type": "object",
@@ -19253,6 +19430,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
                         "createdAt": {
                           "type": "string",
                         },
@@ -19283,15 +19466,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "title": {
+                          "type": "string",
+                        },
                         "updatedAt": {
                           "type": "string",
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -19401,6 +19603,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
                         "createdAt": {
                           "type": "string",
                         },
@@ -19431,15 +19639,34 @@ exports[`openapi matches openapi snapshot 1`] = `
                             "null",
                           ],
                         },
+                        "title": {
+                          "type": "string",
+                        },
                         "updatedAt": {
                           "type": "string",
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
                         },
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -50024,6 +50251,12 @@ exports[`openapi matches openapi snapshot 1`] = `
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
                           "displayOrder": {
                             "maximum": 9007199254740991,
                             "minimum": -9007199254740991,
@@ -50048,12 +50281,31 @@ exports[`openapi matches openapi snapshot 1`] = `
                               "null",
                             ],
                           },
+                          "title": {
+                            "type": "string",
+                          },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null",
+                            ],
+                          },
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoUrl",
                           "photoMediaId",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder",
                         ],
                         "type": "object",
@@ -50068,7 +50320,7 @@ exports[`openapi matches openapi snapshot 1`] = `
                 },
               },
             },
-            "description": "Active offers",
+            "description": "Active offers within validity window",
           },
         },
         "security": undefined,

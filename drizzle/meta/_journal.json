@@ -204,13 +204,6 @@
       "when": 1798217100994,
       "tag": "0028_lead_broadcast",
       "breakpoints": true
-    },
-    {
-      "idx": 29,
-      "version": "7",
-      "when": 1798801149881,
-      "tag": "0029_offer_banner_only",
-      "breakpoints": true
     }
   ]
 }

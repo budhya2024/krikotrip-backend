@@ -15185,7 +15185,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Active offers",
+            "description": "Active offers within validity window",
             "content": {
               "application/json": {
                 "schema": {
@@ -15201,6 +15201,15 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "title": {
+                            "type": "string"
+                          },
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "photoUrl": {
                             "type": [
                               "string",
@@ -15215,6 +15224,18 @@
                           "linkUrl": {
                             "type": "string"
                           },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "displayOrder": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -15223,9 +15244,13 @@
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoUrl",
                           "photoMediaId",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder"
                         ],
                         "additionalProperties": false
@@ -15272,6 +15297,15 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "title": {
+                            "type": "string"
+                          },
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "photoMediaId": {
                             "type": "string",
                             "format": "uuid",
@@ -15285,6 +15319,18 @@
                           },
                           "linkUrl": {
                             "type": "string"
+                          },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "displayOrder": {
                             "type": "integer",
@@ -15303,9 +15349,13 @@
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoMediaId",
                           "photoUrl",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder",
                           "isActive",
                           "createdAt",
@@ -15387,6 +15437,15 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "title": {
+                          "type": "string"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "photoMediaId": {
                           "type": "string",
                           "format": "uuid",
@@ -15400,6 +15459,18 @@
                         },
                         "linkUrl": {
                           "type": "string"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "displayOrder": {
                           "type": "integer",
@@ -15418,9 +15489,13 @@
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -15481,6 +15556,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "badgeLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "photoMediaId": {
                     "type": "string",
                     "format": "uuid",
@@ -15489,6 +15580,28 @@
                   "linkUrl": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "displayOrder": {
                     "default": 0,
@@ -15502,6 +15615,7 @@
                   }
                 },
                 "required": [
+                  "title",
                   "photoMediaId",
                   "linkUrl",
                   "displayOrder",
@@ -15553,6 +15667,15 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "title": {
+                          "type": "string"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "photoMediaId": {
                           "type": "string",
                           "format": "uuid",
@@ -15566,6 +15689,18 @@
                         },
                         "linkUrl": {
                           "type": "string"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "displayOrder": {
                           "type": "integer",
@@ -15584,9 +15719,13 @@
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -15679,6 +15818,15 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "title": {
+                          "type": "string"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "photoMediaId": {
                           "type": "string",
                           "format": "uuid",
@@ -15692,6 +15840,18 @@
                         },
                         "linkUrl": {
                           "type": "string"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "displayOrder": {
                           "type": "integer",
@@ -15710,9 +15870,13 @@
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -15773,6 +15937,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "badgeLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "photoMediaId": {
                     "type": "string",
                     "format": "uuid",
@@ -15781,6 +15961,28 @@
                   "linkUrl": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "validFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "validUntil": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "displayOrder": {
                     "type": "integer",
@@ -15865,6 +16067,15 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "title": {
+                          "type": "string"
+                        },
+                        "badgeLabel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "photoMediaId": {
                           "type": "string",
                           "format": "uuid",
@@ -15878,6 +16089,18 @@
                         },
                         "linkUrl": {
                           "type": "string"
+                        },
+                        "validFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "validUntil": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "displayOrder": {
                           "type": "integer",
@@ -15896,9 +16119,13 @@
                       },
                       "required": [
                         "id",
+                        "title",
+                        "badgeLabel",
                         "photoMediaId",
                         "photoUrl",
                         "linkUrl",
+                        "validFrom",
+                        "validUntil",
                         "displayOrder",
                         "isActive",
                         "createdAt",
@@ -15966,6 +16193,15 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "title": {
+                            "type": "string"
+                          },
+                          "badgeLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "photoMediaId": {
                             "type": "string",
                             "format": "uuid",
@@ -15979,6 +16215,18 @@
                           },
                           "linkUrl": {
                             "type": "string"
+                          },
+                          "validFrom": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "validUntil": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "displayOrder": {
                             "type": "integer",
@@ -15997,9 +16245,13 @@
                         },
                         "required": [
                           "id",
+                          "title",
+                          "badgeLabel",
                           "photoMediaId",
                           "photoUrl",
                           "linkUrl",
+                          "validFrom",
+                          "validUntil",
                           "displayOrder",
                           "isActive",
                           "createdAt",
