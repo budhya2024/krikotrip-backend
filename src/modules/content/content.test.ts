@@ -133,12 +133,8 @@ describe('Home CMS & Revalidation module (M6)', () => {
       .post('/api/v1/admin/offers')
       .set(adminAuth)
       .send({
-        title: 'Special Autumn Offer',
-        badgeLabel: 'FLAT 30% OFF',
         photoMediaId: testMediaId,
         linkUrl: '/tour-packages?promo=AUTUMN30',
-        validFrom: '2026-09-01',
-        validUntil: '2026-11-30',
         displayOrder: 10,
         isActive: true,
       })
@@ -146,8 +142,8 @@ describe('Home CMS & Revalidation module (M6)', () => {
     expect(createRes.status).toBe(201)
     const offer = createRes.body.data
     expect(offer.id).toBeDefined()
-    expect(offer.title).toBe('Special Autumn Offer')
-    expect(offer.badgeLabel).toBe('FLAT 30% OFF')
+    expect(offer.linkUrl).toBe('/tour-packages?promo=AUTUMN30')
+    expect(Object.keys(offer)).not.toContain('title')
     createdOfferIds.push(offer.id)
 
     const [outboxRow] = await db
@@ -163,10 +159,15 @@ describe('Home CMS & Revalidation module (M6)', () => {
       .put(`/api/v1/admin/offers/${offer.id}`)
       .set(adminAuth)
       .send({
-        title: 'Special Autumn Offer Updated',
+        linkUrl: '/tour-packages?promo=AUTUMN35',
       })
     expect(updateRes.status).toBe(200)
-    expect(updateRes.body.data.title).toBe('Special Autumn Offer Updated')
+    expect(updateRes.body.data.linkUrl).toBe('/tour-packages?promo=AUTUMN35')
+
+    const publicRes = await request.get('/api/v1/offers').set(asGuest())
+    const publicOffer = publicRes.body.data.find((item: { id: string }) => item.id === offer.id)
+    expect(publicOffer).toBeDefined()
+    expect(Object.keys(publicOffer)).not.toContain('validUntil')
 
     const toggleRes = await request
       .patch(`/api/v1/admin/offers/${offer.id}/status`)
@@ -219,30 +220,14 @@ describe('Home CMS & Revalidation module (M6)', () => {
     expect(deleteRes.status).toBe(204)
   }, 30000)
 
-  it('rejects unsafe offer links, reversed offer dates and non-https video URLs', async () => {
+  it('rejects unsafe offer links and non-https video URLs', async () => {
     const adminAuth = await asAdmin()
-    const offerBase = { title: `Rule Offer ${Date.now()}`, photoMediaId: testMediaId, linkUrl: '/tour-packages' }
 
-    const unsafe = await request.post('/api/v1/admin/offers').set(adminAuth).send({ ...offerBase, linkUrl: 'javascript:alert(1)' })
+    const unsafe = await request
+      .post('/api/v1/admin/offers')
+      .set(adminAuth)
+      .send({ photoMediaId: testMediaId, linkUrl: 'javascript:alert(1)' })
     expect(unsafe.status).toBe(400)
-
-    const reversed = await request
-      .post('/api/v1/admin/offers')
-      .set(adminAuth)
-      .send({ ...offerBase, validFrom: '2026-12-31', validUntil: '2026-01-01' })
-    expect(reversed.status).toBe(400)
-
-    const created = await request
-      .post('/api/v1/admin/offers')
-      .set(adminAuth)
-      .send({ ...offerBase, validFrom: '2026-06-01', validUntil: '2026-06-30' })
-    expect(created.status).toBe(201)
-    createdOfferIds.push(created.body.data.id)
-    const partial = await request
-      .put(`/api/v1/admin/offers/${created.body.data.id}`)
-      .set(adminAuth)
-      .send({ validUntil: '2026-05-01' })
-    expect(partial.status).toBe(400)
 
     const video = await request
       .post('/api/v1/admin/videos')

@@ -1,7 +1,6 @@
 import {
   bigint,
   boolean,
-  date,
   index,
   integer,
   pgEnum,
@@ -41,14 +40,10 @@ export const homeOffers = pgTable(
   'home_offers',
   {
     id: idColumn(),
-    title: text('title').notNull(),
-    badgeLabel: text('badge_label'),
     photoMediaId: uuid('photo_media_id')
       .notNull()
       .references(() => mediaAssets.id, { onDelete: 'restrict' }),
     linkUrl: text('link_url').notNull(),
-    validFrom: date('valid_from'),
-    validUntil: date('valid_until'),
     displayOrder: integer('display_order').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
     ...timestamps(),

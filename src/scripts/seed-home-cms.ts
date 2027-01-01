@@ -56,42 +56,30 @@ export const seedHomeCms = async () => {
 
   const initialOffers = [
     {
-      title: 'Winter Wonderland Kashmir Getaway',
+      altText: 'Winter Wonderland Kashmir Getaway',
       photoUrl: 'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80',
       linkUrl: '/tour-packages?destination=kashmir',
-      badgeLabel: 'FLAT 25% OFF',
-      validFrom: '2026-01-01',
-      validUntil: '2027-12-31',
       displayOrder: 1,
       isActive: true,
     },
     {
-      title: 'Andaman Havelock Scuba & Catamaran Pass',
+      altText: 'Andaman Havelock Scuba & Catamaran Pass',
       photoUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80',
       linkUrl: '/tour-packages?destination=andaman',
-      badgeLabel: 'SAVE ₹3,500',
-      validFrom: '2026-01-01',
-      validUntil: '2027-12-31',
       displayOrder: 2,
       isActive: true,
     },
     {
-      title: 'Kerala Alleppey Luxury Houseboat Cruise',
+      altText: 'Kerala Alleppey Luxury Houseboat Cruise',
       photoUrl: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80',
       linkUrl: '/tour-packages?destination=kerala',
-      badgeLabel: 'FLAT 20% OFF',
-      validFrom: '2026-01-01',
-      validUntil: '2027-12-31',
       displayOrder: 3,
       isActive: true,
     },
     {
-      title: 'Sikkim & Gangtok Himalayan Flash Sale',
+      altText: 'Sikkim & Gangtok Himalayan Flash Sale',
       photoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
       linkUrl: '/tour-packages?destination=gangtok',
-      badgeLabel: 'FLAT 15% OFF',
-      validFrom: '2026-01-01',
-      validUntil: '2027-12-31',
       displayOrder: 4,
       isActive: true,
     },
@@ -102,13 +90,13 @@ export const seedHomeCms = async () => {
       offer.photoUrl,
       'image',
       'offer',
-      offer.title,
+      offer.altText,
     )
 
     const [existing] = await db
       .select({ id: homeOffers.id })
       .from(homeOffers)
-      .where(and(eq(homeOffers.title, offer.title), isNull(homeOffers.deletedAt)))
+      .where(and(eq(homeOffers.linkUrl, offer.linkUrl), isNull(homeOffers.deletedAt)))
       .limit(1)
 
     if (existing) {
@@ -116,10 +104,6 @@ export const seedHomeCms = async () => {
         .update(homeOffers)
         .set({
           photoMediaId,
-          badgeLabel: offer.badgeLabel,
-          linkUrl: offer.linkUrl,
-          validFrom: offer.validFrom,
-          validUntil: offer.validUntil,
           displayOrder: offer.displayOrder,
           isActive: offer.isActive,
           updatedAt: new Date(),
@@ -127,12 +111,8 @@ export const seedHomeCms = async () => {
         .where(eq(homeOffers.id, existing.id))
     } else {
       await db.insert(homeOffers).values({
-        title: offer.title,
-        badgeLabel: offer.badgeLabel,
         photoMediaId,
         linkUrl: offer.linkUrl,
-        validFrom: offer.validFrom,
-        validUntil: offer.validUntil,
         displayOrder: offer.displayOrder,
         isActive: offer.isActive,
       })
