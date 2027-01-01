@@ -1,0 +1,1 @@
+ALTER TABLE "media_assets" ADD COLUMN "unused_since" timestamp with time zone;

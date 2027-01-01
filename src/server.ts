@@ -4,6 +4,7 @@ import { pool } from '@/db/client'
 import { registerEmailOutboxJob } from '@/jobs/email-outbox.job'
 import { registerMediaCleanupJob } from '@/jobs/media-cleanup.job'
 import { registerRevalidationOutboxJob } from '@/jobs/revalidation-outbox.job'
+import { registerUnusedImageCleanupJob } from '@/jobs/unused-image-cleanup.job'
 import { startJobs, stopJobs } from '@/jobs/runner'
 import { logger } from '@/shared/logger'
 
@@ -12,6 +13,7 @@ const shutdownTimeoutMs = 10_000
 registerMediaCleanupJob()
 registerRevalidationOutboxJob()
 registerEmailOutboxJob()
+registerUnusedImageCleanupJob()
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'KrikoTrip API listening')

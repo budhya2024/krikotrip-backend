@@ -6,6 +6,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  timestamp,
 } from 'drizzle-orm/pg-core'
 import {
   createdAtColumn,
@@ -51,6 +52,7 @@ export const mediaAssets = pgTable(
     purpose: mediaPurposeEnum('purpose').notNull(),
     status: mediaStatusEnum('status').notNull().default('ready'),
     uploadedByUserId: text('uploaded_by_user_id'),
+    unusedSince: timestamp('unused_since', { withTimezone: true, mode: 'date' }),
     ...softDelete(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
